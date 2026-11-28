@@ -1,0 +1,645 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+export type AuthUserRole = 'ADMIN' | 'EMPLOYEE' | 'CUSTOMER';
+export type AuthAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
+
+export interface StoredAuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  mobileNumber: string;
+  passwordHash: string;
+  role: AuthUserRole;
+  emailVerified: boolean;
+  accountStatus: AuthAccountStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredPasswordResetToken {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt: string | null;
+  createdAt: string;
+}
+
+export interface StoredUserSession {
+  sessionId: string; // hashed session token
+  userId: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface StoredEmailVerificationToken {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt: string | null;
+  createdAt: string;
+}
+
+interface AuthDbFile {
+  users: StoredAuthUser[];
+  sessions: StoredUserSession[];
+  passwordResetTokens: StoredPasswordResetToken[];
+  emailVerificationTokens: StoredEmailVerificationToken[];
+}
+
+export const SESSION_COOKIE_NAME = 'agri_session';
+export const CSRF_COOKIE_NAME = 'agri_csrf';
+
+const AUTH_DB_PATH = path.join(process.cwd(), 'data', 'auth-db.json');
+const TMP_AUTH_DB_PATH = path.join('/tmp', 'auth-db.json');
+
+const globalAuthCache = globalThis as unknown as {
+  __agriAuthDb?: AuthDbFile;
+  __agriLoginRateLimit?: Map<string, { count: number; resetAt: number }>;
+};
+
+// -------------------- Password & Token Cryptography --------------------
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, originalHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const original = Buffer.from(originalHex, 'hex');
+  if (derived.length !== original.length) return false;
+  return crypto.timingSafeEqual(derived, original);
+}
+
+export function generateSecureToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+export function hashToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+// -------------------- Validation & Sanitization --------------------
+
+export function sanitizeText(input: unknown): string {
+  return String(input || '').trim().replace(/[<>]/g, '');
+}
+
+export function validateEmailFormat(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+export function validatePasswordStrength(password: string): { valid: boolean; error?: string } {
+  if (password.length < 8) {
+    return { valid: false, error: 'Password must be at least 8 characters long.' };
+  }
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    return {
+      valid: false,
+      error: 'Password must include uppercase, lowercase, and at least one number.',
+    };
+  }
+  return { valid: true };
+}
+
+export function validateMobileFormat(mobile: string): boolean {
+  const digits = mobile.replace(/\D/g, '');
+  return digits.length >= 10 && digits.length <= 13;
+}
+
+// -------------------- Rate Limiting --------------------
+
+export function checkLoginRateLimit(key: string): { allowed: boolean; retryAfterSec?: number } {
+  if (!globalAuthCache.__agriLoginRateLimit) {
+    globalAuthCache.__agriLoginRateLimit = new Map();
+  }
+  const map = globalAuthCache.__agriLoginRateLimit;
+  const now = Date.now();
+  const entry = map.get(key);
+  if (!entry || now > entry.resetAt) {
+    return { allowed: true };
+  }
+  if (entry.count >= 5) {
+    return { allowed: false, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  return { allowed: true };
+}
+
+export function recordFailedLoginAttempt(key: string) {
+  if (!globalAuthCache.__agriLoginRateLimit) {
+    globalAuthCache.__agriLoginRateLimit = new Map();
+  }
+  const map = globalAuthCache.__agriLoginRateLimit;
+  const now = Date.now();
+  const entry = map.get(key);
+  if (!entry || now > entry.resetAt) {
+    map.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+  } else {
+    entry.count += 1;
+  }
+}
+
+export function clearLoginRateLimit(key: string) {
+  globalAuthCache.__agriLoginRateLimit?.delete(key);
+}
+
+// -------------------- Storage Layer (PostgreSQL + Local/Vercel Fallback) --------------------
+
+function getWritablePath(): string {
+  return process.env.VERCEL ? TMP_AUTH_DB_PATH : AUTH_DB_PATH;
+}
+
+function readAuthFile(): AuthDbFile {
+  const candidates = process.env.VERCEL ? [TMP_AUTH_DB_PATH, AUTH_DB_PATH] : [AUTH_DB_PATH, TMP_AUTH_DB_PATH];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        const parsed = JSON.parse(fs.readFileSync(p, 'utf-8')) as AuthDbFile;
+        globalAuthCache.__agriAuthDb = parsed;
+        return parsed;
+      }
+    } catch {
+      // try next
+    }
+  }
+  if (globalAuthCache.__agriAuthDb) return globalAuthCache.__agriAuthDb;
+  const empty: AuthDbFile = {
+    users: [],
+    sessions: [],
+    passwordResetTokens: [],
+    emailVerificationTokens: [],
+  };
+  globalAuthCache.__agriAuthDb = empty;
+  return empty;
+}
+
+function writeAuthFile(data: AuthDbFile) {
+  globalAuthCache.__agriAuthDb = data;
+  const payload = JSON.stringify(data, null, 2);
+  const target = getWritablePath();
+  try {
+    const dir = path.dirname(target);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(target, payload, 'utf-8');
+  } catch {
+    try {
+      const tmpDir = path.dirname(TMP_AUTH_DB_PATH);
+      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+      fs.writeFileSync(TMP_AUTH_DB_PATH, payload, 'utf-8');
+    } catch {
+      // keep in-memory cache
+    }
+  }
+}
+
+async function getPrismaSafe() {
+  if (!process.env.DATABASE_URL) return null;
+  try {
+    const { prisma } = await import('./prisma');
+    return prisma;
+  } catch {
+    return null;
+  }
+}
+
+export function toPublicUser(u: StoredAuthUser) {
+  return {
+    id: u.id,
+    fullName: u.fullName,
+    name: u.fullName,
+    email: u.email,
+    mobileNumber: u.mobileNumber,
+    mobile: u.mobileNumber,
+    phone: u.mobileNumber,
+    role: u.role,
+    emailVerified: u.emailVerified,
+    accountStatus: u.accountStatus,
+    createdAt: u.createdAt,
+  };
+}
+
+// -------------------- Auth Operations --------------------
+
+export async function findUserByEmail(email: string): Promise<StoredAuthUser | null> {
+  const normalized = email.trim().toLowerCase();
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      const row = await (prisma as any).authUser.findUnique({ where: { email: normalized } });
+      if (row) {
+        return {
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        };
+      }
+    } catch {
+      // fall back to file store if table not migrated yet
+    }
+  }
+  const db = readAuthFile();
+  return db.users.find((u) => u.email.toLowerCase() === normalized) || null;
+}
+
+export async function findUserById(id: string): Promise<StoredAuthUser | null> {
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      const row = await (prisma as any).authUser.findUnique({ where: { id } });
+      if (row) {
+        return {
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        };
+      }
+    } catch {
+      // fallback
+    }
+  }
+  const db = readAuthFile();
+  return db.users.find((u) => u.id === id) || null;
+}
+
+export async function createUser(input: {
+  fullName: string;
+  email: string;
+  mobileNumber: string;
+  password: string;
+}): Promise<StoredAuthUser> {
+  const now = new Date().toISOString();
+  const user: StoredAuthUser = {
+    id: crypto.randomUUID(),
+    fullName: sanitizeText(input.fullName),
+    email: input.email.trim().toLowerCase(),
+    mobileNumber: sanitizeText(input.mobileNumber),
+    passwordHash: hashPassword(input.password),
+    role: 'CUSTOMER', // Always CUSTOMER on public registration; cannot be escalated by client
+    emailVerified: false,
+    accountStatus: 'ACTIVE',
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).authUser.create({
+        data: {
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email,
+          mobileNumber: user.mobileNumber,
+          passwordHash: user.passwordHash,
+          role: 'CUSTOMER',
+          emailVerified: false,
+          accountStatus: 'ACTIVE',
+        },
+      });
+      return user;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  db.users.push(user);
+  writeAuthFile(db);
+  return user;
+}
+
+export async function updateUserPassword(userId: string, newPassword: string): Promise<void> {
+  const passwordHash = hashPassword(newPassword);
+  const now = new Date().toISOString();
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).authUser.update({
+        where: { id: userId },
+        data: { passwordHash },
+      });
+      await (prisma as any).userSession.deleteMany({ where: { userId } });
+      return;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  const u = db.users.find((usr) => usr.id === userId);
+  if (u) {
+    u.passwordHash = passwordHash;
+    u.updatedAt = now;
+  }
+  db.sessions = db.sessions.filter((s) => s.userId !== userId);
+  writeAuthFile(db);
+}
+
+export async function markUserEmailVerified(userId: string): Promise<void> {
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).authUser.update({
+        where: { id: userId },
+        data: { emailVerified: true, accountStatus: 'ACTIVE' },
+      });
+      return;
+    } catch {
+      // fallback
+    }
+  }
+  const db = readAuthFile();
+  const u = db.users.find((usr) => usr.id === userId);
+  if (u) {
+    u.emailVerified = true;
+    u.accountStatus = 'ACTIVE';
+    u.updatedAt = new Date().toISOString();
+    writeAuthFile(db);
+  }
+}
+
+export async function createSession(userId: string, rememberMe = false): Promise<{ rawSessionToken: string; csrfToken: string; expiresAt: Date }> {
+  const rawSessionToken = generateSecureToken();
+  const csrfToken = generateSecureToken();
+  const sessionHash = hashToken(rawSessionToken);
+  const ttlMs = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  const expiresAt = new Date(Date.now() + ttlMs);
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).userSession) {
+    try {
+      await (prisma as any).userSession.create({
+        data: {
+          sessionId: sessionHash,
+          userId,
+          expiresAt,
+        },
+      });
+      return { rawSessionToken, csrfToken, expiresAt };
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  db.sessions.push({
+    sessionId: sessionHash,
+    userId,
+    expiresAt: expiresAt.toISOString(),
+    createdAt: new Date().toISOString(),
+  });
+  writeAuthFile(db);
+  return { rawSessionToken, csrfToken, expiresAt };
+}
+
+export async function deleteSessionByRawToken(rawToken: string): Promise<void> {
+  const sessionHash = hashToken(rawToken);
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).userSession) {
+    try {
+      await (prisma as any).userSession.deleteMany({ where: { sessionId: sessionHash } });
+      return;
+    } catch {
+      // fallback
+    }
+  }
+  const db = readAuthFile();
+  db.sessions = db.sessions.filter((s) => s.sessionId !== sessionHash);
+  writeAuthFile(db);
+}
+
+export async function getSessionUserFromRequest(request?: NextRequest): Promise<StoredAuthUser | null> {
+  let rawToken: string | undefined;
+  if (request) {
+    rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  } else {
+    const cookieStore = await cookies();
+    rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  }
+  if (!rawToken) return null;
+
+  const sessionHash = hashToken(rawToken);
+  const now = new Date();
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).userSession) {
+    try {
+      const sess = await (prisma as any).userSession.findUnique({
+        where: { sessionId: sessionHash },
+        include: { user: true },
+      });
+      if (!sess || new Date(sess.expiresAt) <= now) {
+        if (sess) await (prisma as any).userSession.delete({ where: { sessionId: sessionHash } }).catch(() => {});
+        return null;
+      }
+      if (sess.user.accountStatus === 'SUSPENDED') return null;
+      return {
+        ...sess.user,
+        createdAt: sess.user.createdAt.toISOString(),
+        updatedAt: sess.user.updatedAt.toISOString(),
+      };
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  const sess = db.sessions.find((s) => s.sessionId === sessionHash);
+  if (!sess || new Date(sess.expiresAt) <= now) {
+    if (sess) {
+      db.sessions = db.sessions.filter((s) => s.sessionId !== sessionHash);
+      writeAuthFile(db);
+    }
+    return null;
+  }
+  const user = db.users.find((u) => u.id === sess.userId);
+  if (!user || user.accountStatus === 'SUSPENDED') return null;
+  return user;
+}
+
+export async function createPasswordResetToken(userId: string): Promise<string> {
+  const rawToken = generateSecureToken();
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).passwordResetToken) {
+    try {
+      await (prisma as any).passwordResetToken.create({
+        data: { id: crypto.randomUUID(), userId, tokenHash, expiresAt },
+      });
+      return rawToken;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  db.passwordResetTokens.push({
+    id: crypto.randomUUID(),
+    userId,
+    tokenHash,
+    expiresAt: expiresAt.toISOString(),
+    usedAt: null,
+    createdAt: new Date().toISOString(),
+  });
+  writeAuthFile(db);
+  return rawToken;
+}
+
+export async function consumePasswordResetToken(rawToken: string): Promise<string | null> {
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).passwordResetToken) {
+    try {
+      const rec = await (prisma as any).passwordResetToken.findUnique({ where: { tokenHash } });
+      if (!rec || rec.usedAt || new Date(rec.expiresAt) <= now) return null;
+      await (prisma as any).passwordResetToken.update({
+        where: { id: rec.id },
+        data: { usedAt: now },
+      });
+      return rec.userId;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  const rec = db.passwordResetTokens.find((t) => t.tokenHash === tokenHash);
+  if (!rec || rec.usedAt || new Date(rec.expiresAt) <= now) return null;
+  rec.usedAt = now.toISOString();
+  writeAuthFile(db);
+  return rec.userId;
+}
+
+export async function createEmailVerificationToken(userId: string): Promise<string> {
+  const rawToken = generateSecureToken();
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).emailVerificationToken) {
+    try {
+      await (prisma as any).emailVerificationToken.create({
+        data: { id: crypto.randomUUID(), userId, tokenHash, expiresAt },
+      });
+      return rawToken;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  db.emailVerificationTokens.push({
+    id: crypto.randomUUID(),
+    userId,
+    tokenHash,
+    expiresAt: expiresAt.toISOString(),
+    usedAt: null,
+    createdAt: new Date().toISOString(),
+  });
+  writeAuthFile(db);
+  return rawToken;
+}
+
+export async function consumeEmailVerificationToken(rawToken: string): Promise<string | null> {
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).emailVerificationToken) {
+    try {
+      const rec = await (prisma as any).emailVerificationToken.findUnique({ where: { tokenHash } });
+      if (!rec || rec.usedAt || new Date(rec.expiresAt) <= now) return null;
+      await (prisma as any).emailVerificationToken.update({
+        where: { id: rec.id },
+        data: { usedAt: now },
+      });
+      return rec.userId;
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  const rec = db.emailVerificationTokens.find((t) => t.tokenHash === tokenHash);
+  if (!rec || rec.usedAt || new Date(rec.expiresAt) <= now) return null;
+  rec.usedAt = now.toISOString();
+  writeAuthFile(db);
+  return rec.userId;
+}
+
+// -------------------- Middleware Helpers --------------------
+
+export function setAuthCookies(
+  response: NextResponse,
+  rawSessionToken: string,
+  csrfToken: string,
+  expiresAt: Date
+) {
+  const isProd = process.env.NODE_ENV === 'production';
+  response.cookies.set(SESSION_COOKIE_NAME, rawSessionToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    expires: expiresAt,
+  });
+  response.cookies.set(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    expires: expiresAt,
+  });
+}
+
+export function clearAuthCookies(response: NextResponse) {
+  response.cookies.set(SESSION_COOKIE_NAME, '', { httpOnly: true, path: '/', maxAge: 0 });
+  response.cookies.set(CSRF_COOKIE_NAME, '', { httpOnly: false, path: '/', maxAge: 0 });
+}
+
+export async function requireAuth(
+  request: NextRequest
+): Promise<{ user: StoredAuthUser } | { errorResponse: NextResponse }> {
+  const user = await getSessionUserFromRequest(request);
+  if (!user) {
+    return {
+      errorResponse: NextResponse.json(
+        { success: false, error: 'Authentication required. Please sign in to continue.' },
+        { status: 401 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requireRole(
+  request: NextRequest,
+  allowedRoles: AuthUserRole[]
+): Promise<{ user: StoredAuthUser } | { errorResponse: NextResponse }> {
+  const auth = await requireAuth(request);
+  if ('errorResponse' in auth) return auth;
+  if (!allowedRoles.includes(auth.user.role)) {
+    return {
+      errorResponse: NextResponse.json(
+        { success: false, error: 'Forbidden: insufficient permissions.' },
+        { status: 403 }
+      ),
+    };
+  }
+  return auth;
+}

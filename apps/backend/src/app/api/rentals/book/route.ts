@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
+import { requireAuth } from '@/lib/auth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const body = await request.json();
     const {
       rentalProductId,
@@ -30,7 +34,6 @@ export async function POST(request: NextRequest) {
       preferredTimeSlot,
       startDate,
       endDate,
-      userId,
       customerName,
       customerMobile,
       customerEmail,
@@ -40,6 +43,7 @@ export async function POST(request: NextRequest) {
       warehouseId = 'wh-hubballi',
       machineData,
     } = body;
+    const userId = auth.user.id;
 
     if (!rentalProductId || !startDate || !endDate || !customerName || !customerMobile) {
       return NextResponse.json(

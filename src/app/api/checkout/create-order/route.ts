@@ -1,20 +1,24 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 import { getProductAvailability } from '@/lib/product-availability';
+import { requireAuth } from '@/lib/auth-server';
 import crypto from 'crypto';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const body = await request.json();
     const {
-      userId = 'usr-farmer-01',
       items = [],
       shippingAddress,
       paymentMethod = 'UPI',
       couponCode,
       notes,
     } = body;
+    const userId = auth.user.id;
 
     if (!items || items.length === 0) {
       return NextResponse.json({ success: false, message: 'Cart items cannot be empty.' }, { status: 400 });

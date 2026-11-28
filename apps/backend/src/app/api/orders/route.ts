@@ -1,9 +1,13 @@
-﻿import { NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { dataStore } from '@/lib/store';
 import { assignNearestWarehouse } from '@/lib/warehouse-assignment';
+import { requireAuth } from '@/lib/auth-server';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const body = await request.json();
     const { customerName, customerMobile, items, shippingAddress, paymentMethod } = body;
 
@@ -19,7 +23,7 @@ export async function POST(request: Request) {
     const newOrder = {
       id: 'ord-' + Date.now(),
       orderNumber,
-      userId: 'usr-guest',
+      userId: auth.user.id,
       customerName,
       customerMobile,
       items,

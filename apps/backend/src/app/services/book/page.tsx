@@ -27,6 +27,7 @@ import {
   Banknote,
 } from 'lucide-react';
 import { useAuth, clearClientAuthUser } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 
 const INDIAN_BANKS = [
@@ -389,6 +390,13 @@ function BookServiceContent() {
             </div>
           )}
 
+          {!isLoggedIn ? (
+            <AuthRequiredGate
+              title="Sign in required to book a service"
+              description="Please sign in or create an account to schedule an agricultural service."
+              redirectPath="/services/book"
+            />
+          ) : (
           <form onSubmit={handleOpenPaymentModal} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
             {submissionError && (
               <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-900 rounded-xl flex items-center gap-2">
@@ -875,6 +883,7 @@ function BookServiceContent() {
                 : `Proceed to Book Service (${paymentMethod === 'COD' ? 'Cash on Delivery' : paymentMethod === 'NETBANKING' ? 'NetBanking' : 'UPI Pay'} • ₹${estimatedCost.toLocaleString('en-IN')})`}
             </button>
           </form>
+          )}
         </div>
       )}
 

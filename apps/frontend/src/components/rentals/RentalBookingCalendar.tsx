@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 import { saveRentalBookingOverride, mergeRentalBookingsWithOverrides } from '@/lib/admin-rentals-services-storage';
 
@@ -366,6 +367,12 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               </button>
             </div>
           </div>
+        ) : !isLoggedIn ? (
+          <AuthRequiredGate
+            title="Sign in required to rent equipment"
+            description="Please sign in or create an account to book this machinery rental."
+            redirectPath={typeof window !== 'undefined' ? window.location.pathname : '/rentals'}
+          />
         ) : (
           <form onSubmit={handleOpenPaymentModal} className="space-y-4 text-xs">
             {/* Error Banner */}

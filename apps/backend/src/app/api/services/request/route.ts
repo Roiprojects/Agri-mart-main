@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { getServiceById } from '@/lib/services-data';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
+import { requireAuth } from '@/lib/auth-server';
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,12 +22,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const body = await request.json();
     const {
       serviceId,
       jobWorkId,
       jobWorkName,
-      userId,
       customerName,
       customerMobile,
       customerEmail,
@@ -47,6 +50,7 @@ export async function POST(request: NextRequest) {
       photoUrl = '',
       paymentMethod = 'UPI',
     } = body;
+    const userId = auth.user.id;
 
     if (!serviceId || !customerName || !customerMobile || !address || !preferredDate) {
       return NextResponse.json(

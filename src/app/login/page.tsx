@@ -1,332 +1,440 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SITE_CONFIG } from '@/lib/config';
-import { setClientAuthUser } from '@/lib/auth-client';
-import { validatePhoneNumber, validateEmailOptional } from '@/lib/validation';
+import { dispatchAuthChanged } from '@/lib/auth-client';
 import {
-  Phone,
-  ShieldCheck,
-  CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
-  ArrowRight,
-  UserCheck,
-  Sparkles,
-  AlertTriangle,
-  KeyRound,
-  Tractor,
+  Mail,
+  Phone,
+  User,
+  LogIn,
+  UserPlus,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 
-function LoginFormContent() {
+function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
   const redirectUrl = searchParams.get('redirect') || '/account';
 
-  const [accessType, setAccessType] = useState<'login' | 'signin'>('login');
-  const [identifier, setIdentifier] = useState('');
-  const [farmerName, setFarmerName] = useState('');
-  const [password, setPassword] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [verificationLink, setVerificationLink] = useState('');
 
-  // Forgot password state
-  const [showForgotModal, setShowForgotModal] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetSuccessMessage, setResetSuccessMessage] = useState('');
+  // Sign In state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showLoginPass, setShowLoginPass] = useState(false);
 
-  const handleCredentialSubmit = async (submitType: 'login' | 'signin') => {
-    setErrorMessage('');
+  // Sign Up state
+  const [fullName, setFullName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [showSignupPass, setShowSignupPass] = useState(false);
 
-    const rawIdentifier = identifier.trim();
-    const rawPassword = password.trim();
+  useEffect(() => {
+    setMode(searchParams.get('mode') === 'signup' ? 'signup' : 'login');
+  }, [searchParams]);
 
-    if (!rawIdentifier) {
-      setErrorMessage('Please enter your Phone Number or Username.');
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!loginEmail.trim() || !loginPassword) {
+      setError('Please enter both your email address and password.');
       return;
     }
 
-    if (!rawPassword) {
-      setErrorMessage('Please enter your Password.');
-      return;
-    }
-
-    const digitsOnly = rawIdentifier.replace(/\D/g, '');
-    const isPhoneIdentifier =
-      digitsOnly.length === 10 && /^\d+$/.test(rawIdentifier.replace(/[\s+-]/g, ''));
-
-    if (
-      !isPhoneIdentifier &&
-      rawIdentifier.replace(/[\s+-]/g, '') !== '' &&
-      /^\d+$/.test(rawIdentifier.replace(/[\s+-]/g, '')) &&
-      digitsOnly.length !== 10
-    ) {
-      setErrorMessage('Please enter a valid 10-digit Phone Number or a valid Username.');
-      return;
-    }
-
+    setSubmitting(true);
     try {
-      const res = await fetch('/api/package-of-practice', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
-          action: 'AUTH_FARMER_ACCOUNT',
-          identifier: rawIdentifier,
-          password: rawPassword,
-          submitType,
-          fullName: farmerName.trim(),
+          email: loginEmail.trim(),
+          password: loginPassword,
+          rememberMe,
         }),
       });
       const json = await res.json();
-
       if (!res.ok || !json.success) {
-        setErrorMessage(json.error || 'Invalid credentials.');
+        setError(json.error || 'Sign in failed.');
         return;
       }
 
-      const acc = json.account;
-      if (typeof window !== 'undefined' && Array.isArray(json.farmerAccounts)) {
-        localStorage.setItem('agrimart_user_accounts_v1', JSON.stringify(json.farmerAccounts));
-      }
+      dispatchAuthChanged();
+      setSuccess('Signed in successfully! Redirecting...');
 
-      setClientAuthUser({
-        id: acc.id,
-        name: acc.name,
-        mobile: acc.mobile,
-        phone: acc.mobile,
-        email: acc.email || '',
-        role: 'CUSTOMER',
-        isVerified: true,
-      });
-      router.push(redirectUrl);
+      if (json.user?.role === 'ADMIN' && redirectUrl === '/account') {
+        router.push('/admin');
+      } else if (json.user?.role === 'EMPLOYEE' && redirectUrl === '/account') {
+        router.push('/warehouse');
+      } else {
+        router.push(redirectUrl);
+      }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Unable to connect to authentication server.');
+      setError(err?.message || 'Network error while signing in.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handlePasswordReset = async (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setSuccess('');
+    setVerificationLink('');
+
+    if (!fullName.trim() || !signupEmail.trim() || !mobileNumber.trim() || !signupPassword || !confirmPassword) {
+      setError('Please fill in all required fields.');
+      return;
+    }
+    if (signupPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!agreeTerms) {
+      setError('Please agree to the Terms and Conditions.');
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/password-reset/request', {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: resetEmail }),
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: signupEmail.trim(),
+          mobileNumber: mobileNumber.trim(),
+          password: signupPassword,
+          confirmPassword,
+          agreeTerms,
+        }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setResetSuccessMessage(data.message);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json.error || 'Registration failed.');
+        return;
       }
+
+      setLoginEmail(signupEmail.trim());
+      setLoginPassword('');
+      if (json.verificationLink) setVerificationLink(json.verificationLink);
+      setSuccess('Account created successfully! Please sign in with your new credentials.');
+      setMode('login');
     } catch (err: any) {
-      alert('Error requesting reset: ' + err.message);
+      setError(err?.message || 'Network error while creating account.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 text-xs">
-      <div className="max-w-md w-full space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center p-2 rounded-2xl bg-white border border-slate-200 shadow-sm mb-2">
-            <Image
-              src="/images/agrimart_logo_en_transparent.png"
-              alt={SITE_CONFIG.name}
-              width={160}
-              height={40}
-              className="h-10 w-auto object-contain"
-              priority
-            />
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            {accessType === 'login' ? 'Log In to Agri Mart Mega' : 'Sign In to Agri Mart Mega'}
-          </h1>
-          <p className="text-xs text-slate-500">
-            Access Package of Practice, farm machinery rental, order tracking, and Kisan Wallet
-          </p>
+    <div className="min-h-[80vh] bg-agri-cream flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md bg-white border border-agri-stone/25 rounded-2xl shadow-md overflow-hidden">
+        {/* Top Switcher: BOTH Sign In and Sign Up clearly visible */}
+        <div className="grid grid-cols-2 border-b border-agri-stone/20 bg-slate-50">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setError('');
+            }}
+            className={`py-3.5 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+              mode === 'login'
+                ? 'bg-white text-agri-green border-b-2 border-agri-green'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Sign In (Login)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup');
+              setError('');
+            }}
+            className={`py-3.5 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+              mode === 'signup'
+                ? 'bg-white text-agri-green border-b-2 border-agri-green'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Sign Up</span>
+          </button>
         </div>
 
-        {/* Login / Sign In Card */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-          {/* Separate Log In and Sign In Mode Buttons */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setAccessType('login');
-                setErrorMessage('');
-              }}
-              className={`py-2.5 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer border-2 flex items-center justify-center gap-1.5 ${
-                accessType === 'login'
-                  ? 'bg-emerald-700 text-white border-emerald-900 shadow-xs'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
-              }`}
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Log In</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAccessType('signin');
-                setErrorMessage('');
-              }}
-              className={`py-2.5 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer border-2 flex items-center justify-center gap-1.5 ${
-                accessType === 'signin'
-                  ? 'bg-agri-yellow text-agri-dark border-amber-500 shadow-xs'
-                  : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-200'
-              }`}
-            >
-              <ArrowRight className="w-3.5 h-3.5" />
-              <span>Sign In</span>
-            </button>
+        <div className="p-6 sm:p-8 space-y-5">
+          <div className="text-center space-y-1">
+            <h1 className="text-xl font-bold text-agri-dark">
+              {mode === 'login' ? 'Welcome Back' : 'Create Your Account'}
+            </h1>
+            <p className="text-xs text-agri-stone">
+              {mode === 'login'
+                ? 'Sign in with your email and password to place orders, rent equipment, or book services.'
+                : 'Register a new account to shop, rent machinery, and track your orders.'}
+            </p>
           </div>
 
-          {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center gap-2 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{errorMessage}</span>
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleCredentialSubmit(accessType);
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Phone Number or Username <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Enter 10-digit Phone Number or Username"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-agri-green"
-              />
-            </div>
-
-            {accessType === 'signin' && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Full Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter your full name"
-                  value={farmerName}
-                  onChange={(e) => setFarmerName(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-agri-green outline-none"
-                />
+          {success && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3.5 py-2.5 text-xs space-y-1">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>{success}</span>
               </div>
-            )}
+              {verificationLink && (
+                <div className="pl-6">
+                  <Link href={verificationLink} className="text-agri-green font-semibold underline">
+                    Verify Email Now
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
-            <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  Password <span className="text-rose-500">*</span>
+          {mode === 'login' ? (
+            <form onSubmit={handleSignIn} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-agri-green"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showLoginPass ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-10 py-2.5 text-sm outline-none focus:border-agri-green"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPass(!showLoginPass)}
+                    aria-label={showLoginPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded text-agri-green"
+                  />
+                  <span>Remember Me</span>
                 </label>
+                <Link href="/forgot-password" className="text-agri-green font-semibold hover:underline">
+                  Forgot Password?
+                </Link>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 rounded-xl bg-agri-green hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
+              </button>
+
+              <p className="text-center text-slate-600 pt-1">
+                New here?{' '}
                 <button
                   type="button"
-                  onClick={() => setShowForgotModal(true)}
-                  className="text-xs text-agri-green hover:underline font-bold"
+                  onClick={() => {
+                    setMode('signup');
+                    setError('');
+                  }}
+                  className="text-agri-green font-bold hover:underline cursor-pointer"
                 >
-                  Forgot Password?
+                  Create an account (Sign Up)
                 </button>
+              </p>
+            </form>
+          ) : (
+            <form onSubmit={handleSignUp} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-agri-green"
+                  />
+                </div>
               </div>
-              <input
-                type="password"
-                required
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-agri-green"
-              />
-            </div>
 
-            {/* Separate Log In and Sign In Submit Buttons */}
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => handleCredentialSubmit('login')}
-                className="w-full bg-agri-green hover:bg-agri-green-dark text-white font-extrabold py-3 rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Lock className="w-4 h-4" />
-                <span>Log In</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCredentialSubmit('signin')}
-                className="w-full bg-agri-yellow hover:bg-amber-400 text-agri-dark font-extrabold py-3 rounded-xl shadow-xs transition flex items-center justify-center gap-2 border border-amber-400 cursor-pointer"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>Sign In</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      {/* Forgot Password Modal */}
-      {showForgotModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-sm w-full p-6 space-y-4 shadow-2xl animate-scaleIn">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4 text-agri-green" /> Reset Password
-              </h3>
-              <button onClick={() => setShowForgotModal(false)} className="text-slate-400 hover:text-slate-600 font-bold">
-                &times;
-              </button>
-            </div>
-
-            {resetSuccessMessage ? (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-[11px] space-y-2">
-                <p>{resetSuccessMessage}</p>
-                <button
-                  onClick={() => setShowForgotModal(false)}
-                  className="w-full py-2 bg-agri-green text-white font-bold rounded-xl"
-                >
-                  Return to Login
-                </button>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-agri-green"
+                  />
+                </div>
               </div>
-            ) : (
-              <form onSubmit={handlePasswordReset} className="space-y-3">
-                <p className="text-slate-500 text-[11px]">
-                  Enter your registered email or mobile to receive a secure password recovery link.
-                </p>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mobile Number</label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    required
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-agri-green"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showSignupPass ? 'text' : 'password'}
+                    required
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="Min 8 chars, uppercase, lowercase & number"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-10 py-2 text-sm outline-none focus:border-agri-green"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupPass(!showSignupPass)}
+                    aria-label={showSignupPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showSignupPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Confirm Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showSignupPass ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-agri-green"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 text-slate-600 cursor-pointer pt-1">
                 <input
-                  type="text"
-                  required
-                  placeholder="farmer@gmail.com"
-                  value={resetEmail}
-                  onChange={(e) => setResetEmail(e.target.value)}
-                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none"
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="mt-0.5 rounded text-agri-green"
                 />
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" className="text-agri-green font-semibold hover:underline">
+                    Terms and Conditions
+                  </Link>
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 rounded-xl bg-agri-green hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+                <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>
+              </button>
+
+              <p className="text-center text-slate-600 pt-1">
+                Already have an account?{' '}
                 <button
-                  type="submit"
-                  className="w-full bg-agri-green hover:bg-agri-green-dark text-white font-bold py-2.5 rounded-xl transition"
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                  className="text-agri-green font-bold hover:underline cursor-pointer"
                 >
-                  Send Reset Link
+                  Sign In
                 </button>
-              </form>
-            )}
+              </p>
+            </form>
+          )}
+
+          <div className="border-t border-slate-100 pt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-agri-green" />
+            <span>Protected with HTTP-only session cookies &amp; scrypt password hashing</span>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-xs text-slate-500">Loading Login...</div>}>
-      <LoginFormContent />
+    <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500">Loading...</div>}>
+      <AuthPageContent />
     </Suspense>
   );
 }

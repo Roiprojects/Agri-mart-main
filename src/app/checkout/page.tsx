@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Truck, MapPin, ShieldCheck, CheckCircle2, CreditCard, Smartphone, Banknote, Building2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 import { getProductOverrideById, saveProductOverride } from '@/lib/admin-product-overrides';
 
@@ -22,7 +23,7 @@ const INDIAN_BANKS = [
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -232,6 +233,13 @@ export default function CheckoutPage() {
         </div>
       )}
 
+      {!authLoading && !isLoggedIn ? (
+        <AuthRequiredGate
+          title="Sign in required to place an order"
+          description="Please sign in to your account or sign up to complete your order."
+          redirectPath="/checkout"
+        />
+      ) : (
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Address & Payment */}
         <div className="lg:col-span-8 space-y-6">
@@ -527,6 +535,7 @@ export default function CheckoutPage() {
           </div>
         </div>
       </form>
+      )}
 
       {/* Sandbox Payment Modal with UPI Pay, NetBanking & Cash on Delivery */}
       {showSandboxModal && sandboxOrderData && (
