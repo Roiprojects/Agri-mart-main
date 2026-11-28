@@ -528,10 +528,6 @@ function buildInitialPortalDb(): WarehousePortalDb {
 }
 
 export function readPortalDb(): WarehousePortalDb {
-  if (globalPortalState.__warehousePortalDb) {
-    return globalPortalState.__warehousePortalDb;
-  }
-
   const activePath = getActiveDbPath();
   const candidatePaths = process.env.VERCEL ? [TMP_DB_PATH, DB_PATH] : [activePath, TMP_DB_PATH];
 
@@ -546,6 +542,10 @@ export function readPortalDb(): WarehousePortalDb {
     } catch {
       // Try next candidate
     }
+  }
+
+  if (globalPortalState.__warehousePortalDb) {
+    return globalPortalState.__warehousePortalDb;
   }
 
   const initial = buildInitialPortalDb();

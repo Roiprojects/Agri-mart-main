@@ -446,6 +446,14 @@ export async function POST(request: NextRequest) {
         syncCoreWarehouseStock(transfer.sourceWarehouseId, item.productId, item.variantId, row.onHand, row.reserved);
       }
       grp.status = 'PREPARED';
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
+      }
+
       transfer.updatedAt = now;
       writePortalDb(db);
       return NextResponse.json({ success: true, message: 'Dispatch group prepared and stock reserved.' });
@@ -475,6 +483,14 @@ export async function POST(request: NextRequest) {
           item.packedQty = newPacked;
         }
       }
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
+      }
+
       transfer.updatedAt = now;
       writePortalDb(db);
       return NextResponse.json({ success: true, message: 'Pick & pack quantities updated.' });
@@ -513,6 +529,14 @@ export async function POST(request: NextRequest) {
       };
       grp.pickupOtpCode = generateOtp();
       grp.pickupOtpVerified = false;
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
+      }
+
       transfer.updatedAt = now;
       writePortalDb(db);
       return NextResponse.json({
@@ -570,6 +594,14 @@ export async function POST(request: NextRequest) {
               leg.challanNumber = grp.challan.challanNumber;
             }
           }
+        }
+      }
+
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
         }
       }
 
@@ -631,6 +663,14 @@ export async function POST(request: NextRequest) {
           }
         }
       }
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
+      }
+
       transfer.updatedAt = now;
       writePortalDb(db);
       return NextResponse.json({ success: true, message: `Carrier handover confirmed (${grp.awbNumber}).` });
@@ -650,6 +690,14 @@ export async function POST(request: NextRequest) {
         }
       }
       grp.status = 'CANCELLED';
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
+      }
+
       transfer.updatedAt = now;
       writePortalDb(db);
       return NextResponse.json({ success: true, message: 'Transfer group cancelled and reserved stock released.' });
@@ -913,6 +961,13 @@ export async function POST(request: NextRequest) {
         });
       } else {
         grp.status = 'RECEIVED';
+        for (const reqItem of db.stockRequests || []) {
+          if (reqItem.linkedTransferId === transfer.id) {
+            reqItem.status = 'RECEIVED';
+            reqItem.warehouseNote = `Received (${receiptNumber}) at ${grp.destinationName}`;
+            reqItem.updatedAt = now;
+          }
+        }
       }
 
       if (anyDamaged) {
@@ -930,6 +985,14 @@ export async function POST(request: NextRequest) {
           createdAt: now,
           updatedAt: now,
         });
+      }
+
+      for (const reqItem of db.stockRequests || []) {
+        if (reqItem.linkedTransferId === transfer.id) {
+          reqItem.status = 'DISPATCHED';
+          reqItem.warehouseNote = `Dispatched on Challan ${grp.challan.challanNumber} (In Transit)`;
+          reqItem.updatedAt = now;
+        }
       }
 
       transfer.updatedAt = now;

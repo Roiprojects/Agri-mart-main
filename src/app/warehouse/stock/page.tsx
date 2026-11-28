@@ -44,12 +44,9 @@ export default function StockModulePage() {
     .filter((cv: any) => {
       if (categoryFilter !== 'ALL' && cv.categoryId !== categoryFilter) return false;
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        if (
-          !cv.productName.toLowerCase().includes(q) &&
-          !cv.variantName.toLowerCase().includes(q) &&
-          !cv.sku.toLowerCase().includes(q)
-        ) {
+        const q = searchQuery.trim().toLowerCase();
+        const hay = `${cv.productName || ''} ${cv.variantName || ''} ${cv.sku || ''} ${cv.categoryName || ''}`.toLowerCase();
+        if (!hay.includes(q)) {
           return false;
         }
       }
