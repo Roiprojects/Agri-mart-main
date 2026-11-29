@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { validateEmailRequired } from '@/lib/validation';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
@@ -16,6 +17,11 @@ export default function ForgotPasswordPage() {
     setError('');
     setMessage('');
     setResetLink('');
+    const emailCheck = validateEmailRequired(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error || 'Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/auth/forgot-password', {

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { validateEmailRequired, validatePhoneNumber } from './validation';
 
 export type AuthUserRole = 'ADMIN' | 'EMPLOYEE' | 'CUSTOMER';
 export type AuthAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
@@ -96,7 +97,7 @@ export function sanitizeText(input: unknown): string {
 }
 
 export function validateEmailFormat(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  return validateEmailRequired(email).valid;
 }
 
 export function validatePasswordStrength(password: string): { valid: boolean; error?: string } {
@@ -113,8 +114,7 @@ export function validatePasswordStrength(password: string): { valid: boolean; er
 }
 
 export function validateMobileFormat(mobile: string): boolean {
-  const digits = mobile.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 13;
+  return validatePhoneNumber(mobile).valid;
 }
 
 // -------------------- Rate Limiting --------------------

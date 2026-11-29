@@ -6,9 +6,9 @@ import {
   sanitizeText,
   toPublicUser,
   validateEmailFormat,
-  validateMobileFormat,
   validatePasswordStrength,
 } from '@/lib/auth-server';
+import { validatePhoneNumber } from '@/lib/validation';
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,9 +41,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!validateMobileFormat(mobileNumber)) {
+    const phoneCheck = validatePhoneNumber(mobileNumber);
+    if (!phoneCheck.valid) {
       return NextResponse.json(
-        { success: false, error: 'Please enter a valid 10-digit mobile number.' },
+        { success: false, error: phoneCheck.error || 'Please enter a valid 10-digit mobile number.' },
         { status: 400 }
       );
     }

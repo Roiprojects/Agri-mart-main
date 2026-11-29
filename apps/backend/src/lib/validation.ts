@@ -80,6 +80,16 @@ export function validatePhoneNumber(
   return { valid: true, cleaned: normalized };
 }
 
+export function validateEmailRequired(
+  rawEmail: string | undefined | null
+): ValidationResult {
+  const trimmed = String(rawEmail ?? '').trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Email address is required (e.g. name@gmail.com).' };
+  }
+  return validateEmailOptional(trimmed);
+}
+
 /**
  * Validates an email address ONLY if it is present (non-empty).
  * If empty/blank, returns valid: true.
@@ -103,7 +113,7 @@ export function validateEmailOptional(
   if (!emailRegex.test(trimmed)) {
     return {
       valid: false,
-      error: 'Please enter a valid email address (e.g. name@example.com) or leave it empty.',
+      error: 'Please enter a valid email address (e.g. name@gmail.com).',
     };
   }
 

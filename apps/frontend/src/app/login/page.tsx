@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { dispatchAuthChanged } from '@/lib/auth-client';
+import { validateEmailRequired, validatePhoneNumber } from '@/lib/validation';
 import {
   Eye,
   EyeOff,
@@ -60,6 +61,12 @@ function AuthPageContent() {
       return;
     }
 
+    const emailCheck = validateEmailRequired(loginEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error || 'Please enter a valid email address.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/auth/login', {
@@ -105,6 +112,19 @@ function AuthPageContent() {
       setError('Please fill in all required fields.');
       return;
     }
+
+    const emailCheck = validateEmailRequired(signupEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error || 'Please enter a valid email address.');
+      return;
+    }
+
+    const phoneCheck = validatePhoneNumber(mobileNumber);
+    if (!phoneCheck.valid) {
+      setError(phoneCheck.error || 'Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
     if (signupPassword !== confirmPassword) {
       setError('Passwords do not match.');
       return;

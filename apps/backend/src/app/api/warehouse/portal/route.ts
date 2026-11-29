@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb, readDb, writeDb } from '@/lib/dev-db';
 import { revalidateFrontendPath } from '@/lib/revalidation-dispatcher';
+import { validateEmailOptional, validatePhoneNumber } from '@/lib/validation';
 import {
   computeOrderRoutePreview,
   DispatchGroup,
@@ -159,6 +160,14 @@ export async function POST(request: NextRequest) {
       const { id, name, email, mobile, loginId, password, status, assignments } = body;
       if (!name?.trim()) {
         return NextResponse.json({ success: false, error: 'Staff name is required' }, { status: 400 });
+      }
+      if (email) {
+        const emailCheck = validateEmailOptional(email);
+        if (!emailCheck.valid) return NextResponse.json({ success: false, error: emailCheck.error }, { status: 400 });
+      }
+      if (mobile) {
+        const phoneCheck = validatePhoneNumber(mobile);
+        if (!phoneCheck.valid) return NextResponse.json({ success: false, error: phoneCheck.error }, { status: 400 });
       }
       const staffId = id || `staff-${Date.now()}`;
       const idx = db.staffUsers.findIndex((u) => u.id === staffId);
@@ -498,6 +507,10 @@ export async function POST(request: NextRequest) {
 
     if (action === 'ISSUE_CHALLAN') {
       const { transferId, groupId, vehicleRegistration, vehicleType, driverName, driverReference, driverMobile } = body;
+      if (driverMobile) {
+        const phoneCheck = validatePhoneNumber(driverMobile);
+        if (!phoneCheck.valid) return NextResponse.json({ success: false, error: phoneCheck.error }, { status: 400 });
+      }
       const transfer = db.transfers.find((t) => t.id === transferId);
       const grp = transfer?.groups.find((g) => g.id === groupId);
       if (!transfer || !grp) return NextResponse.json({ success: false, error: 'Transfer group not found' }, { status: 404 });
@@ -1010,6 +1023,10 @@ export async function POST(request: NextRequest) {
     // -------------------------------------------------------------------------
     if (action === 'CREATE_DEMO_ORDER') {
       const { customerName, customerMobile, addressLine, district, pincode, latitude, longitude, productId, variantId, quantity } = body;
+      if (customerMobile) {
+        const phoneCheck = validatePhoneNumber(customerMobile);
+        if (!phoneCheck.valid) return NextResponse.json({ success: false, error: phoneCheck.error }, { status: 400 });
+      }
       const core = readDb();
       const prod = core.products.find((p) => p.id === productId) || core.products[0];
       if (!prod) return NextResponse.json({ success: false, error: 'No products in catalog' }, { status: 400 });

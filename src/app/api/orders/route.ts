@@ -2,6 +2,7 @@
 import { dataStore } from '@/lib/store';
 import { assignNearestWarehouse } from '@/lib/warehouse-assignment';
 import { requireAuth } from '@/lib/auth-server';
+import { validatePhoneNumber, validateEmailOptional } from '@/lib/validation';
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,6 +11,15 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const { customerName, customerMobile, items, shippingAddress, paymentMethod } = body;
+
+    const phoneRes = validatePhoneNumber(customerMobile || shippingAddress?.mobile);
+    if (!phoneRes.valid) {
+      return NextResponse.json({ success: false, error: phoneRes.error }, { status: 400 });
+    }
+    const emailRes = validateEmailOptional(shippingAddress?.email);
+    if (!emailRes.valid) {
+      return NextResponse.json({ success: false, error: emailRes.error }, { status: 400 });
+    }
 
     const warehouseAssignment = assignNearestWarehouse(
       shippingAddress?.gpsLatitude,
