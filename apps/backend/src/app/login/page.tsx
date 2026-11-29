@@ -237,13 +237,15 @@ function AuthPageContent() {
           )}
 
           {mode === 'login' ? (
-            <form onSubmit={handleLogin} className="space-y-4 text-xs">
+            <form onSubmit={handleLogin} autoComplete="off" className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Registered Mobile Number</label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
+                    name="login_mobile_no_autofill"
+                    autoComplete="off"
                     required
                     maxLength={10}
                     value={loginMobile}
@@ -260,6 +262,8 @@ function AuthPageContent() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showLoginPass ? 'text' : 'password'}
+                    name="login_password_no_autofill"
+                    autoComplete="new-password"
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -316,13 +320,15 @@ function AuthPageContent() {
               </p>
             </form>
           ) : (
-            <form onSubmit={handleSignUp} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSignUp} autoComplete="off" className="space-y-3.5 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    name="signup_fullname_no_autofill"
+                    autoComplete="off"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -338,6 +344,8 @@ function AuthPageContent() {
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
+                    name="signup_email_no_autofill"
+                    autoComplete="off"
                     required
                     value={signupEmail}
                     onChange={(e) => setSignupEmail(e.target.value)}
@@ -353,9 +361,12 @@ function AuthPageContent() {
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
+                    name="signup_mobile_no_autofill"
+                    autoComplete="off"
                     required
+                    maxLength={10}
                     value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value)}
+                    onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="10-digit mobile number"
                     className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-agri-green"
                   />
@@ -368,6 +379,8 @@ function AuthPageContent() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showSignupPass ? 'text' : 'password'}
+                    name="signup_password_no_autofill"
+                    autoComplete="new-password"
                     required
                     value={signupPassword}
                     onChange={(e) => setSignupPassword(e.target.value)}
@@ -391,6 +404,8 @@ function AuthPageContent() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showSignupPass ? 'text' : 'password'}
+                    name="signup_confirm_password_no_autofill"
+                    autoComplete="new-password"
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
