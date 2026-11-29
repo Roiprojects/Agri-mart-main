@@ -24,9 +24,89 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, data: target });
   }
 
-  const dbOrders = devDb.getOrders(currentUserId).map((o) => devDb.getOrderWithDetails(o.id)).filter(Boolean);
-  const memOrders = dataStore.orders.filter((o: any) => o.userId === currentUserId);
-  const seen = new Set(dbOrders.map((o: any) => o.id));
-  const merged = [...memOrders.filter((o: any) => !seen.has(o.id)), ...dbOrders];
-  return NextResponse.json({ success: true, count: merged.length, data: merged });
+  // 1. Shop Product Orders
+  const dbOrders = devDb
+    .getOrders(currentUserId)
+    .map((o) => devDb.getOrderWithDetails(o.id))
+    .filter(Boolean)
+    .map((o: any) => ({
+      ...o,
+      orderType: 'PRODUCT',
+      originLabel: 'Shop Product',
+    }));
+
+  const seenOrderIds = new Set(dbOrders.map((o: any) => o.id));
+  const memOrders = dataStore.orders
+    .filter((o: any) => o.userId === currentUserId && !seenOrderIds.has(o.id))
+    .map((o: any) => ({
+      ...o,
+      orderType: 'PRODUCT',
+      originLabel: 'Shop Product',
+    }));
+
+  // 2. Equipment Rental Bookings
+  const rentalOrders = devDb.getRentalBookings({ userId: currentUserId }).map((r: any) => ({
+    id: r.id,
+    orderNumber: r.bookingCode || r.id,
+    userId: r.userId,
+    orderType: 'RENTAL',
+    originLabel: 'Rent Equipment',
+    status: r.status || 'PENDING_APPROVAL',
+    paymentMethod: r.paymentMethod || 'UPI',
+    totalAmount: Number(r.totalUpfront || r.rentalAmount || 0),
+    createdAt: r.createdAt,
+    assignedWarehouseName: r.warehouseName || 'Regional Hub',
+    items: [
+      {
+        id: r.rentalProductId || r.id,
+        productName: r.machineTitle || 'Agricultural Equipment Rental',
+        variantTitle: `${r.rentalBasis === 'HOURLY' ? `${r.totalHours || 1} Hr(s)` : `${r.totalDays || 1} Day(s)`} • ${r.startDate || ''}`,
+        quantity: 1,
+        totalPrice: Number(r.totalUpfront || r.rentalAmount || 0),
+        image: r.machineImage || '/images/products/agrimart/product_1646_2.jpg',
+      },
+    ],
+    shippingAddress: {
+      fullName: r.customerName,
+      mobile: r.customerMobile,
+      addressLine: r.deliveryAddress,
+      pincode: r.pincode,
+    },
+  }));
+
+  // 3. Farm Service Bookings
+  const serviceOrders = devDb.getServiceRequests({ userId: currentUserId }).map((s: any) => ({
+    id: s.id,
+    orderNumber: s.requestCode || s.id,
+    userId: s.userId,
+    orderType: 'SERVICE',
+    originLabel: 'Rent Service',
+    status: s.status || 'REQUESTED',
+    paymentMethod: s.paymentMethod || 'UPI',
+    totalAmount: Number(s.estimatedCost || s.advancePaid || 0),
+    createdAt: s.createdAt,
+    assignedWarehouseName: s.district || 'Field Dispatch Hub',
+    items: [
+      {
+        id: s.serviceId || s.id,
+        productName: s.serviceName || s.jobWorkName || 'Farm Service Booking',
+        variantTitle: `${s.bookingBasis || 'ACRE'} • ${s.preferredDate || ''}`,
+        quantity: 1,
+        totalPrice: Number(s.estimatedCost || s.advancePaid || 0),
+        image: s.photoUrl || '/images/gallery/03-tractor-soil.jpg',
+      },
+    ],
+    shippingAddress: {
+      fullName: s.customerName,
+      mobile: s.customerMobile,
+      addressLine: s.address,
+      pincode: s.pincode,
+    },
+  }));
+
+  const unified = [...memOrders, ...dbOrders, ...rentalOrders, ...serviceOrders].sort(
+    (a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+
+  return NextResponse.json({ success: true, count: unified.length, data: unified });
 }

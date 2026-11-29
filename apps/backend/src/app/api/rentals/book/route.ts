@@ -57,12 +57,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingRentalMobiles = devDb
-      .getRentalBookings()
-      .map((b) => b.customerMobile || '')
-      .filter(Boolean);
-
-    const phoneValidation = validatePhoneNumber(customerMobile, existingRentalMobiles);
+    const phoneValidation = validatePhoneNumber(customerMobile);
     if (!phoneValidation.valid) {
       return NextResponse.json(
         { success: false, error: phoneValidation.error },

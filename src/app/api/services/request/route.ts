@@ -64,12 +64,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingServiceMobiles = devDb
-      .getServiceRequests()
-      .map((s) => s.customerMobile || '')
-      .filter(Boolean);
-
-    const phoneValidation = validatePhoneNumber(customerMobile, existingServiceMobiles);
+    const phoneValidation = validatePhoneNumber(customerMobile);
     if (!phoneValidation.valid) {
       return NextResponse.json({ success: false, error: phoneValidation.error }, { status: 400 });
     }

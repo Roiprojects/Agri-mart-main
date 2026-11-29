@@ -111,7 +111,7 @@ export default async function AccountPage() {
             <FileText className="w-5 h-5" />
           </div>
           <div className="font-bold text-sm text-slate-900">Orders</div>
-          <div className="text-xs text-slate-500 mt-0.5">{orders.length} Active / Past Orders</div>
+          <div className="text-xs text-slate-500 mt-0.5">{orders.length + rentals.length + services.length} Active / Past Orders</div>
         </Link>
 
         <Link

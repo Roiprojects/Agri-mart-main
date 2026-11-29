@@ -66,13 +66,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'Complete delivery address and full name are required.' }, { status: 400 });
     }
 
-    // Collect existing mobile numbers across orders so phone numbers do not repeat
-    const existingOrderMobiles = devDb
-      .getOrders()
-      .map((o) => o.shippingAddress?.mobile || '')
-      .filter(Boolean);
-
-    const phoneValidation = validatePhoneNumber(shippingAddress.mobile, existingOrderMobiles);
+    const phoneValidation = validatePhoneNumber(shippingAddress.mobile);
     if (!phoneValidation.valid) {
       return NextResponse.json({ success: false, message: phoneValidation.error }, { status: 400 });
     }
