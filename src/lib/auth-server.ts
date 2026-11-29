@@ -181,7 +181,7 @@ export function checkLoginRateLimit(key: string): { allowed: boolean; retryAfter
   if (!entry || now > entry.resetAt) {
     return { allowed: true };
   }
-  if (entry.count >= 5) {
+  if (entry.count >= 10) {
     return { allowed: false, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
   }
   return { allowed: true };
@@ -195,7 +195,7 @@ export function recordFailedLoginAttempt(key: string) {
   const now = Date.now();
   const entry = map.get(key);
   if (!entry || now > entry.resetAt) {
-    map.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    map.set(key, { count: 1, resetAt: now + 60 * 1000 });
   } else {
     entry.count += 1;
   }
@@ -203,6 +203,15 @@ export function recordFailedLoginAttempt(key: string) {
 
 export function clearLoginRateLimit(key: string) {
   globalAuthCache.__agriLoginRateLimit?.delete(key);
+}
+
+export function clearLoginRateLimitForIdentifier(identifier: string) {
+  if (!globalAuthCache.__agriLoginRateLimit || !identifier) return;
+  for (const key of Array.from(globalAuthCache.__agriLoginRateLimit.keys())) {
+    if (key.endsWith(`:${identifier}`)) {
+      globalAuthCache.__agriLoginRateLimit.delete(key);
+    }
+  }
 }
 
 // -------------------- Storage Layer (PostgreSQL + Local/Vercel Fallback) --------------------

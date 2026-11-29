@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  clearLoginRateLimitForIdentifier,
   consumePasswordResetToken,
   createPasswordResetToken,
   findUserByMobile,
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest) {
     }
 
     await updateUserPassword(user.id, String(newPassword));
+    clearLoginRateLimitForIdentifier(cleanMobile);
 
     return NextResponse.json({
       success: true,

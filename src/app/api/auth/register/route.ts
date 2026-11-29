@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  clearLoginRateLimitForIdentifier,
   createEmailVerificationToken,
   createSession,
   createUser,
@@ -93,6 +94,7 @@ export async function POST(request: NextRequest) {
       mobileNumber: phoneCheck.cleaned!,
       password,
     });
+    clearLoginRateLimitForIdentifier(phoneCheck.cleaned!);
 
     const verifyToken = await createEmailVerificationToken(user.id);
     const verificationLink = `/verify-email?token=${verifyToken}`;
