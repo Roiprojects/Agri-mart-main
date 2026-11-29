@@ -97,82 +97,14 @@ function getEnrichedProducts() {
 }
 
 function getProductsForAttribute(attr: any, allProducts: any[]) {
-  const attrId = (attr.id || '').toLowerCase();
-  const attrName = (attr.name || '').toLowerCase();
-
-  // Map products intelligently to attributes while also preserving any explicit usedByProducts
   const explicitIds = new Set(
     Array.isArray(attr.usedByProducts)
       ? attr.usedByProducts.map((u: any) => u.id)
       : []
   );
 
-  const matched = allProducts.filter((p) => {
-    if (explicitIds.has(p.id)) return true;
-    const nameLower = p.name.toLowerCase();
-    const skuLower = p.sku.toLowerCase();
-    const catLower = (p.categoryHierarchy || '').toLowerCase();
-
-    if (attrId === 'pa-color' || attrName.includes('color') && !attrName.includes('frame')) {
-      // Applicable to all equipment, tools, sprayers, traps, tarpaulins, baskets
-      return (
-        catLower.includes('machinery') ||
-        catLower.includes('tools') ||
-        catLower.includes('irrigation') ||
-        nameLower.includes('weeder') ||
-        nameLower.includes('tiller') ||
-        nameLower.includes('sprayer') ||
-        nameLower.includes('trap') ||
-        nameLower.includes('tarpaulin') ||
-        nameLower.includes('basket')
-      );
-    }
-    if (attrId === 'pa-frame-color' || attrName.includes('frame')) {
-      return (
-        catLower.includes('machinery') ||
-        nameLower.includes('weeder') ||
-        nameLower.includes('tiller') ||
-        nameLower.includes('trap') ||
-        skuLower.includes('agp-')
-      );
-    }
-    if (attrId === 'pa-blade' || attrName.includes('blade')) {
-      return (
-        nameLower.includes('weeder') ||
-        nameLower.includes('tiller') ||
-        catLower.includes('weeder') ||
-        skuLower.includes('pw') ||
-        skuLower.includes('rt')
-      );
-    }
-    if (attrId === 'pa-sprayer' || attrName.includes('sprayer') || attrName.includes('tank') || attrName.includes('capacity')) {
-      return (
-        nameLower.includes('sprayer') ||
-        nameLower.includes('neem') ||
-        nameLower.includes('drip') ||
-        nameLower.includes('venturi') ||
-        catLower.includes('sprayer') ||
-        catLower.includes('protection') ||
-        catLower.includes('irrigation')
-      );
-    }
-    if (attrId === 'pa-pattern' || attrName.includes('pattern')) {
-      return (
-        nameLower.includes('tarpaulin') ||
-        nameLower.includes('basket') ||
-        nameLower.includes('weeder') ||
-        nameLower.includes('tiller') ||
-        catLower.includes('tools')
-      );
-    }
-    if (attrId === 'pa-package' || attrName.includes('packag') || attrName.includes('size')) {
-      // All products have packaging / unit configuration
-      return true;
-    }
-
-    // For any custom attribute, link all products or matching products
-    return true;
-  });
+  // Only return products explicitly linked to this attribute — never auto-assign unrelated products.
+  const matched = allProducts.filter((p) => explicitIds.has(p.id));
 
   const defaultVal =
     Array.isArray(attr.predefinedValues) && attr.predefinedValues.length > 0

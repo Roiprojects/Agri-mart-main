@@ -1239,43 +1239,8 @@ export default function ProductDetailClient({
           availableEndDate={(product as any).availableEndDate}
         />
 
-        {/* Specification Options Moved Below Image */}
-        {specOptionAttributes.length > 0 && (
-          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">
-              Specification Options
-            </div>
-            {specOptionAttributes.map((attr: any) => renderAttributeControl(attr))}
-            {(attributeAdjustments.priceAdjustment !== 0 || attributeAdjustments.weightAdjustment !== 0 || hasOverriddenPrice) && (
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-emerald-800 bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl">
-                {hasOverriddenPrice && (
-                  <span>Combination Price Applied: ₹{Number(matchedCombination.overriddenPrice).toLocaleString('en-IN')}</span>
-                )}
-                {!hasOverriddenPrice && attributeAdjustments.priceAdjustment !== 0 && (
-                  <span>
-                    Attribute Price Adjustment:{' '}
-                    {attributeAdjustments.priceAdjustment > 0 ? '+' : '-'}₹
-                    {Math.abs(attributeAdjustments.priceAdjustment).toLocaleString('en-IN')}
-                  </span>
-                )}
-                {attributeAdjustments.weightAdjustment !== 0 && (
-                  <span>
-                    Weight Adjustment: {attributeAdjustments.weightAdjustment > 0 ? '+' : ''}
-                    {attributeAdjustments.weightAdjustment} kg
-                  </span>
-                )}
-              </div>
-            )}
-            {attributeError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                {attributeError}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Flipkart-style Collapsible Product Highlights (updates dynamically with color & options) */}
-        {dynamicHighlights.length > 0 && (
+        {/* Specifications & Specification Options (styled as clean 2-column collapsible grid below image) */}
+        {(dynamicHighlights.length > 0 || specOptionAttributes.length > 0) && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
             <button
               type="button"
@@ -1283,7 +1248,7 @@ export default function ProductDetailClient({
               className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
             >
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                Product highlights
+                Specifications
               </h2>
               <span className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
                 {highlightsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1291,32 +1256,67 @@ export default function ProductDetailClient({
             </button>
 
             {highlightsOpen && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 mt-3">
-                {dynamicHighlights.map((item, idx) => {
-                  const attrType = String(item.attrType || '').toLowerCase();
-                  return (
-                    <div key={`${item.label}-${idx}`} className="py-3 border-b border-slate-200/80">
-                      <div className="text-xs text-slate-500 font-normal">{item.label}</div>
-                      {attrType === 'hyperlink' && item.value ? (
-                        <a
-                          href={item.value.startsWith('http') ? item.value : `https://${item.value}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-medium text-emerald-700 hover:underline mt-0.5 block break-all"
-                        >
-                          {item.value}
-                        </a>
-                      ) : attrType === 'custom html text' ? (
-                        <div
-                          className="text-sm font-medium text-slate-900 mt-0.5"
-                          dangerouslySetInnerHTML={{ __html: item.value }}
-                        />
-                      ) : (
-                        <div className="text-sm font-medium text-slate-900 mt-0.5">{item.value}</div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="mt-3 space-y-4">
+                {dynamicHighlights.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+                    {dynamicHighlights.map((item, idx) => {
+                      const attrType = String(item.attrType || '').toLowerCase();
+                      return (
+                        <div key={`${item.label}-${idx}`} className="py-3 border-b border-slate-200/80">
+                          <div className="text-xs text-slate-500 font-normal">{item.label}</div>
+                          {attrType === 'hyperlink' && item.value ? (
+                            <a
+                              href={item.value.startsWith('http') ? item.value : `https://${item.value}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm font-medium text-emerald-700 hover:underline mt-0.5 block break-all"
+                            >
+                              {item.value}
+                            </a>
+                          ) : attrType === 'custom html text' ? (
+                            <div
+                              className="text-sm font-medium text-slate-900 mt-0.5"
+                              dangerouslySetInnerHTML={{ __html: item.value }}
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-slate-900 mt-0.5">{item.value}</div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {specOptionAttributes.length > 0 && (
+                  <div className="pt-2 space-y-3">
+                    {specOptionAttributes.map((attr: any) => renderAttributeControl(attr))}
+                    {(attributeAdjustments.priceAdjustment !== 0 || attributeAdjustments.weightAdjustment !== 0 || hasOverriddenPrice) && (
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-emerald-800 bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl">
+                        {hasOverriddenPrice && (
+                          <span>Combination Price Applied: ₹{Number(matchedCombination.overriddenPrice).toLocaleString('en-IN')}</span>
+                        )}
+                        {!hasOverriddenPrice && attributeAdjustments.priceAdjustment !== 0 && (
+                          <span>
+                            Attribute Price Adjustment:{' '}
+                            {attributeAdjustments.priceAdjustment > 0 ? '+' : '-'}₹
+                            {Math.abs(attributeAdjustments.priceAdjustment).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {attributeAdjustments.weightAdjustment !== 0 && (
+                          <span>
+                            Weight Adjustment: {attributeAdjustments.weightAdjustment > 0 ? '+' : ''}
+                            {attributeAdjustments.weightAdjustment} kg
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {attributeError && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                        {attributeError}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
