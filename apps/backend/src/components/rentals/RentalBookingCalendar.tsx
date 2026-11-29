@@ -737,81 +737,9 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
             </div>
 
             {/* Payment Option Selector inside Modal */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-bold text-slate-700 block">Choose Payment Mode:</span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('UPI')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'UPI'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Smartphone className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px]">UPI Pay</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('CARD')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'CARD'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px]">Credit Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('COD')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'COD'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Banknote className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px]">Cash on Delivery</span>
-                </button>
-              </div>
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
+              <strong>Cash on Delivery (COD):</strong> Pay ₹{totalUpfront.toLocaleString('en-IN')} in cash at your farm gate upon equipment delivery and inspection.
             </div>
-
-            {paymentMethod === 'UPI' && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5 text-[11px]">
-                <div className="font-bold text-emerald-950">UPI Pay (GPay / PhonePe / Paytm / BHIM)</div>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="Enter UPI ID (e.g. farmer@upi)"
-                  className="w-full p-2 bg-white border border-emerald-300 rounded-lg text-xs"
-                />
-              </div>
-            )}
-
-            {paymentMethod === 'CARD' && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-1.5 text-[11px]">
-                <div className="font-bold text-slate-900">Credit Card Payment</div>
-                <select
-                  value={selectedBank}
-                  onChange={(e) => setSelectedBank(e.target.value)}
-                  className="w-full p-2 bg-white border border-blue-300 rounded-lg text-xs font-semibold"
-                >
-                  {INDIAN_BANKS.map((bank) => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {paymentMethod === 'COD' && (
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
-                <strong>Cash on Delivery (COD):</strong> Pay ₹{totalUpfront.toLocaleString('en-IN')} at your farm gate upon equipment delivery and inspection.
-              </div>
-            )}
 
             <div className="p-3.5 bg-slate-50 rounded-xl space-y-2 text-slate-700">
               <div className="flex justify-between">

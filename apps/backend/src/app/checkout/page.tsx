@@ -528,86 +528,13 @@ export default function CheckoutPage() {
               </button>
             </div>
 
-            {/* Interactive Payment Mode Switcher inside Modal */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-bold text-slate-700 block">Select Payment Option:</span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('UPI')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'UPI'
-                      ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Smartphone className="w-4 h-4 text-agri-green" />
-                  <span className="text-[11px]">UPI Pay</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('CARD')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'CARD'
-                      ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4 text-agri-green" />
-                  <span className="text-[11px]">Credit Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('COD')}
-                  className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'COD'
-                      ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Banknote className="w-4 h-4 text-agri-green" />
-                  <span className="text-[11px]">Cash on Delivery</span>
-                </button>
+            <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl space-y-1 text-[11px]">
+              <div className="font-bold flex items-center gap-1">
+                <Banknote className="w-3.5 h-3.5 text-amber-700" />
+                Cash on Delivery (Pay at Farm Gate)
               </div>
+              <p>Pay ₹{sandboxOrderData.order.totalAmount.toLocaleString('en-IN')} in cash upon receiving your products.</p>
             </div>
-
-            {paymentMethod === 'UPI' && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2 text-[11px]">
-                <div className="font-bold text-emerald-950">UPI Pay (GPay / PhonePe / Paytm / BHIM)</div>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="Enter UPI ID (e.g. farmer@upi)"
-                  className="w-full p-2 bg-white border border-emerald-300 rounded-lg text-xs"
-                />
-              </div>
-            )}
-
-            {paymentMethod === 'CARD' && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2 text-[11px]">
-                <div className="font-bold text-slate-900">Credit Card Payment</div>
-                <select
-                  value={selectedBank}
-                  onChange={(e) => setSelectedBank(e.target.value)}
-                  className="w-full p-2 bg-white border border-blue-300 rounded-lg text-xs font-semibold"
-                >
-                  {INDIAN_BANKS.map((bank) => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {paymentMethod === 'COD' && (
-              <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl space-y-1 text-[11px]">
-                <div className="font-bold flex items-center gap-1">
-                  <Banknote className="w-3.5 h-3.5 text-amber-700" />
-                  Cash on Delivery (Pay at Farm Gate)
-                </div>
-                <p>Pay ₹{sandboxOrderData.order.totalAmount.toLocaleString('en-IN')} in cash upon receiving your products.</p>
-              </div>
-            )}
 
             <div className="space-y-2 bg-slate-50 p-4 rounded-2xl text-[11px]">
               <div className="flex justify-between">
