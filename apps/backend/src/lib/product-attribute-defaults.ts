@@ -188,11 +188,10 @@ export function getEffectiveProductAttributes(product: any, adminAttributes?: an
     return product.productAttributes;
   }
 
-  // Only include admin attributes that are explicitly mapped to this specific product via usedByProducts.
-  // Never inject generic fallback attributes across all products.
-  if (!Array.isArray(adminAttributes) || adminAttributes.length === 0) {
-    return [];
-  }
+  const sourceAttrs =
+    Array.isArray(adminAttributes) && adminAttributes.length > 0
+      ? adminAttributes
+      : ADMIN_SEED_PRODUCT_ATTRIBUTES;
 
   const imgs: string[] = Array.isArray(product?.images)
     ? product.images.filter(Boolean)
@@ -200,15 +199,9 @@ export function getEffectiveProductAttributes(product: any, adminAttributes?: an
     ? product.media.map((m: any) => m?.url).filter(Boolean)
     : [];
 
-  return adminAttributes
+  return sourceAttrs
     .filter((attr) => Array.isArray(attr.predefinedValues) && attr.predefinedValues.length > 0)
-    .filter(
-      (attr) =>
-        Array.isArray(attr.usedByProducts) &&
-        attr.usedByProducts.some(
-          (u: any) => u?.id === product?.id || (u?.sku && u.sku === product?.sku)
-        )
-    )
+    .filter((attr) => doesAdminAttributeApplyToProduct(attr, product))
     .sort((a, b) => Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0))
     .map((attr) => {
       const isColor = /color/i.test(String(attr.name || ''));
