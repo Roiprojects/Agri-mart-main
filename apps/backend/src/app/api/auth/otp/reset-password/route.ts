@@ -3,6 +3,8 @@ import {
   consumePasswordResetToken,
   createPasswordResetToken,
   findUserByMobile,
+  getSessionUserFromRequest,
+  normalizeMobile10,
   updateUserPassword,
   validatePasswordStrength,
   verifyLoginOtp,
@@ -22,7 +24,13 @@ export async function POST(request: NextRequest) {
     }
     const cleanMobile = phoneCheck.cleaned!;
 
-    const user = await findUserByMobile(cleanMobile);
+    let user = await findUserByMobile(cleanMobile);
+    if (!user) {
+      const sessUser = await getSessionUserFromRequest(request);
+      if (sessUser && normalizeMobile10(sessUser.mobileNumber) === cleanMobile) {
+        user = sessUser;
+      }
+    }
     if (!user) {
       return NextResponse.json(
         { success: false, error: 'No account found with this mobile number.' },

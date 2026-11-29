@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
-import { createLoginOtp, findUserByMobile } from '@/lib/auth-server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createLoginOtp, findUserByMobile, getSessionUserFromRequest, normalizeMobile10 } from '@/lib/auth-server';
 import { validatePhoneNumber } from '@/lib/validation';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { mobile } = body;
@@ -16,7 +16,13 @@ export async function POST(request: Request) {
     }
 
     const cleanMobile = phoneValidation.cleaned!;
-    const user = await findUserByMobile(cleanMobile);
+    let user = await findUserByMobile(cleanMobile);
+    if (!user) {
+      const sessUser = await getSessionUserFromRequest(request);
+      if (sessUser && normalizeMobile10(sessUser.mobileNumber) === cleanMobile) {
+        user = sessUser;
+      }
+    }
     if (!user) {
       return NextResponse.json(
         {

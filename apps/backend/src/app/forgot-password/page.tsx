@@ -235,9 +235,10 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               {devOtpHint && (
-                <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-                  Verification OTP: <span className="font-mono">{devOtpHint}</span>
-                </p>
+                <div className="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+                  <span className="font-semibold">On-Screen Test OTP:</span>
+                  <span className="font-mono font-extrabold text-sm tracking-widest text-emerald-900">{devOtpHint}</span>
+                </div>
               )}
             </div>
 

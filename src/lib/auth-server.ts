@@ -213,16 +213,28 @@ function getWritablePath(): string {
 
 function readAuthFile(): AuthDbFile {
   const candidates = process.env.VERCEL ? [TMP_AUTH_DB_PATH, AUTH_DB_PATH] : [AUTH_DB_PATH, TMP_AUTH_DB_PATH];
+  let primary: AuthDbFile | null = null;
+  let secondary: AuthDbFile | null = null;
   for (const p of candidates) {
     try {
       if (fs.existsSync(p)) {
         const parsed = JSON.parse(fs.readFileSync(p, 'utf-8')) as AuthDbFile;
-        globalAuthCache.__agriAuthDb = parsed;
-        return parsed;
+        if (!primary) primary = parsed;
+        else if (!secondary) secondary = parsed;
       }
     } catch {
       // try next
     }
+  }
+  if (primary) {
+    if (secondary?.users?.length) {
+      const seen = new Set(primary.users.map((u) => u.id));
+      for (const u of secondary.users) {
+        if (!seen.has(u.id)) primary.users.push(u);
+      }
+    }
+    globalAuthCache.__agriAuthDb = primary;
+    return primary;
   }
   if (globalAuthCache.__agriAuthDb) return globalAuthCache.__agriAuthDb;
   const empty: AuthDbFile = {
