@@ -21,9 +21,7 @@ import {
 } from 'lucide-react';
 import ProductCard from '@/components/shop/ProductCard';
 import ProductDetailClient from '@/components/shop/ProductDetailClient';
-import ProductImageGallery from '@/components/shop/ProductImageGallery';
 import ProductReviewsSection from '@/components/shop/ProductReviewsSection';
-import { getEffectiveSpecificationAttributes } from '@/lib/product-attribute-defaults';
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -221,20 +219,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       {/* Breadcrumbs */}
       <Breadcrumbs items={breadcrumbItems} />
 
-      {/* Main Info Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Interactive Gallery */}
-        <div className="lg:col-span-6 space-y-6">
-          <ProductImageGallery
-            images={images}
-            productName={product.name}
-            badge={product.isBestSeller ? 'Best Seller' : product.isFeatured ? 'Featured Input' : undefined}
-            productId={product.id}
-            availableStartDate={(product as any).availableStartDate}
-            availableEndDate={(product as any).availableEndDate}
-          />
-
-          {/* Description Box */}
+      {/* Main Info Grid + Left Specification Options & Dynamic Product Highlights */}
+      <ProductDetailClient
+        product={product}
+        images={images}
+        badge={product.isBestSeller ? 'Best Seller' : product.isFeatured ? 'Featured Input' : undefined}
+        descriptionNode={
           <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
             <h3 className="font-extrabold text-sm text-slate-900">Agronomic Overview &amp; Description</h3>
             {product.descriptionHtml ? (
@@ -248,55 +238,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
               </p>
             )}
           </div>
-        </div>
-
-        {/* Client Interactive Area (Variant selector, live stock, Add to Cart) */}
-        <div className="lg:col-span-6">
-          <ProductDetailClient product={product} />
-        </div>
-      </div>
-
-      {/* Specifications Table */}
-      {(() => {
-        const displaySpecs = getEffectiveSpecificationAttributes(product).filter(
-          (s) => s.showOnProductPage !== false
-        );
-        if (displaySpecs.length === 0) return null;
-        return (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
-            <h2 className="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">
-              Technical &amp; Engineering Specifications
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
-              {displaySpecs.map((spec, idx) => {
-                const attrType = String(spec.attributeType || '').toLowerCase();
-                return (
-                  <div key={`sa-${spec.id || idx}`} className="flex justify-between items-center gap-4 py-2 border-b border-slate-100">
-                    <span className="text-slate-500 font-semibold">{spec.attributeName}</span>
-                    {attrType === 'hyperlink' && spec.value ? (
-                      <a
-                        href={String(spec.value).startsWith('http') ? spec.value : `https://${spec.value}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-emerald-700 hover:underline font-bold text-right break-all"
-                      >
-                        {spec.value}
-                      </a>
-                    ) : attrType === 'custom html text' ? (
-                      <div
-                        className="text-slate-900 font-bold text-right text-xs"
-                        dangerouslySetInnerHTML={{ __html: spec.value || '' }}
-                      />
-                    ) : (
-                      <span className="text-slate-900 font-bold text-right">{spec.value}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
+        }
+      />
 
       {/* Genuine Attachments & Accessories */}
       {product.accessoriesInfo && (

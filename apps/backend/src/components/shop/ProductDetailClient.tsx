@@ -27,7 +27,10 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
+import ProductImageGallery from '@/components/shop/ProductImageGallery';
 import {
   getEffectiveProductAttributes,
   getEffectiveSpecificationAttributes,
@@ -43,9 +46,17 @@ import { Tag } from 'lucide-react';
 
 interface ProductDetailClientProps {
   product: any;
+  images?: string[];
+  badge?: string;
+  descriptionNode?: React.ReactNode;
 }
 
-export default function ProductDetailClient({ product: initialProduct }: ProductDetailClientProps) {
+export default function ProductDetailClient({
+  product: initialProduct,
+  images,
+  badge,
+  descriptionNode,
+}: ProductDetailClientProps) {
   const [product, setProduct] = useState<any>(initialProduct);
   const [resolvedRequiredProducts, setResolvedRequiredProducts] = useState<any[]>(
     Array.isArray(initialProduct?.requiredProducts) ? initialProduct.requiredProducts : []
@@ -57,6 +68,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
   const { settings: ymmSettings } = useFilterYmmSettings();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<'cart' | 'buy' | null>(null);
+  const [highlightsOpen, setHighlightsOpen] = useState(true);
 
   const variants = product.variants && product.variants.length > 0 ? product.variants : [];
   const [selectedVariant, setSelectedVariant] = useState<any>(
@@ -678,8 +690,643 @@ export default function ProductDetailClient({ product: initialProduct }: Product
     }
   };
 
+  const isColorAttribute = (attr: any) => {
+    const ct = String(attr.controlType || '').toLowerCase();
+    return /color|colour/i.test(attr.attributeName || '') || ct === 'color squares' || ct === 'image squares';
+  };
+
+  const colorAttributes = visibleProductAttributes.filter(isColorAttribute);
+  const specOptionAttributes = visibleProductAttributes.filter((attr: any) => !isColorAttribute(attr));
+
+  const formatAttrAdj = (v: any) => {
+    const p = Number(v.priceAdjustment || 0);
+    if (!p) return '';
+    const sign = p > 0 ? '+' : '-';
+    return v.priceAdjustmentUsePercentage
+      ? ` (${sign}${Math.abs(p)}%)`
+      : ` (${sign}₹${Math.abs(p).toLocaleString('en-IN')})`;
+  };
+
+  const renderAttributeControl = (attr: any) => {
+    const vals = Array.isArray(attr.values)
+      ? [...attr.values].sort((a: any, b: any) => Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0))
+      : [];
+    const ct = String(attr.controlType || 'Drop-down list').toLowerCase();
+    const sel = selectedAttributes[attr.id];
+    const selectedValObj = vals.find((v: any) => (v.id || v.name) === sel);
+    const fallbackThumb =
+      product.media?.[0]?.url ||
+      (Array.isArray(product.images) && product.images[0]) ||
+      '';
+
+    return (
+      <div key={attr.id} className="space-y-2">
+        <label className="block text-xs font-bold text-slate-900">
+          {ct === 'color squares' || ct === 'image squares' ? (
+            <span>
+              Selected {attr.attributeName}:{' '}
+              <span className="font-semibold text-slate-700">
+                {selectedValObj?.name || 'Choose option'}
+              </span>
+            </span>
+          ) : (
+            <span>
+              {ct === 'radio button list' ? `Select ${attr.attributeName}` : attr.attributeName}
+            </span>
+          )}
+          {attr.isRequired && <span className="text-rose-600 ml-1">*</span>}
+          {attr.textPrompt && (
+            <span className="block text-[11px] font-normal text-slate-500 mt-0.5">{attr.textPrompt}</span>
+          )}
+        </label>
+
+        {(ct === 'color squares' || ct === 'image squares') && (
+          <div className="relative group flex items-center">
+            <button
+              type="button"
+              onClick={(e) => {
+                const scroller = e.currentTarget.nextElementSibling as HTMLElement | null;
+                scroller?.scrollBy({ left: -180, behavior: 'smooth' });
+              }}
+              aria-label={`Scroll ${attr.attributeName} left`}
+              className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white/95 border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 shrink-0 mr-1.5 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-2.5 overflow-x-auto py-1 px-0.5 scrollbar-thin">
+              {vals.map((val: any) => {
+                const valKey = val.id || val.name;
+                const isSel = sel === valKey;
+                const imgUrl =
+                  val.picture ||
+                  (Array.isArray(val.pictures) && val.pictures[0]) ||
+                  fallbackThumb;
+                return (
+                  <button
+                    key={valKey}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAttributes((prev) => ({ ...prev, [attr.id]: valKey }));
+                      setAttributeError(null);
+                    }}
+                    title={`${val.name}${formatAttrAdj(val)}`}
+                    className={`relative shrink-0 flex flex-col items-center p-1 rounded-xl border-2 transition cursor-pointer bg-white ${
+                      isSel
+                        ? 'border-slate-900 ring-2 ring-slate-900/15 shadow-sm'
+                        : 'border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-50 border border-slate-100">
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={val.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div
+                          className="w-full h-full"
+                          style={{ backgroundColor: val.rgbColor || '#e2e8f0' }}
+                        />
+                      )}
+                      {val.rgbColor && (
+                        <span
+                          className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full border border-white shadow-sm"
+                          style={{ backgroundColor: val.rgbColor }}
+                        />
+                      )}
+                    </div>
+                    <span className="mt-1 text-[10px] font-semibold text-slate-700 max-w-[68px] truncate">
+                      {val.name}
+                    </span>
+                    {formatAttrAdj(val) && (
+                      <span className="text-[9px] text-emerald-700 font-bold">
+                        {formatAttrAdj(val)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                const scroller = e.currentTarget.previousElementSibling as HTMLElement | null;
+                scroller?.scrollBy({ left: 180, behavior: 'smooth' });
+              }}
+              aria-label={`Scroll ${attr.attributeName} right`}
+              className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white/95 border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 shrink-0 ml-1.5 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {(ct === 'drop-down list' || ct === 'dropdown list') && (
+          <select
+            value={typeof sel === 'string' ? sel : ''}
+            onChange={(e) => {
+              setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
+              setAttributeError(null);
+            }}
+            className="w-full sm:w-auto min-w-[240px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-agri-green"
+          >
+            <option value="">-- Select {attr.attributeName} --</option>
+            {vals.map((val: any) => {
+              const valKey = val.id || val.name;
+              return (
+                <option key={valKey} value={valKey}>
+                  {val.name}
+                  {formatAttrAdj(val)}
+                </option>
+              );
+            })}
+          </select>
+        )}
+
+        {ct === 'radio button list' && (
+          <div className="flex flex-wrap gap-2.5 pt-0.5">
+            {vals.map((val: any) => {
+              const valKey = val.id || val.name;
+              const isSel = sel === valKey;
+              const thumbUrl = val.picture || (Array.isArray(val.pictures) && val.pictures[0]) || '';
+              return (
+                <button
+                  key={valKey}
+                  type="button"
+                  onClick={() => {
+                    setSelectedAttributes((prev) => ({ ...prev, [attr.id]: valKey }));
+                    setAttributeError(null);
+                  }}
+                  className={`min-w-[56px] px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer transition inline-flex items-center gap-2 ${
+                    isSel
+                      ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-400'
+                  }`}
+                >
+                  {thumbUrl && (
+                    <img src={thumbUrl} alt={val.name} className="w-5 h-5 rounded object-cover border border-slate-200 shrink-0" />
+                  )}
+                  {val.rgbColor && /color/i.test(attr.attributeName || '') && (
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                      style={{ backgroundColor: val.rgbColor }}
+                    />
+                  )}
+                  <span>
+                    {val.name}
+                    {formatAttrAdj(val) && (
+                      <span className={`text-[10px] font-bold ${isSel ? 'text-emerald-300' : 'text-emerald-700'}`}>
+                        {formatAttrAdj(val)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {(ct === 'checkboxes' || ct === 'read-only checkboxes') && (
+          <div className="flex flex-wrap gap-2.5 pt-0.5">
+            {vals.map((val: any) => {
+              const valKey = val.id || val.name;
+              const arr = Array.isArray(sel) ? sel : [];
+              const isSel = arr.includes(valKey);
+              const isReadOnly = ct === 'read-only checkboxes';
+              const thumbUrl = val.picture || (Array.isArray(val.pictures) && val.pictures[0]) || '';
+              return (
+                <label
+                  key={valKey}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+                    isReadOnly ? 'cursor-default opacity-80' : 'cursor-pointer'
+                  } ${
+                    isSel
+                      ? 'border-agri-green bg-emerald-50 text-emerald-900'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={isReadOnly}
+                    checked={isSel}
+                    onChange={(e) => {
+                      if (isReadOnly) return;
+                      setSelectedAttributes((prev) => {
+                        const current = Array.isArray(prev[attr.id]) ? prev[attr.id] : [];
+                        const next = e.target.checked
+                          ? [...current, valKey]
+                          : current.filter((x: string) => x !== valKey);
+                        return { ...prev, [attr.id]: next };
+                      });
+                      setAttributeError(null);
+                    }}
+                    className="accent-emerald-700"
+                  />
+                  {thumbUrl && (
+                    <img src={thumbUrl} alt={val.name} className="w-5 h-5 rounded object-cover border border-slate-200 shrink-0" />
+                  )}
+                  {val.rgbColor && /color/i.test(attr.attributeName || '') && (
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                      style={{ backgroundColor: val.rgbColor }}
+                    />
+                  )}
+                  <span>
+                    {val.name}
+                    {formatAttrAdj(val) && <span className="text-[10px] text-emerald-700 font-bold">{formatAttrAdj(val)}</span>}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+
+        {ct === 'text box' && (
+          <input
+            type="text"
+            value={typeof sel === 'string' ? sel : ''}
+            onChange={(e) => {
+              setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
+              setAttributeError(null);
+            }}
+            placeholder={attr.textPrompt || `Enter ${attr.attributeName}`}
+            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
+          />
+        )}
+
+        {ct === 'multiline textbox' && (
+          <textarea
+            rows={3}
+            value={typeof sel === 'string' ? sel : ''}
+            onChange={(e) => {
+              setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
+              setAttributeError(null);
+            }}
+            placeholder={attr.textPrompt || `Enter ${attr.attributeName}`}
+            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
+          />
+        )}
+
+        {ct === 'date picker' && (
+          <input
+            type="date"
+            value={typeof sel === 'string' ? sel : ''}
+            onChange={(e) => {
+              setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
+              setAttributeError(null);
+            }}
+            className="px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
+          />
+        )}
+
+        {ct === 'file upload' && (
+          <div className="flex items-center gap-3">
+            <input
+              type="file"
+              accept={
+                attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions
+                  ? String(attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions)
+                      .split(',')
+                      .map((ext: string) => `.${ext.trim().replace(/^\./, '')}`)
+                      .join(',')
+                  : undefined
+              }
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  const allowedRaw =
+                    attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions || '';
+                  if (allowedRaw) {
+                    const allowed = String(allowedRaw)
+                      .split(',')
+                      .map((s: string) => s.trim().toLowerCase().replace(/^\./, ''))
+                      .filter(Boolean);
+                    const ext = f.name.split('.').pop()?.toLowerCase() || '';
+                    if (allowed.length > 0 && !allowed.includes(ext)) {
+                      setAttributeError(
+                        `${attr.attributeName}: Allowed file extensions are ${allowed.join(', ')}.`
+                      );
+                      return;
+                    }
+                  }
+                  const maxKb = Number(attr.maxFileSizeKb || attr.validationRules?.maxFileSizeKb || 0);
+                  if (maxKb > 0 && f.size > maxKb * 1024) {
+                    setAttributeError(
+                      `${attr.attributeName}: File size must be under ${maxKb} KB.`
+                    );
+                    return;
+                  }
+                }
+                setSelectedAttributes((prev) => ({ ...prev, [attr.id]: f ? f.name : '' }));
+                setAttributeError(null);
+              }}
+              className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
+            />
+            {sel && <span className="text-[11px] font-semibold text-emerald-700">{String(sel)}</span>}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Build dynamic Flipkart-style Product Highlights (updating live with selected color & options)
+  const dynamicHighlights = useMemo(() => {
+    const items: { label: string; value: string; attrType?: string }[] = [];
+    const seen = new Set<string>();
+
+    // Selected attributes (Color + Sprayer Tank Capacity + Blade Type + Packaging Size + Size + Engine Power, etc.)
+    for (const attr of visibleProductAttributes) {
+      const vals = Array.isArray(attr.values) ? attr.values : [];
+      const sel = selectedAttributes[attr.id];
+      let displayVal = '';
+      if (Array.isArray(sel)) {
+        displayVal = sel
+          .map((k: string) => vals.find((v: any) => (v.id || v.name) === k)?.name || k)
+          .filter(Boolean)
+          .join(', ');
+      } else if (typeof sel === 'string' && sel) {
+        const found = vals.find((v: any) => (v.id || v.name) === sel);
+        displayVal = found ? found.name : sel;
+      }
+      if (displayVal) {
+        const key = String(attr.attributeName || '').trim().toLowerCase();
+        seen.add(key);
+        items.push({ label: attr.attributeName, value: displayVal });
+      }
+    }
+
+    // Merge effective specification attributes (dynamic selected attributes override static specs with same name)
+    const baseSpecs = getEffectiveSpecificationAttributes(product).filter(
+      (s) => s.showOnProductPage !== false
+    );
+    for (const spec of baseSpecs) {
+      const key = String(spec.attributeName || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        label: spec.attributeName,
+        value: String(spec.value || ''),
+        attrType: spec.attributeType,
+      });
+    }
+
+    return items;
+  }, [visibleProductAttributes, selectedAttributes, product]);
+
+  const galleryImages =
+    images && images.length > 0
+      ? images
+      : product.media?.map((m: any) => m.url) || product.images || [];
+
+  const renderTopActionButtons = () => (
+    <div className="space-y-2.5 pt-1">
+      {!availability.isAvailableNow ? (
+        availability.isBeforeStart && product.availableForPreOrder ? (
+          <div className="space-y-2.5">
+            <div className="w-full py-2.5 px-4 rounded-xl bg-amber-50 text-amber-900 font-bold text-xs flex items-center gap-2 border border-amber-200">
+              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Pre-Order Available — Releases {availability.formattedStart}</span>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={handleBuyNow}
+                className="flex-1 text-center bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Clock className="w-4 h-4" /> Pre-Order Now
+              </button>
+              <button
+                onClick={handleAddToCart}
+                className={`flex-1 text-center font-bold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer ${
+                  addedNotice
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-agri-green hover:bg-agri-green-dark text-white'
+                }`}
+              >
+                {addedNotice ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" /> Added to Cart!
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-4 h-4" /> Add Pre-Order to Cart
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="w-full py-3.5 px-6 rounded-2xl bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 border border-amber-300 shadow-2xs select-none">
+            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              {availability.isBeforeStart
+                ? `Coming Soon — Available starting ${availability.formattedStart}`
+                : `Availability ended on ${availability.formattedEnd}`}
+            </span>
+          </div>
+        )
+      ) : product.callForPrice ? (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <a
+            href="tel:+918001234567"
+            className="flex-1 text-center bg-agri-green hover:bg-agri-green-dark text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
+          >
+            <PhoneCall className="w-4 h-4" /> Call for Price &amp; Custom Quote
+          </a>
+          <a
+            href={`https://wa.me/918001234567?text=${encodeURIComponent(`Hello Agri-Mart, I want to inquire about ${product.name} (SKU: ${currentSku})`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 text-center bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
+          >
+            <MessageSquare className="w-4 h-4" /> WhatsApp Agri Expert
+          </a>
+        </div>
+      ) : product.disableBuyButton ? (
+        <div className="space-y-2.5">
+          <div className="w-full py-3 px-4 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 border border-slate-200 shadow-2xs select-none">
+            <Ban className="w-4 h-4 text-rose-500 shrink-0" />
+            <span>Direct Online Purchase Currently Disabled for this Product</span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <a
+              href={`https://wa.me/918001234567?text=${encodeURIComponent(`Hello Agri-Mart, I would like to inquire about availability and offline purchase of ${product.name} (SKU: ${currentSku})`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 text-center bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
+            >
+              <MessageSquare className="w-4 h-4" /> Inquire via WhatsApp
+            </a>
+            <a
+              href="tel:+918001234567"
+              className="flex-1 text-center bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
+            >
+              <PhoneCall className="w-4 h-4" /> Call Mandya/Hubballi Hub
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            onClick={handleBuyNow}
+            className="flex-1 text-center bg-agri-yellow hover:bg-amber-400 text-slate-950 font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Zap className="w-4 h-4" /> Buy Now &bull; Reserve Stock
+          </button>
+
+          <button
+            onClick={handleAddToCart}
+            className={`flex-1 text-center font-bold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer ${
+              addedNotice
+                ? 'bg-emerald-600 text-white'
+                : 'bg-agri-green hover:bg-agri-green-dark text-white'
+            }`}
+          >
+            {addedNotice ? (
+              <>
+                <CheckCircle2 className="w-4 h-4" /> Added to Cart!
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="w-4 h-4" /> Add to Cart
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Inquiry, WhatsApp & Call Quick Actions at Top */}
+      <div className="grid grid-cols-3 gap-2">
+        <a
+          href={`https://wa.me/918001234567?text=${encodeURIComponent(`Inquiry for ${product.name} (SKU: ${currentSku})`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-agri-green" />
+          <span>Inquiry</span>
+        </a>
+        <a
+          href={`https://wa.me/918001234567?text=${encodeURIComponent(`Hello Agri-Mart, I need details for ${product.name} (SKU: ${currentSku})`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span>WhatsApp</span>
+        </a>
+        <a
+          href="tel:+918001234567"
+          className="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+        >
+          <PhoneCall className="w-3.5 h-3.5" />
+          <span>Call Us</span>
+        </a>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      {/* LEFT COLUMN: Image Gallery + Specification Options + Dynamic Product Highlights + Description */}
+      <div className="lg:col-span-6 space-y-6">
+        <ProductImageGallery
+          images={galleryImages}
+          productName={product.name}
+          badge={badge}
+          productId={product.id}
+          availableStartDate={(product as any).availableStartDate}
+          availableEndDate={(product as any).availableEndDate}
+        />
+
+        {/* Specification Options Moved Below Image */}
+        {specOptionAttributes.length > 0 && (
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">
+              Specification Options
+            </div>
+            {specOptionAttributes.map((attr: any) => renderAttributeControl(attr))}
+            {(attributeAdjustments.priceAdjustment !== 0 || attributeAdjustments.weightAdjustment !== 0 || hasOverriddenPrice) && (
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-emerald-800 bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl">
+                {hasOverriddenPrice && (
+                  <span>Combination Price Applied: ₹{Number(matchedCombination.overriddenPrice).toLocaleString('en-IN')}</span>
+                )}
+                {!hasOverriddenPrice && attributeAdjustments.priceAdjustment !== 0 && (
+                  <span>
+                    Attribute Price Adjustment:{' '}
+                    {attributeAdjustments.priceAdjustment > 0 ? '+' : '-'}₹
+                    {Math.abs(attributeAdjustments.priceAdjustment).toLocaleString('en-IN')}
+                  </span>
+                )}
+                {attributeAdjustments.weightAdjustment !== 0 && (
+                  <span>
+                    Weight Adjustment: {attributeAdjustments.weightAdjustment > 0 ? '+' : ''}
+                    {attributeAdjustments.weightAdjustment} kg
+                  </span>
+                )}
+              </div>
+            )}
+            {attributeError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                {attributeError}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Flipkart-style Collapsible Product Highlights (updates dynamically with color & options) */}
+        {dynamicHighlights.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <button
+              type="button"
+              onClick={() => setHighlightsOpen((o) => !o)}
+              className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+            >
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Product highlights
+              </h2>
+              <span className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
+                {highlightsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </span>
+            </button>
+
+            {highlightsOpen && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 mt-3">
+                {dynamicHighlights.map((item, idx) => {
+                  const attrType = String(item.attrType || '').toLowerCase();
+                  return (
+                    <div key={`${item.label}-${idx}`} className="py-3 border-b border-slate-200/80">
+                      <div className="text-xs text-slate-500 font-normal">{item.label}</div>
+                      {attrType === 'hyperlink' && item.value ? (
+                        <a
+                          href={item.value.startsWith('http') ? item.value : `https://${item.value}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-medium text-emerald-700 hover:underline mt-0.5 block break-all"
+                        >
+                          {item.value}
+                        </a>
+                      ) : attrType === 'custom html text' ? (
+                        <div
+                          className="text-sm font-medium text-slate-900 mt-0.5"
+                          dangerouslySetInnerHTML={{ __html: item.value }}
+                        />
+                      ) : (
+                        <div className="text-sm font-medium text-slate-900 mt-0.5">{item.value}</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {descriptionNode}
+      </div>
+
+      {/* RIGHT COLUMN: Title, Price, Color Selector, Top Action Buttons (Buy/Inquiry/WhatsApp/Call), Delivery & Trust */}
+      <div className="lg:col-span-6 space-y-6">
       {/* Title & SKU */}
       <div>
         <div className="flex items-center justify-between">
@@ -886,370 +1533,20 @@ export default function ProductDetailClient({ product: initialProduct }: Product
         </div>
       )}
 
-      {/* Product Attributes Selector */}
-      {visibleProductAttributes.length > 0 && (
+      {/* Color Variant Selector (updates Product Highlights dynamically on the left) */}
+      {colorAttributes.length > 0 && (
         <div className="space-y-4 pt-1 border-t border-slate-100">
-          {visibleProductAttributes.map((attr: any) => {
-            const vals = Array.isArray(attr.values)
-              ? [...attr.values].sort((a: any, b: any) => Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0))
-              : [];
-            const ct = String(attr.controlType || 'Drop-down list').toLowerCase();
-            const sel = selectedAttributes[attr.id];
-
-            const formatAdj = (v: any) => {
-              const p = Number(v.priceAdjustment || 0);
-              if (!p) return '';
-              const sign = p > 0 ? '+' : '-';
-              return v.priceAdjustmentUsePercentage
-                ? ` (${sign}${Math.abs(p)}%)`
-                : ` (${sign}₹${Math.abs(p).toLocaleString('en-IN')})`;
-            };
-
-            const selectedValObj = vals.find((v: any) => (v.id || v.name) === sel);
-            const fallbackThumb =
-              product.media?.[0]?.url ||
-              (Array.isArray(product.images) && product.images[0]) ||
-              '';
-
-            return (
-              <div key={attr.id} className="space-y-2">
-                <label className="block text-xs font-bold text-slate-900">
-                  {ct === 'color squares' || ct === 'image squares' ? (
-                    <span>
-                      Selected {attr.attributeName}:{' '}
-                      <span className="font-semibold text-slate-700">
-                        {selectedValObj?.name || 'Choose option'}
-                      </span>
-                    </span>
-                  ) : (
-                    <span>
-                      {ct === 'radio button list' ? `Select ${attr.attributeName}` : attr.attributeName}
-                    </span>
-                  )}
-                  {attr.isRequired && <span className="text-rose-600 ml-1">*</span>}
-                  {attr.textPrompt && (
-                    <span className="block text-[11px] font-normal text-slate-500 mt-0.5">{attr.textPrompt}</span>
-                  )}
-                </label>
-
-                {(ct === 'color squares' || ct === 'image squares') && (
-                  <div className="relative group flex items-center">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const scroller = e.currentTarget.nextElementSibling as HTMLElement | null;
-                        scroller?.scrollBy({ left: -180, behavior: 'smooth' });
-                      }}
-                      aria-label={`Scroll ${attr.attributeName} left`}
-                      className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white/95 border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 shrink-0 mr-1.5 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <div className="flex items-center gap-2.5 overflow-x-auto py-1 px-0.5 scrollbar-thin">
-                      {vals.map((val: any) => {
-                        const valKey = val.id || val.name;
-                        const isSel = sel === valKey;
-                        const imgUrl =
-                          val.picture ||
-                          (Array.isArray(val.pictures) && val.pictures[0]) ||
-                          fallbackThumb;
-                        return (
-                          <button
-                            key={valKey}
-                            type="button"
-                            onClick={() => {
-                              setSelectedAttributes((prev) => ({ ...prev, [attr.id]: valKey }));
-                              setAttributeError(null);
-                            }}
-                            title={`${val.name}${formatAdj(val)}`}
-                            className={`relative shrink-0 flex flex-col items-center p-1 rounded-xl border-2 transition cursor-pointer bg-white ${
-                              isSel
-                                ? 'border-slate-900 ring-2 ring-slate-900/15 shadow-sm'
-                                : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                          >
-                            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-50 border border-slate-100">
-                              {imgUrl ? (
-                                <img
-                                  src={imgUrl}
-                                  alt={val.name}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div
-                                  className="w-full h-full"
-                                  style={{ backgroundColor: val.rgbColor || '#e2e8f0' }}
-                                />
-                              )}
-                              {val.rgbColor && (
-                                <span
-                                  className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full border border-white shadow-sm"
-                                  style={{ backgroundColor: val.rgbColor }}
-                                />
-                              )}
-                            </div>
-                            <span className="mt-1 text-[10px] font-semibold text-slate-700 max-w-[68px] truncate">
-                              {val.name}
-                            </span>
-                            {formatAdj(val) && (
-                              <span className="text-[9px] text-emerald-700 font-bold">
-                                {formatAdj(val)}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const scroller = e.currentTarget.previousElementSibling as HTMLElement | null;
-                        scroller?.scrollBy({ left: 180, behavior: 'smooth' });
-                      }}
-                      aria-label={`Scroll ${attr.attributeName} right`}
-                      className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white/95 border border-slate-200 shadow-sm text-slate-700 hover:bg-slate-50 shrink-0 ml-1.5 cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-
-                {(ct === 'drop-down list' || ct === 'dropdown list') && (
-                  <select
-                    value={typeof sel === 'string' ? sel : ''}
-                    onChange={(e) => {
-                      setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
-                      setAttributeError(null);
-                    }}
-                    className="w-full sm:w-auto min-w-[240px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-agri-green"
-                  >
-                    <option value="">-- Select {attr.attributeName} --</option>
-                    {vals.map((val: any) => {
-                      const valKey = val.id || val.name;
-                      return (
-                        <option key={valKey} value={valKey}>
-                          {val.name}
-                          {formatAdj(val)}
-                        </option>
-                      );
-                    })}
-                  </select>
-                )}
-
-                {ct === 'radio button list' && (
-                  <div className="flex flex-wrap gap-2.5 pt-0.5">
-                    {vals.map((val: any) => {
-                      const valKey = val.id || val.name;
-                      const isSel = sel === valKey;
-                      const thumbUrl = val.picture || (Array.isArray(val.pictures) && val.pictures[0]) || '';
-                      return (
-                        <button
-                          key={valKey}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAttributes((prev) => ({ ...prev, [attr.id]: valKey }));
-                            setAttributeError(null);
-                          }}
-                          className={`min-w-[56px] px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer transition inline-flex items-center gap-2 ${
-                            isSel
-                              ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                              : 'border-slate-200 bg-white text-slate-800 hover:border-slate-400'
-                          }`}
-                        >
-                          {thumbUrl && (
-                            <img src={thumbUrl} alt={val.name} className="w-5 h-5 rounded object-cover border border-slate-200 shrink-0" />
-                          )}
-                          {val.rgbColor && /color/i.test(attr.attributeName || '') && (
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
-                              style={{ backgroundColor: val.rgbColor }}
-                            />
-                          )}
-                          <span>
-                            {val.name}
-                            {formatAdj(val) && (
-                              <span className={`text-[10px] font-bold ${isSel ? 'text-emerald-300' : 'text-emerald-700'}`}>
-                                {formatAdj(val)}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {(ct === 'checkboxes' || ct === 'read-only checkboxes') && (
-                  <div className="flex flex-wrap gap-2.5 pt-0.5">
-                    {vals.map((val: any) => {
-                      const valKey = val.id || val.name;
-                      const arr = Array.isArray(sel) ? sel : [];
-                      const isSel = arr.includes(valKey);
-                      const isReadOnly = ct === 'read-only checkboxes';
-                      const thumbUrl = val.picture || (Array.isArray(val.pictures) && val.pictures[0]) || '';
-                      return (
-                        <label
-                          key={valKey}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
-                            isReadOnly ? 'cursor-default opacity-80' : 'cursor-pointer'
-                          } ${
-                            isSel
-                              ? 'border-agri-green bg-emerald-50 text-emerald-900'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            disabled={isReadOnly}
-                            checked={isSel}
-                            onChange={(e) => {
-                              if (isReadOnly) return;
-                              setSelectedAttributes((prev) => {
-                                const current = Array.isArray(prev[attr.id]) ? prev[attr.id] : [];
-                                const next = e.target.checked
-                                  ? [...current, valKey]
-                                  : current.filter((x: string) => x !== valKey);
-                                return { ...prev, [attr.id]: next };
-                              });
-                              setAttributeError(null);
-                            }}
-                            className="accent-emerald-700"
-                          />
-                          {thumbUrl && (
-                            <img src={thumbUrl} alt={val.name} className="w-5 h-5 rounded object-cover border border-slate-200 shrink-0" />
-                          )}
-                          {val.rgbColor && /color/i.test(attr.attributeName || '') && (
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
-                              style={{ backgroundColor: val.rgbColor }}
-                            />
-                          )}
-                          <span>
-                            {val.name}
-                            {formatAdj(val) && <span className="text-[10px] text-emerald-700 font-bold">{formatAdj(val)}</span>}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {ct === 'text box' && (
-                  <input
-                    type="text"
-                    value={typeof sel === 'string' ? sel : ''}
-                    onChange={(e) => {
-                      setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
-                      setAttributeError(null);
-                    }}
-                    placeholder={attr.textPrompt || `Enter ${attr.attributeName}`}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
-                  />
-                )}
-
-                {ct === 'multiline textbox' && (
-                  <textarea
-                    rows={3}
-                    value={typeof sel === 'string' ? sel : ''}
-                    onChange={(e) => {
-                      setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
-                      setAttributeError(null);
-                    }}
-                    placeholder={attr.textPrompt || `Enter ${attr.attributeName}`}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
-                  />
-                )}
-
-                {ct === 'date picker' && (
-                  <input
-                    type="date"
-                    value={typeof sel === 'string' ? sel : ''}
-                    onChange={(e) => {
-                      setSelectedAttributes((prev) => ({ ...prev, [attr.id]: e.target.value }));
-                      setAttributeError(null);
-                    }}
-                    className="px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-agri-green"
-                  />
-                )}
-
-                {ct === 'file upload' && (
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="file"
-                      accept={
-                        attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions
-                          ? String(attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions)
-                              .split(',')
-                              .map((ext: string) => `.${ext.trim().replace(/^\./, '')}`)
-                              .join(',')
-                          : undefined
-                      }
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) {
-                          const allowedRaw =
-                            attr.allowedFileExtensions || attr.validationRules?.allowedFileExtensions || '';
-                          if (allowedRaw) {
-                            const allowed = String(allowedRaw)
-                              .split(',')
-                              .map((s: string) => s.trim().toLowerCase().replace(/^\./, ''))
-                              .filter(Boolean);
-                            const ext = f.name.split('.').pop()?.toLowerCase() || '';
-                            if (allowed.length > 0 && !allowed.includes(ext)) {
-                              setAttributeError(
-                                `${attr.attributeName}: Allowed file extensions are ${allowed.join(', ')}.`
-                              );
-                              return;
-                            }
-                          }
-                          const maxKb = Number(attr.maxFileSizeKb || attr.validationRules?.maxFileSizeKb || 0);
-                          if (maxKb > 0 && f.size > maxKb * 1024) {
-                            setAttributeError(
-                              `${attr.attributeName}: File size must be under ${maxKb} KB.`
-                            );
-                            return;
-                          }
-                        }
-                        setSelectedAttributes((prev) => ({ ...prev, [attr.id]: f ? f.name : '' }));
-                        setAttributeError(null);
-                      }}
-                      className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
-                    />
-                    {sel && <span className="text-[11px] font-semibold text-emerald-700">{String(sel)}</span>}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {(attributeAdjustments.priceAdjustment !== 0 || attributeAdjustments.weightAdjustment !== 0 || hasOverriddenPrice) && (
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-emerald-800 bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl">
-              {hasOverriddenPrice && (
-                <span>Combination Price Applied: ₹{Number(matchedCombination.overriddenPrice).toLocaleString('en-IN')}</span>
-              )}
-              {!hasOverriddenPrice && attributeAdjustments.priceAdjustment !== 0 && (
-                <span>
-                  Attribute Price Adjustment:{' '}
-                  {attributeAdjustments.priceAdjustment > 0 ? '+' : '-'}₹
-                  {Math.abs(attributeAdjustments.priceAdjustment).toLocaleString('en-IN')}
-                </span>
-              )}
-              {attributeAdjustments.weightAdjustment !== 0 && (
-                <span>
-                  Weight Adjustment: {attributeAdjustments.weightAdjustment > 0 ? '+' : ''}
-                  {attributeAdjustments.weightAdjustment} kg
-                </span>
-              )}
-            </div>
-          )}
-
-          {attributeError && (
+          {colorAttributes.map((attr: any) => renderAttributeControl(attr))}
+          {attributeError && specOptionAttributes.length === 0 && (
             <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
               {attributeError}
             </div>
           )}
         </div>
       )}
+
+      {/* Action Buttons at Top (Buy Now, Add to Cart, Inquiry, WhatsApp & Call) */}
+      {renderTopActionButtons()}
 
       {/* Variant Selector (if available) */}
       {variants.length > 1 && (
@@ -1420,167 +1717,6 @@ export default function ProductDetailClient({ product: initialProduct }: Product
         </div>
       )}
 
-      {/* Action Buttons */}
-      {!availability.isAvailableNow ? (
-        canPreOrder ? (
-          <div className="space-y-3 pt-2">
-            <div className="w-full py-2.5 px-4 rounded-xl bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 border border-amber-300 shadow-2xs">
-              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Pre-Order Open — Releases {availability.formattedStart}</span>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={handleBuyNow}
-                className="flex-1 text-center bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-              >
-                <Clock className="w-4 h-4" /> Pre-Order Now
-              </button>
-              <button
-                onClick={handleAddToCart}
-                className={`flex-1 text-center font-bold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 ${
-                  addedNotice
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-agri-green hover:bg-agri-green-dark text-white'
-                }`}
-              >
-                {addedNotice ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" /> Added to Cart!
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart className="w-4 h-4" /> Add Pre-Order to Cart
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="w-full py-3.5 px-6 rounded-2xl bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 border border-amber-300 shadow-2xs select-none">
-            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              {availability.isBeforeStart
-                ? `Coming Soon — Available starting ${availability.formattedStart}`
-                : `Availability ended on ${availability.formattedEnd}`}
-            </span>
-          </div>
-        )
-      ) : product.callForPrice ? (
-        <div className="space-y-3 pt-2">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <a
-              href="tel:+918001234567"
-              className="flex-1 text-center bg-agri-green hover:bg-agri-green-dark text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-            >
-              <PhoneCall className="w-4 h-4" /> Call for Price &amp; Custom Quote
-            </a>
-            <a
-              href={`https://wa.me/918001234567?text=${encodeURIComponent(`Hello Agri-Mart, I want to inquire about ${product.name} (SKU: ${product.sku || product.id})`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 text-center bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-            >
-              <MessageSquare className="w-4 h-4" /> WhatsApp Agri Expert
-            </a>
-          </div>
-        </div>
-      ) : product.disableBuyButton ? (
-        <div className="space-y-3 pt-2">
-          <div className="space-y-2.5">
-              <div className="w-full py-3.5 px-6 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 border border-slate-200 shadow-2xs select-none">
-                <Ban className="w-4 h-4 text-rose-500 shrink-0" />
-                <span>Direct Online Purchase Currently Disabled for this Product</span>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <a
-                  href={`https://wa.me/918001234567?text=${encodeURIComponent(`Hello Agri-Mart, I would like to inquire about availability and offline purchase of ${product.name} (SKU: ${product.sku || product.id})`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 text-center bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-                >
-                  <MessageSquare className="w-4 h-4" /> Inquire via WhatsApp
-                </a>
-                <a
-                  href="tel:+918001234567"
-                  className="flex-1 text-center bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-                >
-                  <PhoneCall className="w-4 h-4" /> Call Mandya/Hubballi Hub
-                </a>
-              </div>
-            </div>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <button
-            onClick={handleBuyNow}
-            className="flex-1 text-center bg-agri-yellow hover:bg-amber-400 text-slate-950 font-extrabold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2"
-          >
-            <Zap className="w-4 h-4" /> Buy Now &bull; Reserve Stock
-          </button>
-
-          <button
-            onClick={handleAddToCart}
-            className={`flex-1 text-center font-bold text-xs py-3.5 px-6 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 ${
-              addedNotice
-                ? 'bg-emerald-600 text-white'
-                : 'bg-agri-green hover:bg-agri-green-dark text-white'
-            }`}
-          >
-            {addedNotice ? (
-              <>
-                <CheckCircle2 className="w-4 h-4" /> Added to Cart!
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="w-4 h-4" /> Add to Cart
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {/* Product Specifications Summary (unified across specificationAttributes, specifications & metadata) */}
-      {(() => {
-        const displaySpecs = getEffectiveSpecificationAttributes(product).filter(
-          (s) => s.showOnProductPage !== false
-        );
-        if (displaySpecs.length === 0) return null;
-        return (
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-2 text-xs">
-            <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-2">
-              Product Specifications
-            </div>
-            <div className="divide-y divide-slate-100">
-              {displaySpecs.map((spec, idx) => {
-                const attrType = String(spec.attributeType || '').toLowerCase();
-                return (
-                  <div key={spec.id || idx} className="flex items-center justify-between gap-4 py-1.5">
-                    <span className="text-slate-500 font-semibold">{spec.attributeName}</span>
-                    {attrType === 'hyperlink' && spec.value ? (
-                      <a
-                        href={String(spec.value).startsWith('http') ? spec.value : `https://${spec.value}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-emerald-700 hover:underline font-bold text-right break-all"
-                      >
-                        {spec.value}
-                      </a>
-                    ) : attrType === 'custom html text' ? (
-                      <div
-                        className="text-slate-900 font-bold text-right"
-                        dangerouslySetInnerHTML={{ __html: spec.value || '' }}
-                      />
-                    ) : (
-                      <span className="text-slate-900 font-bold text-right">{spec.value}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
-
       {/* Dark Warehouse Live Availability Breakdown */}
       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-[11px]">
         <div className="font-bold text-slate-800 flex items-center gap-1.5">
@@ -1644,6 +1780,8 @@ export default function ProductDetailClient({ product: initialProduct }: Product
           <ShieldCheck className="w-4 h-4 text-agri-green shrink-0" />
           <span>1-Year Comprehensive AMC &amp; Warranty</span>
         </div>
+      </div>
+
       </div>
 
       {/* Auth Requirement Modal */}
