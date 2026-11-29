@@ -154,11 +154,9 @@ function AuthPageContent() {
         return;
       }
 
-      setLoginEmail(signupEmail.trim());
-      setLoginPassword('');
-      if (json.verificationLink) setVerificationLink(json.verificationLink);
-      setSuccess('Account created successfully! Please sign in with your new credentials.');
-      setMode('login');
+      dispatchAuthChanged();
+      setSuccess('Account created and logged in! Redirecting...');
+      router.push(redirectUrl);
     } catch (err: any) {
       setError(err?.message || 'Network error while creating account.');
     } finally {

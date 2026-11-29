@@ -52,7 +52,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
   );
   const [requiredWarning, setRequiredWarning] = useState<string | null>(null);
   const router = useRouter();
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading, refreshAuth } = useAuth();
   const { settings: cartSettings } = useShoppingCartSettings();
   const { settings: ymmSettings } = useFilterYmmSettings();
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -403,9 +403,13 @@ export default function ProductDetailClient({ product: initialProduct }: Product
     }
   }, [product.id, product.disableWishlistButton, currentPrice, isLoggedIn, user?.id]);
 
-  const handleToggleWishlist = () => {
+  const handleToggleWishlist = async () => {
     if (product.disableWishlistButton) return;
-    if (!isLoggedIn || !user?.id) {
+    let activeUser = user;
+    if ((!isLoggedIn || !activeUser?.id) && authLoading) {
+      activeUser = await refreshAuth();
+    }
+    if (!activeUser?.id) {
       if (typeof window !== 'undefined') {
         router.push(`/login?mode=login&redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
@@ -413,7 +417,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
     }
     if (typeof window !== 'undefined') {
       try {
-        let list = readUserWishlist(user.id);
+        let list = readUserWishlist(activeUser.id);
         let justAdded = false;
         if (list.includes(product.id)) {
           list = list.filter((id) => id !== product.id);
@@ -423,7 +427,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
           setIsWishlisted(true);
           justAdded = true;
         }
-        writeUserWishlist(user.id, list);
+        writeUserWishlist(activeUser.id, list);
         if (justAdded && cartSettings.displayWishlistAfterAddingProduct) {
           router.push('/account/wishlist');
         }

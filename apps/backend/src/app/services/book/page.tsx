@@ -50,7 +50,7 @@ const REGIONAL_PRESETS = [
 ];
 
 function BookServiceContent() {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const initialServiceId = searchParams.get('service') || searchParams.get('type') || 'srv-tractor';
 
@@ -390,7 +390,11 @@ function BookServiceContent() {
             </div>
           )}
 
-          {!isLoggedIn ? (
+          {authLoading ? (
+            <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+              Checking your login session...
+            </div>
+          ) : !isLoggedIn ? (
             <AuthRequiredGate
               title="Sign in required to book a service"
               description="Please sign in or create an account to schedule an agricultural service."

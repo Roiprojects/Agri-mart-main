@@ -20,7 +20,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
   const router = useRouter();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, isLoading: authLoading, refreshAuth } = useAuth();
   const [isAdded, setIsAdded] = useState(false);
   const [resolvedDiscount, setResolvedDiscount] = useState<ResolvedProductDiscounts | null>(null);
   const [overrideImages, setOverrideImages] = useState<string[] | null>(null);
@@ -57,7 +57,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
   const canPreOrder =
     availability.isBeforeStart && Boolean(product.availableForPreOrder) && !product.disableBuyButton;
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (
       product.disableBuyButton ||
       product.callForPrice ||
@@ -65,7 +65,11 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
       (!availability.isAvailableNow && !canPreOrder)
     )
       return;
-    if (!isLoggedIn || !user?.id) {
+    let activeUser = user;
+    if ((!isLoggedIn || !activeUser?.id) && authLoading) {
+      activeUser = await refreshAuth();
+    }
+    if (!activeUser?.id) {
       const redirectTo =
         typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/shop';
       router.push(`/login?mode=login&redirect=${encodeURIComponent(redirectTo)}`);
@@ -77,7 +81,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
     } else {
       if (typeof window !== 'undefined') {
         try {
-          const cart = readUserCart(user.id);
+          const cart = readUserCart(activeUser.id);
           const existingIdx = cart.findIndex((i: any) => i.id === product.id);
           if (existingIdx >= 0) {
             cart[existingIdx].quantity += 1;
@@ -97,7 +101,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
                   : product.category || 'Agricultural Input',
             });
           }
-          writeUserCart(user.id, cart);
+          writeUserCart(activeUser.id, cart);
         } catch (e) {}
       }
     }

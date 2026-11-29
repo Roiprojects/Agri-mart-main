@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   createEmailVerificationToken,
+  createSession,
   createUser,
   findUserByEmail,
   findUserByMobile,
+  isHttpsRequest,
   sanitizeText,
+  setAuthCookies,
   toPublicUser,
   validateEmailFormat,
   validatePasswordStrength,
@@ -93,16 +96,20 @@ export async function POST(request: NextRequest) {
 
     const verifyToken = await createEmailVerificationToken(user.id);
     const verificationLink = `/verify-email?token=${verifyToken}`;
+    const { rawSessionToken, csrfToken, expiresAt } = await createSession(user.id, true);
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         success: true,
-        message: 'Account created successfully! Please sign in.',
+        message: 'Account created and logged in successfully!',
         user: toPublicUser(user),
         verificationLink: process.env.NODE_ENV !== 'production' ? verificationLink : undefined,
       },
       { status: 201 }
     );
+
+    setAuthCookies(response, rawSessionToken, csrfToken, expiresAt, isHttpsRequest(request), user);
+    return response;
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || 'Registration failed.' },

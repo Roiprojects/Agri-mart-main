@@ -52,7 +52,7 @@ interface RentalBookingCalendarProps {
 }
 
 export default function RentalBookingCalendar({ machine }: RentalBookingCalendarProps) {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [rentalBasis, setRentalBasis] = useState<'HOURLY' | 'DAILY'>('HOURLY');
   const [totalHours, setTotalHours] = useState<number>(3);
   const [preferredTimeSlot, setPreferredTimeSlot] = useState('08:00 AM - 11:00 AM');
@@ -367,6 +367,8 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               </button>
             </div>
           </div>
+        ) : authLoading ? (
+          <div className="py-12 text-center text-xs text-slate-500">Checking your login session...</div>
         ) : !isLoggedIn ? (
           <AuthRequiredGate
             title="Sign in required to rent equipment"

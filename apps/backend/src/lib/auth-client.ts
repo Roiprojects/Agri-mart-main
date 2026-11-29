@@ -17,31 +17,12 @@ export interface AuthUser {
 
 const AUTH_EVENT = 'agri-auth-changed';
 
-export function dispatchAuthChanged() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(AUTH_EVENT));
-  }
-}
+let cachedAuthUser: AuthUser | null | undefined = undefined;
+let inFlightAuthRequest: Promise<AuthUser | null> | null = null;
 
-export function setClientAuthUser(_user: AuthUser) {
-  // Session is maintained via HTTP-only cookie; trigger UI refresh only.
-  dispatchAuthChanged();
-}
-
-export async function clearClientAuthUser() {
-  try {
-    await fetch('/api/auth/logout', { method: 'POST' });
-  } catch {
-    // ignore network errors
-  }
-  dispatchAuthChanged();
-}
-
-export function useAuth() {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const refreshAuth = useCallback(async () => {
+async function fetchAuthUserShared(force = false): Promise<AuthUser | null> {
+  if (!force && inFlightAuthRequest) return inFlightAuthRequest;
+  inFlightAuthRequest = (async () => {
     try {
       const res = await fetch('/api/auth/me', {
         method: 'GET',
@@ -49,32 +30,85 @@ export function useAuth() {
         cache: 'no-store',
       });
       if (!res.ok) {
-        setUser(null);
+        cachedAuthUser = null;
         return null;
       }
       const json = await res.json();
       if (json.success && json.authenticated && json.user) {
-        setUser(json.user);
-        return json.user as AuthUser;
+        cachedAuthUser = json.user as AuthUser;
+        return cachedAuthUser;
       }
-      setUser(null);
+      cachedAuthUser = null;
       return null;
     } catch {
-      setUser(null);
+      cachedAuthUser = null;
       return null;
     } finally {
-      setIsLoading(false);
+      inFlightAuthRequest = null;
     }
+  })();
+  return inFlightAuthRequest;
+}
+
+export function dispatchAuthChanged() {
+  cachedAuthUser = undefined;
+  inFlightAuthRequest = null;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+}
+
+export function setClientAuthUser(user: AuthUser) {
+  cachedAuthUser = user;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+}
+
+export async function clearClientAuthUser() {
+  cachedAuthUser = null;
+  inFlightAuthRequest = null;
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // ignore network errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+}
+
+export function useAuth() {
+  const [user, setUser] = useState<AuthUser | null>(() => (cachedAuthUser === undefined ? null : cachedAuthUser));
+  const [isLoading, setIsLoading] = useState<boolean>(() => cachedAuthUser === undefined);
+
+  const refreshAuth = useCallback(async () => {
+    const resolved = await fetchAuthUserShared(true);
+    setUser(resolved);
+    setIsLoading(false);
+    return resolved;
   }, []);
 
   useEffect(() => {
-    refreshAuth();
+    let active = true;
+    fetchAuthUserShared(cachedAuthUser === undefined).then((resolved) => {
+      if (!active) return;
+      setUser(resolved);
+      setIsLoading(false);
+    });
     const handler = () => {
-      refreshAuth();
+      fetchAuthUserShared(true).then((resolved) => {
+        if (!active) return;
+        setUser(resolved);
+        setIsLoading(false);
+      });
     };
     window.addEventListener(AUTH_EVENT, handler);
-    return () => window.removeEventListener(AUTH_EVENT, handler);
-  }, [refreshAuth]);
+    return () => {
+      active = false;
+      window.removeEventListener(AUTH_EVENT, handler);
+    };
+  }, []);
 
   const logout = useCallback(async () => {
     await clearClientAuthUser();

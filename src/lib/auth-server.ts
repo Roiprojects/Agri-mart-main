@@ -56,6 +56,57 @@ interface AuthDbFile {
 
 export const SESSION_COOKIE_NAME = 'agri_session';
 export const CSRF_COOKIE_NAME = 'agri_csrf';
+export const SIGNED_TOKEN_COOKIE_NAME = 'agri_session_jwt';
+
+function getSigningSecret(): string {
+  return process.env.AUTH_SECRET || process.env.SESSION_SECRET || 'agrimart-mega-hmac-session-secret-2026';
+}
+
+export function signUserToken(user: StoredAuthUser, expiresAt: Date): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      mobileNumber: user.mobileNumber,
+      role: user.role,
+      emailVerified: user.emailVerified,
+      accountStatus: user.accountStatus,
+      exp: expiresAt.getTime(),
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifySignedUserToken(token?: string): StoredAuthUser | null {
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    if (!data?.id || !data?.exp || Date.now() > Number(data.exp)) return null;
+    if (data.accountStatus === 'SUSPENDED') return null;
+    const nowIso = new Date().toISOString();
+    return {
+      id: data.id,
+      fullName: data.fullName || 'Agri Mart Member',
+      email: data.email || '',
+      mobileNumber: data.mobileNumber || '',
+      passwordHash: '',
+      role: data.role || 'CUSTOMER',
+      emailVerified: Boolean(data.emailVerified),
+      accountStatus: data.accountStatus || 'ACTIVE',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  } catch {
+    return null;
+  }
+}
 
 const AUTH_DB_PATH = path.join(process.cwd(), 'data', 'auth-db.json');
 const TMP_AUTH_DB_PATH = path.join('/tmp', 'auth-db.json');
@@ -510,51 +561,57 @@ export async function deleteSessionByRawToken(rawToken: string): Promise<void> {
 
 export async function getSessionUserFromRequest(request?: NextRequest): Promise<StoredAuthUser | null> {
   let rawToken: string | undefined;
+  let signedJwt: string | undefined;
   if (request) {
     rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    signedJwt = request.cookies.get(SIGNED_TOKEN_COOKIE_NAME)?.value;
   } else {
     const cookieStore = await cookies();
     rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    signedJwt = cookieStore.get(SIGNED_TOKEN_COOKIE_NAME)?.value;
   }
-  if (!rawToken) return null;
 
-  const sessionHash = hashToken(rawToken);
-  const now = new Date();
+  if (rawToken) {
+    const sessionHash = hashToken(rawToken);
+    const now = new Date();
 
-  const prisma = await getPrismaSafe();
-  if (prisma && (prisma as any).userSession) {
-    try {
-      const sess = await (prisma as any).userSession.findUnique({
-        where: { sessionId: sessionHash },
-        include: { user: true },
-      });
-      if (!sess || new Date(sess.expiresAt) <= now) {
-        if (sess) await (prisma as any).userSession.delete({ where: { sessionId: sessionHash } }).catch(() => {});
+    const prisma = await getPrismaSafe();
+    if (prisma && (prisma as any).userSession) {
+      try {
+        const sess = await (prisma as any).userSession.findUnique({
+          where: { sessionId: sessionHash },
+          include: { user: true },
+        });
+        if (sess && new Date(sess.expiresAt) > now && sess.user.accountStatus !== 'SUSPENDED') {
+          return {
+            ...sess.user,
+            createdAt: sess.user.createdAt.toISOString(),
+            updatedAt: sess.user.updatedAt.toISOString(),
+          };
+        }
+        if (sess && new Date(sess.expiresAt) <= now) {
+          await (prisma as any).userSession.delete({ where: { sessionId: sessionHash } }).catch(() => {});
+          return null;
+        }
+      } catch {
+        // fallback
+      }
+    }
+
+    const db = readAuthFile();
+    const sess = db.sessions.find((s) => s.sessionId === sessionHash);
+    if (sess) {
+      if (new Date(sess.expiresAt) <= now) {
+        db.sessions = db.sessions.filter((s) => s.sessionId !== sessionHash);
+        writeAuthFile(db);
         return null;
       }
-      if (sess.user.accountStatus === 'SUSPENDED') return null;
-      return {
-        ...sess.user,
-        createdAt: sess.user.createdAt.toISOString(),
-        updatedAt: sess.user.updatedAt.toISOString(),
-      };
-    } catch {
-      // fallback
+      const user = db.users.find((u) => u.id === sess.userId);
+      if (user && user.accountStatus !== 'SUSPENDED') return user;
     }
   }
 
-  const db = readAuthFile();
-  const sess = db.sessions.find((s) => s.sessionId === sessionHash);
-  if (!sess || new Date(sess.expiresAt) <= now) {
-    if (sess) {
-      db.sessions = db.sessions.filter((s) => s.sessionId !== sessionHash);
-      writeAuthFile(db);
-    }
-    return null;
-  }
-  const user = db.users.find((u) => u.id === sess.userId);
-  if (!user || user.accountStatus === 'SUSPENDED') return null;
-  return user;
+  return verifySignedUserToken(signedJwt);
 }
 
 export async function createPasswordResetToken(userId: string): Promise<string> {
@@ -687,7 +744,8 @@ export function setAuthCookies(
   rawSessionToken: string,
   csrfToken: string,
   expiresAt: Date,
-  isSecure = false
+  isSecure = false,
+  user?: StoredAuthUser
 ) {
   response.cookies.set(SESSION_COOKIE_NAME, rawSessionToken, {
     httpOnly: true,
@@ -703,11 +761,21 @@ export function setAuthCookies(
     path: '/',
     expires: expiresAt,
   });
+  if (user) {
+    response.cookies.set(SIGNED_TOKEN_COOKIE_NAME, signUserToken(user, expiresAt), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isSecure,
+      path: '/',
+      expires: expiresAt,
+    });
+  }
 }
 
 export function clearAuthCookies(response: NextResponse) {
   response.cookies.set(SESSION_COOKIE_NAME, '', { httpOnly: true, path: '/', maxAge: 0 });
   response.cookies.set(CSRF_COOKIE_NAME, '', { httpOnly: false, path: '/', maxAge: 0 });
+  response.cookies.set(SIGNED_TOKEN_COOKIE_NAME, '', { httpOnly: true, path: '/', maxAge: 0 });
 }
 
 export async function requireAuth(
