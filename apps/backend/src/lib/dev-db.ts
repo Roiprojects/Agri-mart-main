@@ -3597,7 +3597,7 @@ class PersistentDevDatabase {
     couponCode?: string;
     notes?: string;
   }): { success: boolean; order?: DbOrder; message: string; paymentRequired?: boolean } {
-    // 0. Resolve or create customer from shippingAddress so orders belong to the actual shopper
+    // 0. Preserve authenticated userId when provided; still record shopper in directory
     let resolvedUserId = orderData.userId || 'usr-guest';
     if (orderData.shippingAddress?.mobile && orderData.shippingAddress?.fullName) {
       const savedUser = this.saveUser({
@@ -3606,7 +3606,9 @@ class PersistentDevDatabase {
         role: 'CUSTOMER',
         isVerified: true,
       });
-      resolvedUserId = savedUser.id;
+      if (!orderData.userId || orderData.userId === 'usr-guest') {
+        resolvedUserId = savedUser.id;
+      }
     }
 
     // 1. Calculate totals on server
