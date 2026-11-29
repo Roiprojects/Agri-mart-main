@@ -3,6 +3,7 @@ import {
   createEmailVerificationToken,
   createUser,
   findUserByEmail,
+  findUserByMobile,
   sanitizeText,
   toPublicUser,
   validateEmailFormat,
@@ -64,10 +65,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existing = await findUserByEmail(email);
-    if (existing) {
+    const existingEmail = await findUserByEmail(email);
+    if (existingEmail) {
       return NextResponse.json(
         { success: false, error: 'An account with this email is already registered.' },
+        { status: 409 }
+      );
+    }
+
+    const existingMobile = await findUserByMobile(phoneCheck.cleaned!);
+    if (existingMobile) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'An account with this mobile number is already registered. Please log in using your mobile number.',
+        },
         { status: 409 }
       );
     }
@@ -75,7 +87,7 @@ export async function POST(request: NextRequest) {
     const user = await createUser({
       fullName,
       email,
-      mobileNumber,
+      mobileNumber: phoneCheck.cleaned!,
       password,
     });
 

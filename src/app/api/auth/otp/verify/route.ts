@@ -1,53 +1,66 @@
-import { NextResponse } from 'next/server';
-import { devDb } from '@/lib/dev-db';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  createSession,
+  findUserByMobile,
+  isHttpsRequest,
+  setAuthCookies,
+  toPublicUser,
+  verifyLoginOtp,
+} from '@/lib/auth-server';
+import { validatePhoneNumber } from '@/lib/validation';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { mobile, code } = body;
+    const { mobile, code, rememberMe } = body;
 
-    if (!mobile || !code) {
+    const phoneCheck = validatePhoneNumber(mobile);
+    if (!phoneCheck.valid) {
       return NextResponse.json(
-        { success: false, message: 'Mobile number and OTP code are required.' },
+        { success: false, message: phoneCheck.error || 'Please enter a valid 10-digit mobile number.' },
+        { status: 400 }
+      );
+    }
+    const cleanMobile = phoneCheck.cleaned!;
+
+    if (!code || !/^\d{6}$/.test(String(code).trim())) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter the 6-digit OTP code.' },
         { status: 400 }
       );
     }
 
-    const result = devDb.verifyOtp(mobile, code);
-
-    if (!result.success || !result.user) {
+    const user = await findUserByMobile(cleanMobile);
+    if (!user) {
       return NextResponse.json(
-        { success: false, message: result.message },
+        { success: false, message: 'No account found with this mobile number. Please Sign In (register) first.' },
+        { status: 404 }
+      );
+    }
+
+    if (user.accountStatus === 'SUSPENDED') {
+      return NextResponse.json(
+        { success: false, message: 'Your account has been suspended. Please contact support.' },
+        { status: 403 }
+      );
+    }
+
+    const otpCheck = verifyLoginOtp(cleanMobile, String(code).trim());
+    if (!otpCheck.valid) {
+      return NextResponse.json(
+        { success: false, message: otpCheck.error || 'Invalid OTP code.' },
         { status: 400 }
       );
     }
 
+    const { rawSessionToken, csrfToken, expiresAt } = await createSession(user.id, Boolean(rememberMe));
     const response = NextResponse.json({
       success: true,
-      message: 'Authentication successful.',
-      user: {
-        id: result.user.id,
-        name: result.user.name,
-        mobile: result.user.mobile,
-        email: result.user.email,
-        role: result.user.role,
-        isVerified: result.user.isVerified,
-      },
+      message: 'Logged in successfully.',
+      user: toPublicUser(user),
     });
 
-    // Set auth cookie
-    response.cookies.set('agri_auth_user', JSON.stringify({
-      id: result.user.id,
-      name: result.user.name,
-      mobile: result.user.mobile,
-      role: result.user.role,
-    }), {
-      path: '/',
-      httpOnly: false, // accessible to client for greeting display
-      sameSite: 'lax',
-      maxAge: 86400 * 30, // 30 days
-    });
-
+    setAuthCookies(response, rawSessionToken, csrfToken, expiresAt, isHttpsRequest(request));
     return response;
   } catch (error: any) {
     return NextResponse.json(

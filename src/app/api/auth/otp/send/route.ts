@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { devDb } from '@/lib/dev-db';
+import { createLoginOtp, findUserByMobile } from '@/lib/auth-server';
 import { validatePhoneNumber } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -16,25 +16,41 @@ export async function POST(request: Request) {
     }
 
     const cleanMobile = phoneValidation.cleaned!;
-    // Generate a 6-digit OTP
+    const user = await findUserByMobile(cleanMobile);
+    if (!user) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'No account found with this mobile number. Please Sign In (register) first.',
+        },
+        { status: 404 }
+      );
+    }
+
+    if (user.accountStatus === 'SUSPENDED') {
+      return NextResponse.json(
+        { success: false, message: 'Your account has been suspended. Please contact support.' },
+        { status: 403 }
+      );
+    }
+
     const devCode = Math.floor(100000 + Math.random() * 900000).toString();
-    devDb.createOtp(cleanMobile, devCode);
+    createLoginOtp(cleanMobile, devCode);
 
     const isSandboxGateway = !process.env.SMS_DLT_ENTITY_ID || process.env.SMS_DLT_ENTITY_ID === 'dlt_entity_placeholder';
 
     if (isSandboxGateway) {
-      console.log(`\x1b[33m[SANDBOX SMS GATEWAY]\x1b[0m OTP generated for +91-${cleanMobile}: \x1b[32m${devCode}\x1b[0m (Development Sandbox Active)`);
+      console.log(`\x1b[33m[SANDBOX SMS GATEWAY]\x1b[0m OTP generated for +91-${cleanMobile}: \x1b[32m${devCode}\x1b[0m`);
     }
 
     return NextResponse.json({
       success: true,
       mobile: cleanMobile,
       isDevMode: isSandboxGateway,
-      // Clearly labeled developer behavior when real SMS provider is in sandbox mode
       devOtp: isSandboxGateway ? devCode : undefined,
       message: isSandboxGateway
-        ? `[SANDBOX ACTIVE] Development OTP generated: ${devCode}. (Real SMS gateway credentials pending in .env)`
-        : 'OTP dispatched via SMS gateway.',
+        ? `OTP sent to +91-${cleanMobile}. (Verification OTP: ${devCode})`
+        : `OTP dispatched to +91-${cleanMobile}.`,
     });
   } catch (error: any) {
     return NextResponse.json(

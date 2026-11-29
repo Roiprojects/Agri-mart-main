@@ -51,6 +51,7 @@ interface AuthDbFile {
   sessions: StoredUserSession[];
   passwordResetTokens: StoredPasswordResetToken[];
   emailVerificationTokens: StoredEmailVerificationToken[];
+  loginOtps?: { mobile: string; codeHash: string; expiresAt: string; attempts: number }[];
 }
 
 export const SESSION_COOKIE_NAME = 'agri_session';
@@ -243,6 +244,81 @@ export function toPublicUser(u: StoredAuthUser) {
 
 // -------------------- Auth Operations --------------------
 
+export function normalizeMobile10(mobile: string): string {
+  const digits = String(mobile || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+export async function findUserByMobile(mobile: string): Promise<StoredAuthUser | null> {
+  const clean = normalizeMobile10(mobile);
+  if (clean.length !== 10) return null;
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      const row = await (prisma as any).authUser.findFirst({
+        where: {
+          OR: [{ mobileNumber: clean }, { mobileNumber: `+91${clean}` }, { mobileNumber: `+91 ${clean}` }],
+        },
+      });
+      if (row) {
+        return {
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        };
+      }
+    } catch {
+      // fallback
+    }
+  }
+  const db = readAuthFile();
+  return db.users.find((u) => normalizeMobile10(u.mobileNumber) === clean) || null;
+}
+
+export function createLoginOtp(mobile: string, code: string): void {
+  const clean = normalizeMobile10(mobile);
+  const db = readAuthFile();
+  const list = (db.loginOtps || []).filter(
+    (o) => o.mobile !== clean && new Date(o.expiresAt) > new Date()
+  );
+  list.push({
+    mobile: clean,
+    codeHash: hashToken(String(code).trim()),
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    attempts: 0,
+  });
+  db.loginOtps = list;
+  writeAuthFile(db);
+}
+
+export function verifyLoginOtp(mobile: string, code: string): { valid: boolean; error?: string } {
+  const clean = normalizeMobile10(mobile);
+  const db = readAuthFile();
+  const list = db.loginOtps || [];
+  const rec = list.find((o) => o.mobile === clean);
+  if (!rec) {
+    return { valid: false, error: 'OTP not found or expired. Please request a new OTP.' };
+  }
+  if (new Date(rec.expiresAt) <= new Date()) {
+    db.loginOtps = list.filter((o) => o.mobile !== clean);
+    writeAuthFile(db);
+    return { valid: false, error: 'OTP has expired. Please request a new OTP.' };
+  }
+  if (rec.attempts >= 5) {
+    db.loginOtps = list.filter((o) => o.mobile !== clean);
+    writeAuthFile(db);
+    return { valid: false, error: 'Too many invalid OTP attempts. Please request a new OTP.' };
+  }
+  if (rec.codeHash !== hashToken(String(code).trim())) {
+    rec.attempts += 1;
+    writeAuthFile(db);
+    return { valid: false, error: 'Invalid OTP code. Please check and try again.' };
+  }
+  db.loginOtps = list.filter((o) => o.mobile !== clean);
+  writeAuthFile(db);
+  return { valid: true };
+}
+
 export async function findUserByEmail(email: string): Promise<StoredAuthUser | null> {
   const normalized = email.trim().toLowerCase();
   const prisma = await getPrismaSafe();
@@ -295,7 +371,7 @@ export async function createUser(input: {
     id: crypto.randomUUID(),
     fullName: sanitizeText(input.fullName),
     email: input.email.trim().toLowerCase(),
-    mobileNumber: sanitizeText(input.mobileNumber),
+    mobileNumber: normalizeMobile10(input.mobileNumber) || sanitizeText(input.mobileNumber),
     passwordHash: hashPassword(input.password),
     role: 'CUSTOMER', // Always CUSTOMER on public registration; cannot be escalated by client
     emailVerified: false,

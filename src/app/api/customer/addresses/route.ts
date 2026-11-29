@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { requireAuth } from '@/lib/auth-server';
+import { validatePhoneNumber } from '@/lib/validation';
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -16,7 +17,11 @@ export async function POST(request: NextRequest) {
     if ('errorResponse' in auth) return auth.errorResponse;
 
     const body = await request.json();
-    const saved = devDb.saveCustomerAddress({ ...body, userId: auth.user.id });
+    const phoneCheck = validatePhoneNumber(body.mobile);
+    if (!phoneCheck.valid) {
+      return NextResponse.json({ success: false, message: phoneCheck.error }, { status: 400 });
+    }
+    const saved = devDb.saveCustomerAddress({ ...body, mobile: phoneCheck.cleaned!, userId: auth.user.id });
     return NextResponse.json({ success: true, data: saved, message: 'Address saved successfully.' });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });

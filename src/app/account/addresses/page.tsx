@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-client';
 import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
+import { validatePhoneNumber } from '@/lib/validation';
 import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home } from 'lucide-react';
 
 export default function CustomerAddressesPage() {
@@ -61,12 +62,17 @@ export default function CustomerAddressesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const phoneCheck = validatePhoneNumber(newAddress.mobile);
+    if (!phoneCheck.valid) {
+      alert(phoneCheck.error || 'Please enter a valid 10-digit mobile number.');
+      return;
+    }
     try {
       const res = await fetch('/api/customer/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(newAddress),
+        body: JSON.stringify({ ...newAddress, mobile: phoneCheck.cleaned || newAddress.mobile }),
       });
       const data = await res.json();
       if (data.success) {
