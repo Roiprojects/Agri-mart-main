@@ -25,53 +25,38 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useShoppingCartSettings } from '@/lib/shopping-cart-settings';
+import { useAuth } from '@/lib/auth-client';
+import { readUserCart, clearLegacyAnonCart } from '@/lib/cart-storage';
 
 export default function Header() {
   const pathname = usePathname();
+  const { user, isLoggedIn } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [logoFlipCount, setLogoFlipCount] = useState(0);
   const { settings: cartSettings } = useShoppingCartSettings();
   const [miniCartOpen, setMiniCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<any[]>([
-    {
-      id: 'prod-001',
-      name: 'AgriPro 7HP Heavy-Duty Multi-Speed Power Weeder',
-      price: 36500,
-      quantity: 1,
-      image: 'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=600&q=80',
-    },
-    {
-      id: 'prod-003',
-      name: 'Bhoomi Sanjivani Organic Micro-Nutrient Bio-Fertilizer (5 Kg)',
-      price: 850,
-      quantity: 2,
-      image: 'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?auto=format&fit=crop&w=600&q=80',
-    },
-  ]);
+  const [cartItems, setCartItems] = useState<any[]>([]);
 
   React.useEffect(() => {
     const updateItems = () => {
-      if (typeof window !== 'undefined') {
-        const stored = localStorage.getItem('agri_cart_items');
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setCartItems(parsed);
-            }
-          } catch {}
-        }
+      if (!isLoggedIn || !user?.id) {
+        clearLegacyAnonCart();
+        setCartItems([]);
+        return;
       }
+      setCartItems(readUserCart(user.id));
     };
     updateItems();
     window.addEventListener('cartUpdated', updateItems);
     window.addEventListener('storage', updateItems);
+    window.addEventListener('agri-auth-changed', updateItems);
     return () => {
       window.removeEventListener('cartUpdated', updateItems);
       window.removeEventListener('storage', updateItems);
+      window.removeEventListener('agri-auth-changed', updateItems);
     };
-  }, []);
+  }, [isLoggedIn, user?.id]);
 
   const totalCartCount = cartItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
   const displayedItems = cartItems.slice(0, cartSettings.miniShoppingCartProductNumber || 5);
@@ -245,9 +230,9 @@ export default function Header() {
 
             {/* Account / Login Link */}
             <Link
-              href="/login"
+              href={isLoggedIn ? '/account' : '/login'}
               className="p-2 text-agri-dark hover:text-agri-green hover:bg-agri-cream rounded-xl transition focus-ring"
-              title="Farmer & Customer Account"
+              title={isLoggedIn && user?.name ? `Account (${user.name})` : 'Login / Sign In'}
             >
               <User className="w-5 h-5" />
             </Link>

@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Trash2, Plus, Minus, ArrowRight, ShieldCheck, Tag, Truck, CheckCircle2, AlertCircle, Lock, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
+import { readUserCart, writeUserCart } from '@/lib/cart-storage';
 import { useShoppingCartSettings } from '@/lib/shopping-cart-settings';
 import { SEED_PRODUCTS } from '@/lib/seed-data';
 import { mergeProductsWithOverrides } from '@/lib/admin-product-overrides';
@@ -26,36 +28,12 @@ interface CartItem {
 
 export default function CartPage() {
   const router = useRouter();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, isLoading: authLoading } = useAuth();
   const { settings } = useShoppingCartSettings();
-  const [items, setItems] = useState<CartItem[]>([
-    {
-      id: 'prod-001',
-      name: 'AgriPro 7HP Heavy-Duty Multi-Speed Power Weeder',
-      price: 36500,
-      quantity: 1,
-      image: 'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=600&q=80',
-      category: 'Farm Equipment & Machinery',
-      variantId: 'var-001-1',
-      variantTitle: '7 HP Petrol',
-    },
-    {
-      id: 'prod-003',
-      name: 'Bhoomi Sanjivani Organic Micro-Nutrient Bio-Fertilizer (5 Kg)',
-      price: 850,
-      quantity: 2,
-      image: 'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?auto=format&fit=crop&w=600&q=80',
-      category: 'Fertilizers & Soil Care',
-      variantId: 'var-003-1',
-      variantTitle: '5 Kg',
-    },
-  ]);
+  const [items, setItems] = useState<CartItem[]>([]);
 
-  const [couponCode, setCouponCode] = useState('MEGA1000');
-  const [couponFeedback, setCouponFeedback] = useState<{ valid: boolean; message: string } | null>({
-    valid: true,
-    message: 'Coupon MEGA1000 applied (₹1,000 off)',
-  });
+  const [couponCode, setCouponCode] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState<{ valid: boolean; message: string } | null>(null);
   const [serverCalculation, setServerCalculation] = useState<any>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [deliveryPincode, setDeliveryPincode] = useState('580026');
@@ -63,12 +41,8 @@ export default function CartPage() {
   const [missingRequiredProducts, setMissingRequiredProducts] = useState<any[]>([]);
 
   const syncCartToStorage = (updatedItems: CartItem[]) => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('agri_cart_items', JSON.stringify(updatedItems));
-        window.dispatchEvent(new Event('cartUpdated'));
-      } catch (e) {}
-    }
+    if (!user?.id) return;
+    writeUserCart(user.id, updatedItems);
   };
 
   const recalculateCart = async (cartItems: CartItem[], code?: string, pin?: string) => {
@@ -110,38 +84,31 @@ export default function CartPage() {
   };
 
   useEffect(() => {
-    let initialItems = items;
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem('agri_cart_items');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const normalized: CartItem[] = parsed
-              .filter((i: any) => i && typeof i === 'object' && i.id)
-              .map((i: any) => ({
-                ...i,
-                name: String(i.name || 'Product'),
-                price: Number(i.price) || 0,
-                quantity: Math.max(1, Number(i.quantity) || 1),
-                image:
-                  (typeof i.image === 'string' && i.image.trim()) ||
-                  '/images/products/agrimart/product_1646_2.jpg',
-                category:
-                  typeof i.category === 'object' && i.category !== null
-                    ? String(i.category.name || 'Agricultural Input')
-                    : String(i.category || 'Agricultural Input'),
-              }));
-            if (normalized.length > 0) {
-              initialItems = normalized;
-              setItems(normalized);
-            }
-          }
-        }
-      } catch (e) {}
+    if (authLoading) return;
+    if (!isLoggedIn || !user?.id) {
+      setItems([]);
+      setServerCalculation(null);
+      return;
     }
-    recalculateCart(initialItems, couponCode, deliveryPincode);
-  }, []);
+    const parsed = readUserCart(user.id);
+    const normalized: CartItem[] = parsed
+      .filter((i: any) => i && typeof i === 'object' && i.id)
+      .map((i: any) => ({
+        ...i,
+        name: String(i.name || 'Product'),
+        price: Number(i.price) || 0,
+        quantity: Math.max(1, Number(i.quantity) || 1),
+        image:
+          (typeof i.image === 'string' && i.image.trim()) ||
+          '/images/products/agrimart/product_1646_2.jpg',
+        category:
+          typeof i.category === 'object' && i.category !== null
+            ? String(i.category.name || 'Agricultural Input')
+            : String(i.category || 'Agricultural Input'),
+      }));
+    setItems(normalized);
+    recalculateCart(normalized, couponCode, deliveryPincode);
+  }, [authLoading, isLoggedIn, user?.id]);
 
   const updateQuantity = (id: string, delta: number) => {
     if (!settings.allowCartItemEditing) return;
@@ -309,6 +276,18 @@ export default function CartPage() {
     deliveryFee = Math.round(deliveryFee);
     tax = Math.round(tax);
     finalTotal = Math.round(finalTotal);
+  }
+
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your cart"
+          description="Your shopping cart is private to your account. Please log in or sign in to add items and place orders."
+          redirectPath="/cart"
+        />
+      </div>
+    );
   }
 
   return (

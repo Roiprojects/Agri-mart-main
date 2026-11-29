@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ApiClient } from '@/lib/api-client';
+import { getSessionUserFromRequest } from '@/lib/auth-server';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { ArrowLeft, Tractor, Calendar, ShieldCheck, AlertTriangle, CheckCircle2, Clock, Truck } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 
@@ -8,9 +10,22 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function CustomerRentalsPage() {
+  const sessionUser = await getSessionUserFromRequest();
+  if (!sessionUser) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your rentals"
+          description="Please log in or sign in to view your equipment rental bookings."
+          redirectPath="/account/rentals"
+        />
+      </div>
+    );
+  }
+
   let bookings: any[] = [];
   try {
-    const res = await ApiClient.getCustomerRentals('');
+    const res = await ApiClient.getCustomerRentals(sessionUser.id);
     if (res.success && res.data) {
       bookings = res.data;
     }

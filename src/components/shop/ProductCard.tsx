@@ -8,6 +8,7 @@ import { ProductType } from '@/lib/seed-data';
 import { Star, ShoppingCart, CheckCircle2, Lock, Camera, Clock, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/lib/auth-client';
+import { readUserCart, writeUserCart } from '@/lib/cart-storage';
 import { getProductAvailability } from '@/lib/product-availability';
 import { resolveProductDiscounts, ResolvedProductDiscounts } from '@/lib/admin-discounts-storage';
 import { getProductOverrideById } from '@/lib/admin-product-overrides';
@@ -19,7 +20,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
   const router = useRouter();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const [isAdded, setIsAdded] = useState(false);
   const [resolvedDiscount, setResolvedDiscount] = useState<ResolvedProductDiscounts | null>(null);
   const [overrideImages, setOverrideImages] = useState<string[] | null>(null);
@@ -64,14 +65,19 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
       (!availability.isAvailableNow && !canPreOrder)
     )
       return;
+    if (!isLoggedIn || !user?.id) {
+      const redirectTo =
+        typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/shop';
+      router.push(`/login?mode=login&redirect=${encodeURIComponent(redirectTo)}`);
+      return;
+    }
     setIsAdded(true);
     if (onAddToCart) {
       onAddToCart(product);
     } else {
       if (typeof window !== 'undefined') {
         try {
-          const stored = localStorage.getItem('agri_cart_items');
-          let cart = stored ? JSON.parse(stored) : [];
+          const cart = readUserCart(user.id);
           const existingIdx = cart.findIndex((i: any) => i.id === product.id);
           if (existingIdx >= 0) {
             cart[existingIdx].quantity += 1;
@@ -91,8 +97,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
                   : product.category || 'Agricultural Input',
             });
           }
-          localStorage.setItem('agri_cart_items', JSON.stringify(cart));
-          window.dispatchEvent(new Event('cartUpdated'));
+          writeUserCart(user.id, cart);
         } catch (e) {}
       }
     }

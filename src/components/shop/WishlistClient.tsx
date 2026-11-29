@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { getProductAvailability } from '@/lib/product-availability';
+import { useAuth } from '@/lib/auth-client';
+import { readUserCart, writeUserCart } from '@/lib/cart-storage';
 import { Heart, ShoppingCart, Trash2, ArrowRight, Ban } from 'lucide-react';
 
 export interface WishlistProductItem {
@@ -33,6 +35,7 @@ interface WishlistClientProps {
 
 export default function WishlistClient({ products, defaultIds }: WishlistClientProps) {
   const router = useRouter();
+  const { isLoggedIn, user } = useAuth();
   const [wishlistIds, setWishlistIds] = useState<string[] | null>(null);
 
   useEffect(() => {
@@ -75,9 +78,13 @@ export default function WishlistClient({ products, defaultIds }: WishlistClientP
       availability.isBeforeStart && Boolean(item.availableForPreOrder) && !item.disableBuyButton;
     if (item.disableBuyButton || (!availability.isAvailableNow && !canPreOrder)) return;
 
+    if (!isLoggedIn || !user?.id) {
+      router.push(`/login?mode=login&redirect=${encodeURIComponent('/account/wishlist')}`);
+      return;
+    }
+
     try {
-      const stored = localStorage.getItem('agri_cart_items');
-      const cart = stored ? JSON.parse(stored) : [];
+      const cart = readUserCart(user.id);
       const existingIdx = cart.findIndex((c: any) => c.id === item.id);
       if (existingIdx >= 0) {
         cart[existingIdx].quantity += 1;
@@ -91,8 +98,7 @@ export default function WishlistClient({ products, defaultIds }: WishlistClientP
           category: item.category,
         });
       }
-      localStorage.setItem('agri_cart_items', JSON.stringify(cart));
-      window.dispatchEvent(new Event('cartUpdated'));
+      writeUserCart(user.id, cart);
     } catch {}
 
     router.push('/cart');

@@ -1,35 +1,41 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
+import { requireAuth } from '@/lib/auth-server';
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get('userId') || 'usr-farmer-01';
+export async function GET(request: NextRequest) {
+  const auth = await requireAuth(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
 
-  const addresses = devDb.getCustomerAddresses(userId);
+  const addresses = devDb.getCustomerAddresses(auth.user.id);
   return NextResponse.json({ success: true, data: addresses });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const body = await request.json();
-    const saved = devDb.saveCustomerAddress(body);
+    const saved = devDb.saveCustomerAddress({ ...body, userId: auth.user.id });
     return NextResponse.json({ success: true, data: saved, message: 'Address saved successfully.' });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });
   }
 }
 
-export async function DELETE(request: Request) {
+export async function DELETE(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    const userId = searchParams.get('userId') || 'usr-farmer-01';
 
     if (!id) {
       return NextResponse.json({ success: false, message: 'Address ID is required.' }, { status: 400 });
     }
 
-    const deleted = devDb.deleteCustomerAddress(id, userId);
+    const deleted = devDb.deleteCustomerAddress(id, auth.user.id);
     return NextResponse.json({ success: deleted, message: deleted ? 'Address removed.' : 'Address not found.' });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });

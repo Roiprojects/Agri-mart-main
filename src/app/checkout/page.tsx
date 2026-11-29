@@ -60,9 +60,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const storedSession = sessionStorage.getItem('agri_checkout_items');
-      const storedCart = localStorage.getItem('agri_cart_items');
+      const userCart = user?.id ? localStorage.getItem(`agri_cart_items_${user.id}`) : null;
       const storedCoupon = sessionStorage.getItem('agri_checkout_coupon');
-      const raw = storedSession || storedCart;
+      const raw = storedSession || userCart;
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -79,11 +79,12 @@ export default function CheckoutPage() {
       }
       if (storedCoupon !== null) setCouponCode(storedCoupon);
     }
-  }, []);
+  }, [user?.id]);
 
   const clearCartAfterOrder = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('agri_cart_items');
+      if (user?.id) localStorage.removeItem(`agri_cart_items_${user.id}`);
       sessionStorage.removeItem('agri_checkout_items');
       window.dispatchEvent(new Event('cartUpdated'));
     }

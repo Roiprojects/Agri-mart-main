@@ -2,41 +2,62 @@ import React from 'react';
 import Link from 'next/link';
 import { User, FileText, Tractor, Wrench, Wallet, MapPin, Sparkles, ArrowRight, Bell } from 'lucide-react';
 import { ApiClient } from '@/lib/api-client';
+import { getSessionUserFromRequest } from '@/lib/auth-server';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
+import { dataStore } from '@/lib/store';
 
-const defaultProfile = {
-  name: 'Ramesh Kumar Gowda',
-  mobile: '+91 98451 90812',
-  villagePanchayat: 'Kothathi',
-  taluk: 'Mandya',
-  district: 'Mandya',
-  acreage: '4.5',
-  cropName: 'Sugarcane (Co 86032)',
-  irrigationType: 'Drip',
-  currentCropStage: 3,
-  sownDate: '2026-06-10',
-  cropCycleDays: 360,
-};
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function AccountPage() {
-  let profile = defaultProfile;
+  const sessionUser = await getSessionUserFromRequest();
+  if (!sessionUser) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your account"
+          description="Please log in or sign in to view your personal profile, orders, rentals, and service bookings."
+          redirectPath="/account"
+        />
+      </div>
+    );
+  }
+
+  let profile: any = {
+    name: sessionUser.fullName || 'Agri Mart Member',
+    mobile: sessionUser.mobileNumber || sessionUser.email || '',
+    villagePanchayat: '',
+    taluk: '',
+    district: '',
+    acreage: '',
+    cropName: '',
+    irrigationType: '',
+    currentCropStage: 1,
+    sownDate: '',
+    cropCycleDays: 120,
+  };
   let orders: any[] = [];
   let rentals: any[] = [];
   let services: any[] = [];
 
   try {
     const [profRes, ordRes, rentRes, servRes] = await Promise.allSettled([
-      ApiClient.getFarmerProfile('usr-farmer-01'),
-      ApiClient.getCustomerOrders('usr-farmer-01'),
-      ApiClient.getCustomerRentals('usr-farmer-01'),
-      ApiClient.getCustomerServices('usr-farmer-01'),
+      ApiClient.getFarmerProfile(sessionUser.id),
+      ApiClient.getCustomerOrders(sessionUser.id),
+      ApiClient.getCustomerRentals(sessionUser.id),
+      ApiClient.getCustomerServices(sessionUser.id),
     ]);
 
     if (profRes.status === 'fulfilled' && profRes.value?.success && profRes.value?.data) {
-      profile = { ...defaultProfile, ...profRes.value.data };
+      profile = { ...profile, ...profRes.value.data };
     }
-    if (ordRes.status === 'fulfilled' && ordRes.value?.success && ordRes.value?.data) {
-      orders = ordRes.value.data;
-    }
+    const dbOrders =
+      ordRes.status === 'fulfilled' && ordRes.value?.success && ordRes.value?.data
+        ? ordRes.value.data
+        : [];
+    const memOrders = dataStore.orders.filter((o: any) => o.userId === sessionUser.id);
+    const seen = new Set(dbOrders.map((o: any) => o.id));
+    orders = [...memOrders.filter((o: any) => !seen.has(o.id)), ...dbOrders];
     if (rentRes.status === 'fulfilled' && rentRes.value?.success && rentRes.value?.data) {
       rentals = rentRes.value.data;
     }
@@ -59,7 +80,7 @@ export default async function AccountPage() {
             <div className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">Registered Farmer</div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-white">{profile.name}</h1>
             <div className="text-xs text-emerald-200 mt-0.5">
-              {profile.mobile} &bull; {profile.villagePanchayat}, {profile.taluk}, {profile.district}
+              {[profile.mobile, [profile.villagePanchayat, profile.taluk, profile.district].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}
             </div>
           </div>
         </div>

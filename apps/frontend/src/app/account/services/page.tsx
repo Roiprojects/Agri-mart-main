@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ApiClient } from '@/lib/api-client';
+import { getSessionUserFromRequest } from '@/lib/auth-server';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import {
   ArrowLeft,
   Wrench,
@@ -16,10 +18,26 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function CustomerServicesPage() {
+  const sessionUser = await getSessionUserFromRequest();
+  if (!sessionUser) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your service bookings"
+          description="Please log in or sign in to view your farm service requests."
+          redirectPath="/account/services"
+        />
+      </div>
+    );
+  }
+
   let requests: any[] = [];
   try {
-    const res = await ApiClient.getCustomerServices('usr-farmer-01');
+    const res = await ApiClient.getCustomerServices(sessionUser.id);
     if (res.success && res.data) {
       requests = res.data;
     }

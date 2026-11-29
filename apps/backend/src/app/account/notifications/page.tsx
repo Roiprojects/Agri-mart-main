@@ -2,23 +2,46 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { ArrowLeft, Bell, MessageSquare, Smartphone, CheckCircle2 } from 'lucide-react';
 
 export default function CustomerNotificationsPage() {
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/customer/notifications')
+    if (authLoading) return;
+    if (!isLoggedIn) {
+      setNotifications([]);
+      setLoading(false);
+      return;
+    }
+    fetch('/api/customer/notifications', { credentials: 'include', cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success) {
+        if (data.success && Array.isArray(data.data)) {
           setNotifications(data.data);
+        } else {
+          setNotifications([]);
         }
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [authLoading, isLoggedIn]);
+
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your notifications"
+          description="Your notifications are private to your account. Please log in or sign in to continue."
+          redirectPath="/account/notifications"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-xs">

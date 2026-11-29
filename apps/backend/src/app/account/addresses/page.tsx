@@ -2,32 +2,47 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home } from 'lucide-react';
 
 export default function CustomerAddressesPage() {
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [newAddress, setNewAddress] = useState({
-    fullName: 'Ramesh Kumar Gowda',
-    mobile: '9845190812',
+    fullName: '',
+    mobile: '',
     alternateMobile: '',
     addressLine: '',
     landmark: '',
-    taluk: 'Mandya',
+    taluk: '',
     village: '',
-    district: 'Mandya',
+    district: '',
     state: 'Karnataka',
-    pincode: '571401',
+    pincode: '',
     isDefaultShipping: true,
   });
 
+  useEffect(() => {
+    if (user) {
+      setNewAddress((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.fullName || user.name || '',
+        mobile: prev.mobile || user.mobileNumber || user.mobile || '',
+      }));
+    }
+  }, [user]);
+
   const fetchAddresses = () => {
-    fetch('/api/customer/addresses')
+    fetch('/api/customer/addresses', { credentials: 'include', cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success) {
+        if (data.success && Array.isArray(data.data)) {
           setAddresses(data.data);
+        } else {
+          setAddresses([]);
         }
         setLoading(false);
       })
@@ -35,8 +50,14 @@ export default function CustomerAddressesPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!isLoggedIn) {
+      setAddresses([]);
+      setLoading(false);
+      return;
+    }
     fetchAddresses();
-  }, []);
+  }, [authLoading, isLoggedIn]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +65,8 @@ export default function CustomerAddressesPage() {
       const res = await fetch('/api/customer/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: 'usr-farmer-01', ...newAddress }),
+        credentials: 'include',
+        body: JSON.stringify(newAddress),
       });
       const data = await res.json();
       if (data.success) {
@@ -70,6 +92,18 @@ export default function CustomerAddressesPage() {
       alert('Error deleting address: ' + err.message);
     }
   };
+
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your addresses"
+          description="Your saved delivery addresses are private to your account. Please log in or sign in to continue."
+          redirectPath="/account/addresses"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-xs">

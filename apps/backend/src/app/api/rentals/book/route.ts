@@ -7,11 +7,13 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId') || undefined;
     const status = searchParams.get('status') || undefined;
 
-    const bookings = devDb.getRentalBookings({ userId, status });
+    const bookings = devDb.getRentalBookings({ userId: auth.user.id, status });
     return NextResponse.json({ success: true, data: bookings });
   } catch (error: any) {
     return NextResponse.json(

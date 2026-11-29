@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import {
   ArrowLeft,
   Package,
@@ -14,17 +16,20 @@ import {
 } from 'lucide-react';
 
 export default function CustomerOrdersPage() {
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelNotice, setCancelNotice] = useState<string>('');
 
   const fetchOrders = () => {
-    fetch('/api/customer/orders')
+    fetch('/api/customer/orders', { credentials: 'include', cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success) {
+        if (data.success && Array.isArray(data.data)) {
           setOrders(data.data);
+        } else {
+          setOrders([]);
         }
         setLoading(false);
       })
@@ -32,8 +37,14 @@ export default function CustomerOrdersPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!isLoggedIn) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     fetchOrders();
-  }, []);
+  }, [authLoading, isLoggedIn]);
 
   const handleCancelOrder = async (orderId: string, orderNumber: string) => {
     const confirmCancel = window.confirm(
@@ -75,6 +86,18 @@ export default function CustomerOrdersPage() {
       default: return 1;
     }
   };
+
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to view your orders"
+          description="Your order history is private to your account. Please log in or sign in to view your orders."
+          redirectPath="/account/orders"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">

@@ -33,6 +33,7 @@ import {
   getEffectiveSpecificationAttributes,
 } from '@/lib/product-attribute-defaults';
 import { useAuth, setClientAuthUser } from '@/lib/auth-client';
+import { readUserCart, writeUserCart } from '@/lib/cart-storage';
 import { useShoppingCartSettings } from '@/lib/shopping-cart-settings';
 import { useFilterYmmSettings } from '@/lib/filter-ymm-settings';
 import { getProductOverrideById, mergeProductsWithOverrides } from '@/lib/admin-product-overrides';
@@ -427,9 +428,12 @@ export default function ProductDetailClient({ product: initialProduct }: Product
 
   const addRequiredProductsToCart = () => {
     if (typeof window === 'undefined' || resolvedRequiredProducts.length === 0) return;
+    if (!isLoggedIn || !user?.id) {
+      router.push(`/login?mode=login&redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
     try {
-      const stored = localStorage.getItem('agri_cart_items');
-      const cart = stored ? JSON.parse(stored) : [];
+      const cart = readUserCart(user.id);
       for (const reqProd of resolvedRequiredProducts) {
         if (!cart.some((c: any) => c.id === reqProd.id)) {
           cart.push({
@@ -444,8 +448,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
           });
         }
       }
-      localStorage.setItem('agri_cart_items', JSON.stringify(cart));
-      window.dispatchEvent(new Event('cartUpdated'));
+      writeUserCart(user.id, cart);
       setRequiredWarning(null);
     } catch {}
   };
@@ -488,9 +491,12 @@ export default function ProductDetailClient({ product: initialProduct }: Product
       return;
     }
     if (typeof window !== 'undefined') {
+      if (!isLoggedIn || !user?.id) {
+        router.push(`/login?mode=login&redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
       try {
-        const stored = localStorage.getItem('agri_cart_items');
-        let cart = stored ? JSON.parse(stored) : [];
+        const cart = readUserCart(user.id);
 
         if (product.requireOtherProducts && resolvedRequiredProducts.length > 0) {
           const missing = resolvedRequiredProducts.filter(
@@ -550,8 +556,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
             sku: currentSku,
           });
         }
-        localStorage.setItem('agri_cart_items', JSON.stringify(cart));
-        window.dispatchEvent(new Event('cartUpdated'));
+        writeUserCart(user.id, cart);
 
         if (cartSettings.displayCartAfterAddingProduct) {
           router.push('/cart');
@@ -594,8 +599,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
       ];
 
       if (product.requireOtherProducts && resolvedRequiredProducts.length > 0) {
-        const stored = localStorage.getItem('agri_cart_items');
-        const cart = stored ? JSON.parse(stored) : [];
+        const cart = readUserCart(user?.id);
         const missing = resolvedRequiredProducts.filter(
           (rp: any) => !cart.some((c: any) => c.id === rp.id)
         );

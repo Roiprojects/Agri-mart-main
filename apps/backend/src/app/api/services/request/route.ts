@@ -6,11 +6,13 @@ import { requireAuth } from '@/lib/auth-server';
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId') || undefined;
     const status = searchParams.get('status') || undefined;
 
-    const requests = devDb.getServiceRequests({ userId, status });
+    const requests = devDb.getServiceRequests({ userId: auth.user.id, status });
     return NextResponse.json({ success: true, data: requests });
   } catch (error: any) {
     return NextResponse.json(

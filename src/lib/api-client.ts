@@ -259,12 +259,13 @@ export class ApiClient {
     });
   }
 
-  static async getCustomerRentals(userId: string = 'usr-farmer-01') {
+  static async getCustomerRentals(userId?: string) {
     if (IS_SERVER) {
+      if (!userId) return { success: true, data: [] };
       const bookings = devDb.getRentalBookings({ userId });
       return { success: true, data: bookings };
     }
-    return this.fetchJson<{ success: boolean; data: any[] }>(`/api/rentals/book?userId=${userId}`, {
+    return this.fetchJson<{ success: boolean; data: any[] }>(`/api/rentals/book`, {
       cache: 'no-store',
     });
   }
@@ -319,12 +320,13 @@ export class ApiClient {
     });
   }
 
-  static async getCustomerServices(userId: string = 'usr-farmer-01') {
+  static async getCustomerServices(userId?: string) {
     if (IS_SERVER) {
+      if (!userId) return { success: true, data: [] };
       const requests = devDb.getServiceRequests({ userId });
       return { success: true, data: requests };
     }
-    return this.fetchJson<{ success: boolean; data: any[] }>(`/api/services/request?userId=${userId}`, {
+    return this.fetchJson<{ success: boolean; data: any[] }>(`/api/services/request`, {
       cache: 'no-store',
     });
   }
@@ -372,17 +374,19 @@ export class ApiClient {
     });
   }
 
-  static async getCustomerOrders(userId: string = 'usr-farmer-01', orderId?: string) {
+  static async getCustomerOrders(userId?: string, orderId?: string) {
     if (IS_SERVER) {
+      if (!userId) return { success: true, data: orderId ? null : [] };
       if (orderId) {
         const details = devDb.getOrderWithDetails(orderId);
-        return { success: Boolean(details), data: details || null };
+        if (!details || details.userId !== userId) return { success: false, data: null };
+        return { success: true, data: details };
       }
-      const orders = devDb.getOrders(userId || undefined);
+      const orders = devDb.getOrders(userId);
       const fullOrders = orders.map((o) => devDb.getOrderWithDetails(o.id));
       return { success: true, data: fullOrders };
     }
-    const qs = orderId ? `?userId=${userId}&id=${orderId}` : `?userId=${userId}`;
+    const qs = orderId ? `?id=${orderId}` : '';
     return this.fetchJson<{ success: boolean; data: any }>(`/api/customer/orders${qs}`, {
       cache: 'no-store',
     });
@@ -390,12 +394,13 @@ export class ApiClient {
 
   // --- FARMER PROFILE & ADVISORY ---
 
-  static async getFarmerProfile(userId: string = 'usr-farmer-01') {
+  static async getFarmerProfile(userId?: string) {
     if (IS_SERVER) {
-      const profile = devDb.getFarmerProfileById(userId) || devDb.getFarmerProfiles()[0] || null;
+      if (!userId) return { success: false, data: null, profile: null };
+      const profile = devDb.getFarmerProfileById(userId) || null;
       return { success: Boolean(profile), data: profile, profile };
     }
-    return this.fetchJson<{ success: boolean; data: any }>(`/api/procurement/farmers?farmerId=${userId}`, {
+    return this.fetchJson<{ success: boolean; data: any }>(`/api/procurement/farmers?farmerId=${userId || ''}`, {
       cache: 'no-store',
     });
   }
