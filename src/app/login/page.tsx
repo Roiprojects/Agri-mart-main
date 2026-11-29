@@ -24,7 +24,7 @@ function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
-  const redirectUrl = searchParams.get('redirect') || '/account';
+  const redirectUrl = searchParams.get('redirect') || '/';
 
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
@@ -88,9 +88,9 @@ function AuthPageContent() {
       dispatchAuthChanged();
       setSuccess('Logged in successfully! Redirecting...');
 
-      if (json.user?.role === 'ADMIN' && redirectUrl === '/account') {
+      if (json.user?.role === 'ADMIN' && redirectUrl === '/') {
         router.push('/admin');
-      } else if (json.user?.role === 'EMPLOYEE' && redirectUrl === '/account') {
+      } else if (json.user?.role === 'EMPLOYEE' && redirectUrl === '/') {
         router.push('/warehouse');
       } else {
         router.push(redirectUrl);

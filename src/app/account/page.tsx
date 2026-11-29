@@ -177,7 +177,7 @@ export default async function AccountPage() {
             <Wallet className="w-5 h-5" />
           </div>
           <div className="font-bold text-sm text-slate-900">Kisan Wallet (Optional)</div>
-          <div className="text-xs text-slate-500 mt-0.5">₹2,500 Credits</div>
+          <div className="text-xs text-slate-500 mt-0.5">₹0 Credits</div>
         </Link>
       </div>
 
@@ -187,7 +187,9 @@ export default async function AccountPage() {
           <div>
             <span className="text-[10px] font-bold text-emerald-700 uppercase">Crop Monitoring</span>
             <h3 className="text-base font-extrabold text-slate-900">
-              Active Crop: {profile.cropName} ({profile.acreage} Acres)
+              {profile.cropName
+                ? `Active Crop: ${profile.cropName}${profile.acreage ? ` (${profile.acreage} Acres)` : ''}`
+                : 'No Active Crop Configured Yet'}
             </h3>
           </div>
           <Link
@@ -200,17 +202,33 @@ export default async function AccountPage() {
         </div>
 
         <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
-          <div>
-            <div className="font-bold text-slate-900 text-sm">
-              Current Stage: Stage {profile.currentCropStage} (Manure & Fertilizers / Weeding)
+          {profile.cropName ? (
+            <>
+              <div>
+                <div className="font-bold text-slate-900 text-sm">
+                  Current Stage: Stage {profile.currentCropStage} (Manure &amp; Fertilizers / Weeding)
+                </div>
+                <div className="text-slate-600 mt-1">
+                  Irrigation: {profile.irrigationType || 'Not set'} &bull; Sown: {profile.sownDate || 'Not set'} &bull; Cycle: {profile.cropCycleDays} Days
+                </div>
+              </div>
+              <div className="bg-white px-3 py-1.5 rounded-lg border border-emerald-200 text-emerald-800 font-bold">
+                Next Action: Power Weeder Pass
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+              <span className="text-slate-600">
+                Complete your 19-field Farm Data Form to enable personalized crop stage monitoring.
+              </span>
+              <Link
+                href="/account/farm-profile"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2 rounded-lg transition self-start"
+              >
+                Add Farm Details
+              </Link>
             </div>
-            <div className="text-slate-600 mt-1">
-              Irrigation: {profile.irrigationType} &bull; Sown: {profile.sownDate} &bull; Cycle: {profile.cropCycleDays} Days
-            </div>
-          </div>
-          <div className="bg-white px-3 py-1.5 rounded-lg border border-emerald-200 text-emerald-800 font-bold">
-            Next Action: Power Weeder Pass
-          </div>
+          )}
         </div>
       </div>
     </div>
