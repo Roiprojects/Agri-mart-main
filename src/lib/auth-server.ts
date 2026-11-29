@@ -204,10 +204,23 @@ function writeAuthFile(data: AuthDbFile) {
 
 async function getPrismaSafe() {
   if (!process.env.DATABASE_URL) return null;
+  const cache = globalThis as unknown as { __agriPrismaDownUntil?: number; __agriPrismaReady?: boolean };
+  if (cache.__agriPrismaDownUntil && Date.now() < cache.__agriPrismaDownUntil) {
+    return null;
+  }
   try {
     const { prisma } = await import('./prisma');
+    if (!cache.__agriPrismaReady) {
+      await Promise.race([
+        prisma.$queryRaw`SELECT 1`,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('DB timeout')), 1500)),
+      ]);
+      cache.__agriPrismaReady = true;
+    }
     return prisma;
   } catch {
+    cache.__agriPrismaReady = false;
+    cache.__agriPrismaDownUntil = Date.now() + 60_000;
     return null;
   }
 }
