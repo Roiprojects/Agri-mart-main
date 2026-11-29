@@ -33,7 +33,7 @@ export function AuthRequiredGate({
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-agri-green hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm"
         >
           <LogIn className="w-4 h-4" />
-          <span>Sign In</span>
+          <span>Login</span>
         </Link>
 
         <Link
@@ -41,7 +41,7 @@ export function AuthRequiredGate({
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-agri-stone/40 text-agri-dark text-sm font-semibold transition"
         >
           <UserPlus className="w-4 h-4 text-agri-green" />
-          <span>Sign Up (Create Account)</span>
+          <span>Sign In (Create Account)</span>
         </Link>
       </div>
 

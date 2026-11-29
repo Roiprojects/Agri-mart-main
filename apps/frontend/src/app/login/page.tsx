@@ -184,7 +184,7 @@ function AuthPageContent() {
             }`}
           >
             <LogIn className="w-4 h-4" />
-            <span>Sign In (Login)</span>
+            <span>Login</span>
           </button>
           <button
             type="button"
@@ -199,7 +199,7 @@ function AuthPageContent() {
             }`}
           >
             <UserPlus className="w-4 h-4" />
-            <span>Sign Up</span>
+            <span>Sign In</span>
           </button>
         </div>
 
@@ -299,7 +299,7 @@ function AuthPageContent() {
                 className="w-full py-2.5 rounded-xl bg-agri-green hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-                <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
+                <span>{submitting ? 'Logging In...' : 'Login'}</span>
               </button>
 
               <p className="text-center text-slate-600 pt-1">
@@ -312,7 +312,7 @@ function AuthPageContent() {
                   }}
                   className="text-agri-green font-bold hover:underline cursor-pointer"
                 >
-                  Create an account (Sign Up)
+                  Create an account (Sign In)
                 </button>
               </p>
             </form>
@@ -435,7 +435,7 @@ function AuthPageContent() {
                   }}
                   className="text-agri-green font-bold hover:underline cursor-pointer"
                 >
-                  Sign In
+                  Login
                 </button>
               </p>
             </form>
