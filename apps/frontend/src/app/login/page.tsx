@@ -32,12 +32,11 @@ function AuthPageContent() {
   const [success, setSuccess] = useState('');
   const [verificationLink, setVerificationLink] = useState('');
 
-  // Login (Phone + OTP) state
+  // Login (Phone + Password) state
   const [loginMobile, setLoginMobile] = useState('');
-  const [loginOtp, setLoginOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [devOtpHint, setDevOtpHint] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
+  const [showLoginPass, setShowLoginPass] = useState(false);
 
   // Sign Up state
   const [fullName, setFullName] = useState('');
@@ -52,11 +51,15 @@ function AuthPageContent() {
     setMode(searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   }, [searchParams]);
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
-    setDevOtpHint('');
+
+    if (!loginMobile.trim() || !loginPassword) {
+      setError('Please enter both your mobile number and password.');
+      return;
+    }
 
     const phoneCheck = validatePhoneNumber(loginMobile);
     if (!phoneCheck.valid) {
@@ -66,61 +69,19 @@ function AuthPageContent() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile: phoneCheck.cleaned || loginMobile.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setError(json.message || json.error || 'Failed to send OTP.');
-        return;
-      }
-
-      setOtpSent(true);
-      setLoginMobile(json.mobile || phoneCheck.cleaned || loginMobile.trim());
-      if (json.devOtp) {
-        setDevOtpHint(String(json.devOtp));
-      }
-      setSuccess(json.message || 'OTP sent to your registered mobile number.');
-    } catch (err: any) {
-      setError(err?.message || 'Network error while sending OTP.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtpLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-
-    const phoneCheck = validatePhoneNumber(loginMobile);
-    if (!phoneCheck.valid) {
-      setError(phoneCheck.error || 'Please enter a valid 10-digit mobile number.');
-      return;
-    }
-
-    if (!/^\d{6}$/.test(loginOtp.trim())) {
-      setError('Please enter the 6-digit OTP sent to your mobile number.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/auth/otp/verify', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          mobile: phoneCheck.cleaned || loginMobile.trim(),
-          code: loginOtp.trim(),
+          mobileNumber: phoneCheck.cleaned || loginMobile.trim(),
+          password: loginPassword,
           rememberMe,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.message || json.error || 'Invalid OTP.');
+        setError(json.error || 'Invalid mobile number or password.');
         return;
       }
 
@@ -135,7 +96,7 @@ function AuthPageContent() {
         router.push(redirectUrl);
       }
     } catch (err: any) {
-      setError(err?.message || 'Network error while verifying OTP.');
+      setError(err?.message || 'Network error while logging in.');
     } finally {
       setSubmitting(false);
     }
@@ -249,7 +210,7 @@ function AuthPageContent() {
             </h1>
             <p className="text-xs text-agri-stone">
               {mode === 'login'
-                ? 'Log in using your registered 10-digit mobile number and OTP to access your orders, cart, and profile.'
+                ? 'Log in with your registered 10-digit mobile number and password.'
                 : 'Register a new account with your unique mobile number and email to shop, rent machinery, and track orders.'}
             </p>
           </div>
@@ -278,7 +239,7 @@ function AuthPageContent() {
           )}
 
           {mode === 'login' ? (
-            <form onSubmit={otpSent ? handleVerifyOtpLogin : handleSendOtp} className="space-y-4 text-xs">
+            <form onSubmit={handleLogin} className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Registered Mobile Number</label>
                 <div className="relative">
@@ -287,75 +248,51 @@ function AuthPageContent() {
                     type="tel"
                     required
                     maxLength={10}
-                    disabled={otpSent}
                     value={loginMobile}
                     onChange={(e) => setLoginMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="10-digit mobile number"
-                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-agri-green disabled:bg-slate-50"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-agri-green"
                   />
                 </div>
               </div>
 
-              {otpSent && (
-                <>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block font-semibold text-slate-700">Enter 6-Digit OTP</label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOtpSent(false);
-                          setLoginOtp('');
-                          setDevOtpHint('');
-                          setError('');
-                          setSuccess('');
-                        }}
-                        className="text-agri-green font-semibold hover:underline cursor-pointer"
-                      >
-                        Change Number
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        required
-                        maxLength={6}
-                        value={loginOtp}
-                        onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="Enter 6-digit OTP"
-                        className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm tracking-widest font-bold outline-none focus:border-agri-green"
-                      />
-                    </div>
-                    {devOtpHint && (
-                      <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-                        Verification OTP: <span className="font-mono">{devOtpHint}</span>
-                      </p>
-                    )}
-                  </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showLoginPass ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full border border-slate-300 rounded-xl pl-9 pr-10 py-2.5 text-sm outline-none focus:border-agri-green"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPass(!showLoginPass)}
+                    aria-label={showLoginPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
 
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="rounded text-agri-green"
-                      />
-                      <span>Remember Me</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      disabled={submitting}
-                      className="text-agri-green font-semibold hover:underline cursor-pointer"
-                    >
-                      Resend OTP
-                    </button>
-                  </div>
-                </>
-              )}
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded text-agri-green"
+                  />
+                  <span>Remember Me</span>
+                </label>
+                <Link href="/forgot-password" className="text-agri-green font-semibold hover:underline">
+                  Forgot Password?
+                </Link>
+              </div>
 
               <button
                 type="submit"
@@ -363,15 +300,7 @@ function AuthPageContent() {
                 className="w-full py-2.5 rounded-xl bg-agri-green hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-                <span>
-                  {submitting
-                    ? otpSent
-                      ? 'Verifying OTP...'
-                      : 'Sending OTP...'
-                    : otpSent
-                    ? 'Verify & Login'
-                    : 'Send OTP'}
-                </span>
+                <span>{submitting ? 'Logging In...' : 'Login'}</span>
               </button>
 
               <p className="text-center text-slate-600 pt-1">
