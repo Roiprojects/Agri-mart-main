@@ -474,9 +474,9 @@ export async function createPasswordResetToken(userId: string): Promise<string> 
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
 
   const prisma = await getPrismaSafe();
-  if (prisma && (prisma as any).passwordResetToken) {
+  if (prisma && (prisma as any).authPasswordResetToken) {
     try {
-      await (prisma as any).passwordResetToken.create({
+      await (prisma as any).authPasswordResetToken.create({
         data: { id: crypto.randomUUID(), userId, tokenHash, expiresAt },
       });
       return rawToken;
@@ -503,11 +503,11 @@ export async function consumePasswordResetToken(rawToken: string): Promise<strin
   const now = new Date();
 
   const prisma = await getPrismaSafe();
-  if (prisma && (prisma as any).passwordResetToken) {
+  if (prisma && (prisma as any).authPasswordResetToken) {
     try {
-      const rec = await (prisma as any).passwordResetToken.findUnique({ where: { tokenHash } });
+      const rec = await (prisma as any).authPasswordResetToken.findUnique({ where: { tokenHash } });
       if (!rec || rec.usedAt || new Date(rec.expiresAt) <= now) return null;
-      await (prisma as any).passwordResetToken.update({
+      await (prisma as any).authPasswordResetToken.update({
         where: { id: rec.id },
         data: { usedAt: now },
       });
@@ -584,24 +584,33 @@ export async function consumeEmailVerificationToken(rawToken: string): Promise<s
 
 // -------------------- Middleware Helpers --------------------
 
+export function isHttpsRequest(request?: NextRequest): boolean {
+  if (!request) return false;
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  if (forwardedProto) {
+    return forwardedProto.split(',')[0].trim().toLowerCase() === 'https';
+  }
+  return request.nextUrl?.protocol === 'https:';
+}
+
 export function setAuthCookies(
   response: NextResponse,
   rawSessionToken: string,
   csrfToken: string,
-  expiresAt: Date
+  expiresAt: Date,
+  isSecure = false
 ) {
-  const isProd = process.env.NODE_ENV === 'production';
   response.cookies.set(SESSION_COOKIE_NAME, rawSessionToken, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProd,
+    secure: isSecure,
     path: '/',
     expires: expiresAt,
   });
   response.cookies.set(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
     sameSite: 'lax',
-    secure: isProd,
+    secure: isSecure,
     path: '/',
     expires: expiresAt,
   });

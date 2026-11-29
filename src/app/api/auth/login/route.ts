@@ -4,6 +4,7 @@ import {
   clearLoginRateLimit,
   createSession,
   findUserByEmail,
+  isHttpsRequest,
   recordFailedLoginAttempt,
   setAuthCookies,
   toPublicUser,
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       user: toPublicUser(user),
     });
 
-    setAuthCookies(response, rawSessionToken, csrfToken, expiresAt);
+    setAuthCookies(response, rawSessionToken, csrfToken, expiresAt, isHttpsRequest(request));
     return response;
   } catch (err: any) {
     return NextResponse.json(
