@@ -72,7 +72,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
   const [customerEmail, setCustomerEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [pincode, setPincode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'NETBANKING' | 'COD'>('UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('farmer@upi');
   const [selectedBank, setSelectedBank] = useState(INDIAN_BANKS[0]);
 
@@ -330,11 +330,11 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               <div className="flex justify-between">
                 <span>Payment Mode:</span>
                 <span className="font-bold text-emerald-800">
-                  {bookingSuccess.paymentMethod === 'NETBANKING'
-                    ? 'NetBanking'
+                  {bookingSuccess.paymentMethod === 'CARD'
+                    ? 'Credit Card'
                     : bookingSuccess.paymentMethod === 'COD'
                     ? 'Cash on Delivery (COD)'
-                    : 'UPI Pay'}
+                    : 'UPI Payment'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -569,46 +569,34 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               </div>
             </div>
 
-            {/* Payment Method Section (UPI Pay, NetBanking, Cash on Delivery) */}
+            {/* Payment Method Section (Online Payment & Cash on Delivery) */}
             <div className="pt-2 border-t border-slate-100 space-y-2.5">
               <label className="block font-extrabold text-slate-900 flex items-center gap-1.5">
                 <CreditCard className="w-4 h-4 text-emerald-700" />
                 <span>Select Payment Method *</span>
               </label>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('UPI')}
-                  className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
-                    paymentMethod === 'UPI'
+                  onClick={() => {
+                    if (paymentMethod === 'COD') setPaymentMethod('UPI');
+                  }}
+                  className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                    paymentMethod !== 'COD'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-2 ring-emerald-500/20'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <Smartphone className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px] font-bold">UPI Pay</span>
-                  <span className="text-[9px] text-slate-500 font-normal">GPay, PhonePe, Paytm</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('NETBANKING')}
-                  className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
-                    paymentMethod === 'NETBANKING'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px] font-bold">NetBanking</span>
-                  <span className="text-[9px] text-slate-500 font-normal">SBI, Canara &amp; All Banks</span>
+                  <CreditCard className="w-4 h-4 text-emerald-700" />
+                  <span className="text-[11px] font-bold">Online Payment</span>
+                  <span className="text-[9px] text-slate-500 font-normal">UPI Payment &amp; Credit Card</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('COD')}
-                  className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+                  className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
                     paymentMethod === 'COD'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-2 ring-emerald-500/20'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -620,31 +608,59 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                 </button>
               </div>
 
-              {paymentMethod === 'UPI' && (
-                <div className="p-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
-                  <span className="text-[10px] font-bold text-emerald-950 block">UPI ID / VPA (GPay, PhonePe, Paytm, BHIM)</span>
-                  <input
-                    type="text"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="e.g. farmer@upi"
-                    className="w-full p-2 bg-white border border-emerald-300 rounded-lg text-xs outline-none"
-                  />
-                </div>
-              )}
+              {paymentMethod !== 'COD' && (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                  <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
+                    Choose Online Payment Option
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('UPI')}
+                      className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                        paymentMethod === 'UPI'
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-1 ring-emerald-500/30'
+                          : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <Smartphone className="w-4 h-4 text-emerald-700" />
+                      <span className="text-[11px] font-bold">UPI Payment</span>
+                      <span className="text-[9px] text-slate-500 font-normal">GPay, PhonePe, Paytm</span>
+                    </button>
 
-              {paymentMethod === 'NETBANKING' && (
-                <div className="p-2.5 bg-blue-50/60 border border-blue-200 rounded-xl space-y-1">
-                  <span className="text-[10px] font-bold text-slate-900 block">Select Bank for NetBanking</span>
-                  <select
-                    value={selectedBank}
-                    onChange={(e) => setSelectedBank(e.target.value)}
-                    className="w-full p-2 bg-white border border-blue-300 rounded-lg text-xs font-semibold outline-none"
-                  >
-                    {INDIAN_BANKS.map((bank) => (
-                      <option key={bank} value={bank}>{bank}</option>
-                    ))}
-                  </select>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('CARD')}
+                      className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                        paymentMethod === 'CARD'
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-1 ring-emerald-500/30'
+                          : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <CreditCard className="w-4 h-4 text-emerald-700" />
+                      <span className="text-[11px] font-bold">Credit Card</span>
+                      <span className="text-[9px] text-slate-500 font-normal">Visa, Mastercard, RuPay</span>
+                    </button>
+                  </div>
+
+                  {paymentMethod === 'UPI' && (
+                    <div className="p-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
+                      <span className="text-[10px] font-bold text-emerald-950 block">UPI ID / VPA (GPay, PhonePe, Paytm, BHIM)</span>
+                      <input
+                        type="text"
+                        value={upiId}
+                        onChange={(e) => setUpiId(e.target.value)}
+                        placeholder="e.g. farmer@upi"
+                        className="w-full p-2 bg-white border border-emerald-300 rounded-lg text-xs outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {paymentMethod === 'CARD' && (
+                    <div className="p-2.5 bg-blue-50/60 border border-blue-200 rounded-xl text-[11px] text-slate-700">
+                      <strong>Credit Card Payment:</strong> Supports Visa, Mastercard, and RuPay credit cards via encrypted checkout.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -686,7 +702,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               <div className="flex justify-between items-center text-slate-600">
                 <span>Payment Mode:</span>
                 <span className="font-bold text-emerald-800">
-                  {paymentMethod === 'UPI' ? 'UPI Pay' : paymentMethod === 'NETBANKING' ? 'NetBanking' : 'Cash on Delivery'}
+                  {paymentMethod === 'UPI' ? 'UPI Payment' : paymentMethod === 'CARD' ? 'Credit Card' : 'Cash on Delivery'}
                 </span>
               </div>
 
@@ -705,7 +721,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               {checkingAvailability
                 ? 'Validating Fleet Capacity...'
                 : availabilityData?.isAvailable
-                ? `Proceed to Rent (${rentalBasis === 'HOURLY' ? `${totalHours} Hr(s)` : `${totalDays} Day(s)`} • ${paymentMethod === 'COD' ? 'Cash on Delivery' : paymentMethod === 'NETBANKING' ? 'NetBanking' : 'UPI Pay'} • ₹${totalUpfront.toLocaleString('en-IN')})`
+                ? `Proceed to Rent (${rentalBasis === 'HOURLY' ? `${totalHours} Hr(s)` : `${totalDays} Day(s)`} • ${paymentMethod === 'COD' ? 'Cash on Delivery' : paymentMethod === 'CARD' ? 'Credit Card' : 'UPI Payment'} • ₹${totalUpfront.toLocaleString('en-IN')})`
                 : 'Fully Reserved — Choose Alternative Dates'}
             </Button>
           </form>
@@ -736,7 +752,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                 <div>
                   <h4 className="font-bold text-sm text-slate-900">Confirm Equipment Rental &amp; Payment</h4>
                   <span className="text-[10px] text-emerald-800 font-semibold uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    UPI Pay &bull; NetBanking &bull; Cash on Delivery
+                    Online Payment (UPI &bull; Credit Card) &bull; Cash on Delivery
                   </span>
                 </div>
               </div>
@@ -766,15 +782,15 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('NETBANKING')}
+                  onClick={() => setPaymentMethod('CARD')}
                   className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'NETBANKING'
+                    paymentMethod === 'CARD'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
                   <Building2 className="w-4 h-4 text-emerald-700" />
-                  <span className="text-[11px]">NetBanking</span>
+                  <span className="text-[11px]">Credit Card</span>
                 </button>
                 <button
                   type="button"
@@ -804,9 +820,9 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               </div>
             )}
 
-            {paymentMethod === 'NETBANKING' && (
+            {paymentMethod === 'CARD' && (
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-1.5 text-[11px]">
-                <div className="font-bold text-slate-900">NetBanking Bank Selection</div>
+                <div className="font-bold text-slate-900">Credit Card Payment</div>
                 <select
                   value={selectedBank}
                   onChange={(e) => setSelectedBank(e.target.value)}
@@ -849,7 +865,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               <div className="flex justify-between">
                 <span>Selected Mode:</span>
                 <span className="font-bold text-emerald-800">
-                  {paymentMethod === 'UPI' ? `UPI Pay (${upiId || 'QR'})` : paymentMethod === 'NETBANKING' ? `NetBanking (${selectedBank})` : 'Cash on Delivery'}
+                  {paymentMethod === 'UPI' ? `UPI Pay (${upiId || 'QR'})` : paymentMethod === 'CARD' ? `Credit Card` : 'Cash on Delivery'}
                 </span>
               </div>
               <div className="pt-2 border-t border-slate-200 flex justify-between font-black text-slate-900 text-sm">
@@ -876,7 +892,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                   ? 'Confirming...'
                   : paymentMethod === 'COD'
                   ? 'Confirm COD Booking'
-                  : `Pay via ${paymentMethod === 'UPI' ? 'UPI Pay' : 'NetBanking'}`}
+                  : `Pay via ${paymentMethod === 'UPI' ? 'UPI Payment' : 'Credit Card'}`}
               </button>
             </div>
           </div>

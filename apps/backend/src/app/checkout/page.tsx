@@ -32,7 +32,7 @@ export default function CheckoutPage() {
   const [taluk, setTaluk] = useState('');
   const [district, setDistrict] = useState('');
   const [pincode, setPincode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'NETBANKING' | 'COD'>('UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('farmer@upi');
   const [selectedBank, setSelectedBank] = useState(INDIAN_BANKS[0]);
   const [notes, setNotes] = useState('');
@@ -170,7 +170,7 @@ export default function CheckoutPage() {
         }
       }
 
-      // Show Payment Confirmation Modal with UPI Pay, NetBanking, and Cash on Delivery options
+      // Show Payment Confirmation Modal with Online Payment (UPI, Credit Card) and Cash on Delivery options
       setSandboxOrderData(data);
       setShowSandboxModal(true);
       setIsSubmitting(false);
@@ -366,30 +366,21 @@ export default function CheckoutPage() {
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
             <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
               <CreditCard className="w-4 h-4 text-agri-green" />
-              2. Payment Method (UPI Pay &bull; NetBanking &bull; Cash on Delivery)
+              2. Payment Method (Online Payment &bull; Cash on Delivery)
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label
-                onClick={() => setPaymentMethod('UPI')}
+                onClick={() => {
+                  if (paymentMethod === 'COD') setPaymentMethod('UPI');
+                }}
                 className={`p-4 rounded-2xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-2 ${
-                  paymentMethod === 'UPI' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold shadow-2xs ring-2 ring-emerald-500/20' : 'border-slate-200 hover:bg-slate-50'
+                  paymentMethod !== 'COD' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold shadow-2xs ring-2 ring-emerald-500/20' : 'border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <Smartphone className="w-5 h-5 text-agri-green" />
-                <span className="text-xs font-bold">UPI Pay</span>
-                <span className="text-[10px] text-slate-500 font-normal">GPay, PhonePe, Paytm, BHIM</span>
-              </label>
-
-              <label
-                onClick={() => setPaymentMethod('NETBANKING')}
-                className={`p-4 rounded-2xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-2 ${
-                  paymentMethod === 'NETBANKING' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold shadow-2xs ring-2 ring-emerald-500/20' : 'border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <Building2 className="w-5 h-5 text-agri-green" />
-                <span className="text-xs font-bold">NetBanking</span>
-                <span className="text-[10px] text-slate-500 font-normal">SBI, Canara, Karnataka Bank &amp; All Banks</span>
+                <CreditCard className="w-5 h-5 text-agri-green" />
+                <span className="text-xs font-bold">Online Payment</span>
+                <span className="text-[10px] text-slate-500 font-normal">UPI Payment &amp; Credit Card</span>
               </label>
 
               <label
@@ -404,38 +395,58 @@ export default function CheckoutPage() {
               </label>
             </div>
 
-            {/* Contextual Payment Details */}
-            {paymentMethod === 'UPI' && (
-              <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-2">
-                <label className="block font-bold text-emerald-950 text-xs">Enter UPI ID / VPA (or pay via QR in next step)</label>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="e.g. farmer@okaxis, 9845012345@ybl"
-                  className="w-full p-2.5 bg-white border border-emerald-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green text-xs"
-                />
-                <div className="text-[11px] text-emerald-800">
-                  Supports Google Pay, PhonePe, Paytm, BHIM &amp; Kisan UPI apps with zero transaction charges.
+            {paymentMethod !== 'COD' && (
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                  Choose Online Payment Option
                 </div>
-              </div>
-            )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('UPI')}
+                    className={`p-3.5 rounded-xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-1.5 ${
+                      paymentMethod === 'UPI' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold ring-1 ring-emerald-500/30' : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Smartphone className="w-5 h-5 text-agri-green" />
+                    <span className="text-xs font-bold">UPI Payment</span>
+                    <span className="text-[10px] text-slate-500 font-normal">GPay, PhonePe, Paytm, BHIM</span>
+                  </button>
 
-            {paymentMethod === 'NETBANKING' && (
-              <div className="p-4 bg-blue-50/60 border border-blue-200 rounded-2xl space-y-2">
-                <label className="block font-bold text-slate-900 text-xs">Select Your Bank for NetBanking</label>
-                <select
-                  value={selectedBank}
-                  onChange={(e) => setSelectedBank(e.target.value)}
-                  className="w-full p-2.5 bg-white border border-blue-300 rounded-xl outline-none focus:ring-1 focus:ring-blue-600 text-xs font-semibold"
-                >
-                  {INDIAN_BANKS.map((bank) => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
-                <div className="text-[11px] text-slate-600">
-                  Instant online banking verification across all nationalized, private &amp; regional Gramin banks.
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('CARD')}
+                    className={`p-3.5 rounded-xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-1.5 ${
+                      paymentMethod === 'CARD' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold ring-1 ring-emerald-500/30' : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <CreditCard className="w-5 h-5 text-agri-green" />
+                    <span className="text-xs font-bold">Credit Card</span>
+                    <span className="text-[10px] text-slate-500 font-normal">Visa, Mastercard, RuPay</span>
+                  </button>
                 </div>
+
+                {paymentMethod === 'UPI' && (
+                  <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
+                    <label className="block font-bold text-emerald-950 text-xs">Enter UPI ID / VPA (or pay via QR in next step)</label>
+                    <input
+                      type="text"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="e.g. farmer@okaxis, 9845012345@ybl"
+                      className="w-full p-2.5 bg-white border border-emerald-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green text-xs"
+                    />
+                    <div className="text-[11px] text-emerald-800">
+                      Supports Google Pay, PhonePe, Paytm, BHIM &amp; Kisan UPI apps with zero transaction charges.
+                    </div>
+                  </div>
+                )}
+
+                {paymentMethod === 'CARD' && (
+                  <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl text-[11px] text-slate-700">
+                    <strong>Credit Card Selected:</strong> Supports Visa, Mastercard, and RuPay credit cards via encrypted checkout.
+                  </div>
+                )}
               </div>
             )}
 
@@ -508,7 +519,7 @@ export default function CheckoutPage() {
                   <div className="flex justify-between">
                     <span>Payment Mode:</span>
                     <span className="font-bold text-emerald-800">
-                      {paymentMethod === 'UPI' ? 'UPI Pay' : paymentMethod === 'NETBANKING' ? 'NetBanking' : 'Cash on Delivery'}
+                      {paymentMethod === 'UPI' ? 'UPI Payment' : paymentMethod === 'CARD' ? 'Credit Card' : 'Cash on Delivery'}
                     </span>
                   </div>
                   <div className="border-t border-slate-200 pt-2.5 flex justify-between items-center text-sm font-black text-slate-950">
@@ -531,14 +542,14 @@ export default function CheckoutPage() {
               <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5" /> 100% Guaranteed Stock Reservation
               </div>
-              <p>Supports UPI Pay, NetBanking &amp; Cash on Delivery.</p>
+              <p>Supports Online Payment (UPI, Credit Card) &amp; Cash on Delivery.</p>
             </div>
           </div>
         </div>
       </form>
       )}
 
-      {/* Sandbox Payment Modal with UPI Pay, NetBanking & Cash on Delivery */}
+      {/* Sandbox Payment Modal with Online Payment (UPI, Credit Card) & Cash on Delivery */}
       {showSandboxModal && sandboxOrderData && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-2xl animate-scaleIn">
@@ -575,15 +586,15 @@ export default function CheckoutPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('NETBANKING')}
+                  onClick={() => setPaymentMethod('CARD')}
                   className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                    paymentMethod === 'NETBANKING'
+                    paymentMethod === 'CARD'
                       ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
                   <Building2 className="w-4 h-4 text-agri-green" />
-                  <span className="text-[11px]">NetBanking</span>
+                  <span className="text-[11px]">Credit Card</span>
                 </button>
                 <button
                   type="button"
@@ -613,9 +624,9 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {paymentMethod === 'NETBANKING' && (
+            {paymentMethod === 'CARD' && (
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2 text-[11px]">
-                <div className="font-bold text-slate-900">NetBanking Bank Selection</div>
+                <div className="font-bold text-slate-900">Credit Card Payment</div>
                 <select
                   value={selectedBank}
                   onChange={(e) => setSelectedBank(e.target.value)}
@@ -646,7 +657,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between">
                 <span className="text-slate-500">Selected Payment:</span>
                 <span className="font-bold text-emerald-800">
-                  {paymentMethod === 'UPI' ? `UPI Pay (${upiId || 'Instant QR'})` : paymentMethod === 'NETBANKING' ? `NetBanking (${selectedBank})` : 'Cash on Delivery (COD)'}
+                  {paymentMethod === 'UPI' ? `UPI Pay (${upiId || 'Instant QR'})` : paymentMethod === 'CARD' ? `Credit Card` : 'Cash on Delivery (COD)'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -668,7 +679,7 @@ export default function CheckoutPage() {
                   ? 'Processing Order...'
                   : paymentMethod === 'COD'
                   ? `Confirm Cash on Delivery Order (₹${sandboxOrderData.order.totalAmount.toLocaleString('en-IN')})`
-                  : `Pay ₹${sandboxOrderData.order.totalAmount.toLocaleString('en-IN')} via ${paymentMethod === 'UPI' ? 'UPI Pay' : 'NetBanking'}`}
+                  : `Pay ₹${sandboxOrderData.order.totalAmount.toLocaleString('en-IN')} via ${paymentMethod === 'UPI' ? 'UPI Payment' : 'Credit Card'}`}
               </button>
 
               <button
