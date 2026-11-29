@@ -48,7 +48,6 @@ export default function CheckoutPage() {
     { productId: 'prod-001', variantId: 'var-001-1', quantity: 1, name: 'AgriPro 7HP Heavy-Duty Multi-Speed Power Weeder', price: 36500 },
     { productId: 'prod-003', variantId: 'var-003-1', quantity: 2, name: 'Bhoomi Sanjivani Organic Micro-Nutrient Bio-Fertilizer (5 Kg)', price: 850 },
   ]);
-  const [couponCode, setCouponCode] = useState('MEGA1000');
 
   useEffect(() => {
     if (isLoggedIn && user) {
@@ -61,7 +60,6 @@ export default function CheckoutPage() {
     if (typeof window !== 'undefined') {
       const storedSession = sessionStorage.getItem('agri_checkout_items');
       const userCart = user?.id ? localStorage.getItem(`agri_cart_items_${user.id}`) : null;
-      const storedCoupon = sessionStorage.getItem('agri_checkout_coupon');
       const raw = storedSession || userCart;
       if (raw) {
         try {
@@ -77,7 +75,6 @@ export default function CheckoutPage() {
           }
         } catch (e) {}
       }
-      if (storedCoupon !== null) setCouponCode(storedCoupon);
     }
   }, [user?.id]);
 
@@ -136,7 +133,6 @@ export default function CheckoutPage() {
             pincode: cleanPin,
           },
           paymentMethod,
-          couponCode,
           notes,
         }),
       });
@@ -444,10 +440,9 @@ export default function CheckoutPage() {
 
             {(() => {
               const calcSubtotal = checkoutItems.reduce((sum, i) => sum + (i.price || 500) * (i.quantity || 1), 0);
-              const calcDiscount = couponCode && calcSubtotal >= 2000 ? Math.min(1000, Math.round(calcSubtotal * 0.1)) : 0;
               const calcTax = Math.round(calcSubtotal * 0.05);
               const calcFreight = calcSubtotal >= 10000 ? 0 : 250;
-              const calcTotal = Math.max(0, calcSubtotal - calcDiscount + calcTax + calcFreight);
+              const calcTotal = Math.max(0, calcSubtotal + calcTax + calcFreight);
               return (
                 <div className="space-y-2 text-slate-600">
                   <div className="flex justify-between">
@@ -458,12 +453,6 @@ export default function CheckoutPage() {
                     <span>Subtotal:</span>
                     <span className="font-bold text-slate-900">₹{calcSubtotal.toLocaleString('en-IN')}</span>
                   </div>
-                  {calcDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-semibold">
-                      <span>Coupon ({couponCode}):</span>
-                      <span>- ₹{calcDiscount.toLocaleString('en-IN')}</span>
-                    </div>
-                  )}
                   <div className="flex justify-between">
                     <span>Agri GST (5%):</span>
                     <span className="font-semibold text-slate-900">₹{calcTax.toLocaleString('en-IN')}</span>

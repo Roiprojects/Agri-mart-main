@@ -25,7 +25,6 @@ import {
   ClipboardList,
   ArrowRight,
   Package,
-  Ticket,
   MapPin,
   Bell,
   LogOut,
@@ -304,15 +303,6 @@ export default function Header() {
                     >
                       <Package className="w-4 h-4 text-slate-600" />
                       <span>Orders</span>
-                    </Link>
-                    <Link
-                      href="/account/coupons"
-                      onClick={() => setAccountMenuOpen(false)}
-                      role="menuitem"
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
-                    >
-                      <Ticket className="w-4 h-4 text-slate-600" />
-                      <span>Coupon</span>
                     </Link>
                     <Link
                       href="/account/addresses"

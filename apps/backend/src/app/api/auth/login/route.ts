@@ -8,6 +8,7 @@ import {
   isHttpsRequest,
   recordFailedLoginAttempt,
   setAuthCookies,
+  setUserAccountStatus,
   toPublicUser,
   validateEmailFormat,
   verifyPassword,
@@ -95,12 +96,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let reactivated = false;
+    if (user.accountStatus === 'DEACTIVATED') {
+      if (body.reactivate === true) {
+        const updated = await setUserAccountStatus(user.id, 'ACTIVE');
+        if (updated) user = updated;
+        else user.accountStatus = 'ACTIVE';
+        reactivated = true;
+      } else {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'ACCOUNT_DEACTIVATED',
+            error: 'Your account is deactivated. Click "Activate Account" to reactivate and sign in.',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     clearLoginRateLimit(rateKey);
     const { rawSessionToken, csrfToken, expiresAt } = await createSession(user.id, rememberMe);
 
     const response = NextResponse.json({
       success: true,
-      message: 'Logged in successfully.',
+      reactivated,
+      message: reactivated ? 'Account reactivated and logged in successfully.' : 'Logged in successfully.',
       user: toPublicUser(user),
     });
 

@@ -29,6 +29,7 @@ function AuthPageContent() {
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [deactivatedNotice, setDeactivatedNotice] = useState(false);
   const [success, setSuccess] = useState('');
   const [verificationLink, setVerificationLink] = useState('');
 
@@ -51,9 +52,9 @@ function AuthPageContent() {
     setMode(searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   }, [searchParams]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitLogin = async (reactivate = false) => {
     setError('');
+    setDeactivatedNotice(false);
     setSuccess('');
 
     if (!loginMobile.trim() || !loginPassword) {
@@ -77,16 +78,24 @@ function AuthPageContent() {
           mobileNumber: phoneCheck.cleaned || loginMobile.trim(),
           password: loginPassword,
           rememberMe,
+          reactivate,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
+        if (json.code === 'ACCOUNT_DEACTIVATED') {
+          setDeactivatedNotice(true);
+        }
         setError(json.error || 'Invalid mobile number or password.');
         return;
       }
 
       dispatchAuthChanged();
-      setSuccess('Logged in successfully! Redirecting...');
+      setSuccess(
+        json.reactivated
+          ? 'Account reactivated and logged in! Redirecting...'
+          : 'Logged in successfully! Redirecting...'
+      );
 
       if (json.user?.role === 'ADMIN' && redirectUrl === '/') {
         router.push('/admin');
@@ -100,6 +109,11 @@ function AuthPageContent() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitLogin(false);
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -214,9 +228,21 @@ function AuthPageContent() {
           </div>
 
           {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3.5 py-2.5 text-xs space-y-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+              {deactivatedNotice && mode === 'login' && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => submitLogin(true)}
+                  className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? 'Activating Account...' : 'Activate Account & Sign In'}
+                </button>
+              )}
             </div>
           )}
 

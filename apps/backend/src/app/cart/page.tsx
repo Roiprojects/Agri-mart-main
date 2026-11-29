@@ -32,8 +32,6 @@ export default function CartPage() {
   const { settings } = useShoppingCartSettings();
   const [items, setItems] = useState<CartItem[]>([]);
 
-  const [couponCode, setCouponCode] = useState('');
-  const [couponFeedback, setCouponFeedback] = useState<{ valid: boolean; message: string } | null>(null);
   const [serverCalculation, setServerCalculation] = useState<any>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [deliveryPincode, setDeliveryPincode] = useState('580026');
@@ -69,12 +67,6 @@ export default function CartPage() {
       const data = await res.json();
       if (data.success) {
         setServerCalculation(data);
-        if (data.couponResult) {
-          setCouponFeedback({
-            valid: data.couponResult.valid,
-            message: data.couponResult.message,
-          });
-        }
       }
     } catch (err) {
       console.error('Failed to calculate cart totals', err);
@@ -107,7 +99,7 @@ export default function CartPage() {
             : String(i.category || 'Agricultural Input'),
       }));
     setItems(normalized);
-    recalculateCart(normalized, couponCode, deliveryPincode);
+    recalculateCart(normalized, undefined, deliveryPincode);
   }, [authLoading, isLoggedIn, user?.id]);
 
   const updateQuantity = (id: string, delta: number) => {
@@ -144,19 +136,14 @@ export default function CartPage() {
 
     setItems(updated);
     syncCartToStorage(updated);
-    recalculateCart(updated, couponCode, deliveryPincode);
+    recalculateCart(updated, undefined, deliveryPincode);
   };
 
   const removeItem = (id: string) => {
     const updated = items.filter((i) => i.id !== id);
     setItems(updated);
     syncCartToStorage(updated);
-    recalculateCart(updated, couponCode, deliveryPincode);
-  };
-
-  const applyCoupon = () => {
-    if (!couponCode.trim()) return;
-    recalculateCart(items, couponCode, deliveryPincode);
+    recalculateCart(updated, undefined, deliveryPincode);
   };
 
   const handleProceedCheckout = async () => {
@@ -201,7 +188,6 @@ export default function CartPage() {
     // Store cart items for checkout session — open to everyone
     if (typeof window !== 'undefined') {
       sessionStorage.setItem('agri_checkout_items', JSON.stringify(items));
-      sessionStorage.setItem('agri_checkout_coupon', couponCode);
     }
     router.push('/checkout');
   };
@@ -225,7 +211,7 @@ export default function CartPage() {
     }
     setItems(updated);
     syncCartToStorage(updated);
-    recalculateCart(updated, couponCode, deliveryPincode);
+    recalculateCart(updated, undefined, deliveryPincode);
     setRequiredProductsError(null);
     setMissingRequiredProducts([]);
   };
@@ -261,11 +247,11 @@ export default function CartPage() {
     }
     setItems(updated);
     syncCartToStorage(updated);
-    recalculateCart(updated, couponCode, deliveryPincode);
+    recalculateCart(updated, undefined, deliveryPincode);
   };
 
   let subtotal = serverCalculation?.subtotal ?? items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0);
-  let discount = serverCalculation?.discount ?? (couponFeedback?.valid && settings.showDiscountBox ? 1000 : 0);
+  let discount = serverCalculation?.discount ?? 0;
   let deliveryFee = serverCalculation?.deliveryFee ?? 0;
   let tax = serverCalculation?.tax ?? Math.round(subtotal * 0.05);
   let finalTotal = serverCalculation?.total ?? Math.max(0, subtotal - discount + deliveryFee + tax);
@@ -426,39 +412,6 @@ export default function CartPage() {
               </div>
             )}
 
-            {/* Coupon Box */}
-            {settings.showDiscountBox && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                <label className="block font-bold text-slate-800 flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-agri-green" /> Apply Kisan Discount Coupon
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. MEGA1000, KISAN500"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="flex-1 p-2.5 border border-slate-300 rounded-xl font-mono uppercase text-xs focus:ring-1 focus:ring-agri-green outline-none"
-                  />
-                  <button
-                    onClick={applyCoupon}
-                    className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 rounded-xl text-xs transition cursor-pointer"
-                  >
-                    Apply
-                  </button>
-                </div>
-
-                {couponFeedback && (
-                  <div className={`text-[11px] font-semibold flex items-center gap-1.5 ${
-                    couponFeedback.valid ? 'text-emerald-700' : 'text-rose-600'
-                  }`}>
-                    {couponFeedback.valid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                    <span>{couponFeedback.message}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Server-Side Calculated Totals */}
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
               <h3 className="font-black text-sm text-slate-900 border-b border-slate-100 pb-3">
@@ -473,7 +426,7 @@ export default function CartPage() {
 
                 {discount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Coupon Discount:</span>
+                    <span>Discount:</span>
                     <span>- ₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}

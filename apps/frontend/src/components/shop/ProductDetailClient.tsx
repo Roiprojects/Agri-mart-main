@@ -878,13 +878,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
                     </span>
                     <span className="text-[11px] text-slate-500">{disc.discountType}</span>
                   </div>
-                  {disc.requiresCouponCode && disc.couponCode ? (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 font-mono font-bold text-[11px]">
-                      Use Code: {disc.couponCode}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-bold text-emerald-700">Applied</span>
-                  )}
+                  <span className="text-[11px] font-bold text-emerald-700">Applied</span>
                 </div>
               );
             })}

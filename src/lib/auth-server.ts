@@ -6,11 +6,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateEmailRequired, validatePhoneNumber } from './validation';
 
 export type AuthUserRole = 'ADMIN' | 'EMPLOYEE' | 'CUSTOMER';
-export type AuthAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
+export type AuthAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION' | 'DEACTIVATED';
 
 export interface StoredAuthUser {
   id: string;
   fullName: string;
+  firstName?: string;
+  lastName?: string;
+  gender?: string;
   email: string;
   mobileNumber: string;
   passwordHash: string;
@@ -67,6 +70,9 @@ export function signUserToken(user: StoredAuthUser, expiresAt: Date): string {
     JSON.stringify({
       id: user.id,
       fullName: user.fullName,
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      gender: user.gender || '',
       email: user.email,
       mobileNumber: user.mobileNumber,
       role: user.role,
@@ -89,11 +95,14 @@ export function verifySignedUserToken(token?: string): StoredAuthUser | null {
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
     if (!data?.id || !data?.exp || Date.now() > Number(data.exp)) return null;
-    if (data.accountStatus === 'SUSPENDED') return null;
+    if (data.accountStatus === 'SUSPENDED' || data.accountStatus === 'DEACTIVATED') return null;
     const nowIso = new Date().toISOString();
     return {
       id: data.id,
       fullName: data.fullName || 'Agri Mart Member',
+      firstName: data.firstName || '',
+      lastName: data.lastName || '',
+      gender: data.gender || '',
       email: data.email || '',
       mobileNumber: data.mobileNumber || '',
       passwordHash: '',
@@ -299,10 +308,16 @@ async function getPrismaSafe() {
 }
 
 export function toPublicUser(u: StoredAuthUser) {
+  const parts = String(u.fullName || '').trim().split(/\s+/);
+  const derivedFirst = u.firstName || parts[0] || '';
+  const derivedLast = u.lastName ?? (parts.length > 1 ? parts.slice(1).join(' ') : '');
   return {
     id: u.id,
     fullName: u.fullName,
     name: u.fullName,
+    firstName: derivedFirst,
+    lastName: derivedLast,
+    gender: u.gender || '',
     email: u.email,
     mobileNumber: u.mobileNumber,
     mobile: u.mobileNumber,
@@ -530,6 +545,157 @@ export async function markUserEmailVerified(userId: string): Promise<void> {
   }
 }
 
+export async function updateUserProfile(
+  userId: string,
+  updates: {
+    firstName?: string;
+    lastName?: string;
+    gender?: string;
+    email?: string;
+    mobileNumber?: string;
+  },
+  fallbackUser?: StoredAuthUser
+): Promise<{ success: boolean; user?: StoredAuthUser; error?: string }> {
+  const now = new Date().toISOString();
+  const prisma = await getPrismaSafe();
+  const db = readAuthFile();
+  let target = db.users.find((u) => u.id === userId);
+
+  if (!target && fallbackUser) {
+    target = { ...fallbackUser, updatedAt: now };
+    db.users.push(target);
+  }
+
+  let nextFirst = updates.firstName !== undefined ? sanitizeText(updates.firstName) : target?.firstName;
+  let nextLast = updates.lastName !== undefined ? sanitizeText(updates.lastName) : target?.lastName;
+  let nextFullName = target?.fullName || fallbackUser?.fullName || 'Agri Mart Member';
+  if (updates.firstName !== undefined || updates.lastName !== undefined) {
+    nextFullName = [nextFirst || '', nextLast || ''].filter(Boolean).join(' ').trim() || nextFullName;
+  }
+
+  let nextEmail = target?.email || fallbackUser?.email || '';
+  if (updates.email !== undefined) {
+    const emailRes = validateEmailRequired(updates.email);
+    if (!emailRes.valid || !emailRes.cleaned) {
+      return { success: false, error: emailRes.error || 'Please enter a valid email address.' };
+    }
+    const conflict = db.users.find((u) => u.id !== userId && u.email.toLowerCase() === emailRes.cleaned);
+    if (conflict) {
+      return { success: false, error: 'This email address is already registered to another account.' };
+    }
+    nextEmail = emailRes.cleaned;
+  }
+
+  let nextMobile = target?.mobileNumber || fallbackUser?.mobileNumber || '';
+  if (updates.mobileNumber !== undefined) {
+    const phoneRes = validatePhoneNumber(updates.mobileNumber);
+    if (!phoneRes.valid || !phoneRes.cleaned) {
+      return { success: false, error: phoneRes.error || 'Please enter a valid 10-digit mobile number.' };
+    }
+    const conflict = db.users.find(
+      (u) => u.id !== userId && normalizeMobile10(u.mobileNumber) === phoneRes.cleaned
+    );
+    if (conflict) {
+      return { success: false, error: 'This mobile number is already registered to another account.' };
+    }
+    nextMobile = phoneRes.cleaned;
+  }
+
+  const nextGender = updates.gender !== undefined ? sanitizeText(updates.gender) : target?.gender || '';
+
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).authUser.update({
+        where: { id: userId },
+        data: {
+          fullName: nextFullName,
+          email: nextEmail,
+          mobileNumber: nextMobile,
+        },
+      });
+    } catch {
+      // ignore if prisma schema doesn't have custom columns or row is in json store
+    }
+  }
+
+  if (target) {
+    target.firstName = nextFirst;
+    target.lastName = nextLast;
+    target.fullName = nextFullName;
+    target.gender = nextGender;
+    target.email = nextEmail;
+    target.mobileNumber = nextMobile;
+    target.updatedAt = now;
+    writeAuthFile(db);
+    return { success: true, user: target };
+  }
+
+  return {
+    success: true,
+    user: {
+      ...(fallbackUser as StoredAuthUser),
+      firstName: nextFirst,
+      lastName: nextLast,
+      fullName: nextFullName,
+      gender: nextGender,
+      email: nextEmail,
+      mobileNumber: nextMobile,
+      updatedAt: now,
+    },
+  };
+}
+
+export async function setUserAccountStatus(
+  userId: string,
+  status: AuthAccountStatus
+): Promise<StoredAuthUser | null> {
+  const now = new Date().toISOString();
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).authUser.update({
+        where: { id: userId },
+        data: { accountStatus: status },
+      });
+      if (status === 'DEACTIVATED' || status === 'SUSPENDED') {
+        await (prisma as any).userSession.deleteMany({ where: { userId } });
+      }
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  const u = db.users.find((usr) => usr.id === userId);
+  if (u) {
+    u.accountStatus = status;
+    u.updatedAt = now;
+    if (status === 'DEACTIVATED' || status === 'SUSPENDED') {
+      db.sessions = db.sessions.filter((s) => s.userId !== userId);
+    }
+    writeAuthFile(db);
+    return u;
+  }
+  return null;
+}
+
+export async function deleteUserAccount(userId: string): Promise<void> {
+  const prisma = await getPrismaSafe();
+  if (prisma && (prisma as any).authUser) {
+    try {
+      await (prisma as any).userSession.deleteMany({ where: { userId } });
+      await (prisma as any).authUser.delete({ where: { id: userId } });
+    } catch {
+      // fallback
+    }
+  }
+
+  const db = readAuthFile();
+  db.users = db.users.filter((usr) => usr.id !== userId);
+  db.sessions = db.sessions.filter((s) => s.userId !== userId);
+  writeAuthFile(db);
+}
+
 export async function createSession(userId: string, rememberMe = false): Promise<{ rawSessionToken: string; csrfToken: string; expiresAt: Date }> {
   const rawSessionToken = generateSecureToken();
   const csrfToken = generateSecureToken();
@@ -603,7 +769,7 @@ export async function getSessionUserFromRequest(request?: NextRequest): Promise<
           where: { sessionId: sessionHash },
           include: { user: true },
         });
-        if (sess && new Date(sess.expiresAt) > now && sess.user.accountStatus !== 'SUSPENDED') {
+        if (sess && new Date(sess.expiresAt) > now && sess.user.accountStatus !== 'SUSPENDED' && sess.user.accountStatus !== 'DEACTIVATED') {
           return {
             ...sess.user,
             createdAt: sess.user.createdAt.toISOString(),
@@ -628,7 +794,7 @@ export async function getSessionUserFromRequest(request?: NextRequest): Promise<
         return null;
       }
       const user = db.users.find((u) => u.id === sess.userId);
-      if (user && user.accountStatus !== 'SUSPENDED') return user;
+      if (user && user.accountStatus !== 'SUSPENDED' && user.accountStatus !== 'DEACTIVATED') return user;
     }
   }
 

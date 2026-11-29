@@ -340,9 +340,6 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
                 {resolvedDiscount?.primaryDiscount && (
                   <div className="text-[10px] font-bold text-emerald-700 mt-0.5">
                     {resolvedDiscount.primaryDiscount.name}
-                    {resolvedDiscount.primaryDiscount.requiresCouponCode &&
-                      resolvedDiscount.primaryDiscount.couponCode &&
-                      ` • Code: ${resolvedDiscount.primaryDiscount.couponCode}`}
                   </div>
                 )}
                 <div className="text-[9px] text-slate-400 font-medium">
