@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { getProductAvailability } from '@/lib/product-availability';
 import { useAuth } from '@/lib/auth-client';
-import { readUserCart, writeUserCart } from '@/lib/cart-storage';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
+import { readUserCart, writeUserCart, readUserWishlist, writeUserWishlist } from '@/lib/cart-storage';
 import { Heart, ShoppingCart, Trash2, ArrowRight, Ban } from 'lucide-react';
 
 export interface WishlistProductItem {
@@ -33,44 +34,50 @@ interface WishlistClientProps {
   defaultIds: string[];
 }
 
-export default function WishlistClient({ products, defaultIds }: WishlistClientProps) {
+export default function WishlistClient({ products }: WishlistClientProps) {
   const router = useRouter();
-  const { isLoggedIn, user } = useAuth();
-  const [wishlistIds, setWishlistIds] = useState<string[] | null>(null);
+  const { isLoggedIn, user, isLoading: authLoading } = useAuth();
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('agri_wishlist');
-      const rawIds: string[] = stored ? JSON.parse(stored) : defaultIds;
-      const validIds = rawIds.filter((id) => {
-        const prod = products.find((p) => p.id === id);
-        return prod && !prod.disableWishlistButton;
-      });
-
-      // Prune any disabled-wishlist products from localStorage so they stay hidden
-      if (stored && validIds.length !== rawIds.length) {
-        localStorage.setItem('agri_wishlist', JSON.stringify(validIds));
-      }
-      setWishlistIds(validIds);
-    } catch {
-      setWishlistIds(defaultIds);
+    if (authLoading) return;
+    if (!isLoggedIn || !user?.id) {
+      setWishlistIds([]);
+      return;
     }
-  }, [products, defaultIds]);
+    const rawIds = readUserWishlist(user.id);
+    const validIds = rawIds.filter((id) => {
+      const prod = products.find((p) => p.id === id);
+      return prod && !prod.disableWishlistButton;
+    });
+    if (validIds.length !== rawIds.length) {
+      writeUserWishlist(user.id, validIds);
+    }
+    setWishlistIds(validIds);
+  }, [authLoading, isLoggedIn, user?.id, products]);
 
   const wishlistItems = useMemo(() => {
-    const activeIds = wishlistIds ?? defaultIds;
-    return activeIds
+    return wishlistIds
       .map((id) => products.find((p) => p.id === id))
       .filter((item): item is WishlistProductItem => Boolean(item) && !item.disableWishlistButton);
-  }, [wishlistIds, products, defaultIds]);
+  }, [wishlistIds, products]);
 
   const handleRemove = (id: string) => {
-    const nextIds = (wishlistIds ?? defaultIds).filter((itemId) => itemId !== id);
+    if (!user?.id) return;
+    const nextIds = wishlistIds.filter((itemId) => itemId !== id);
     setWishlistIds(nextIds);
-    try {
-      localStorage.setItem('agri_wishlist', JSON.stringify(nextIds));
-    } catch {}
+    writeUserWishlist(user.id, nextIds);
   };
+
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <AuthRequiredGate
+        title="Login required to view your wishlist"
+        description="Your wishlist is private to your account. Please log in or sign in to view or manage your saved items."
+        redirectPath="/account/wishlist"
+      />
+    );
+  }
 
   const handleMoveToCart = (item: WishlistProductItem) => {
     const availability = getProductAvailability(item as any);

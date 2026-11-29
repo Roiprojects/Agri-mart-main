@@ -33,7 +33,7 @@ import {
   getEffectiveSpecificationAttributes,
 } from '@/lib/product-attribute-defaults';
 import { useAuth, setClientAuthUser } from '@/lib/auth-client';
-import { readUserCart, writeUserCart } from '@/lib/cart-storage';
+import { readUserCart, writeUserCart, readUserWishlist, writeUserWishlist } from '@/lib/cart-storage';
 import { useShoppingCartSettings } from '@/lib/shopping-cart-settings';
 import { useFilterYmmSettings } from '@/lib/filter-ymm-settings';
 import { getProductOverrideById, mergeProductsWithOverrides } from '@/lib/admin-product-overrides';
@@ -386,13 +386,13 @@ export default function ProductDetailClient({ product: initialProduct }: Product
         localStorage.setItem('agri_recently_viewed', JSON.stringify(filtered.slice(0, 8)));
 
         // Check wishlist (and automatically exclude if wishlist button is disabled)
-        const wishlisted = localStorage.getItem('agri_wishlist');
-        if (wishlisted) {
-          let wList: string[] = JSON.parse(wishlisted);
+        if (!isLoggedIn || !user?.id) {
+          setIsWishlisted(false);
+        } else {
+          const wList = readUserWishlist(user.id);
           if (product.disableWishlistButton) {
             if (wList.includes(product.id)) {
-              wList = wList.filter((id) => id !== product.id);
-              localStorage.setItem('agri_wishlist', JSON.stringify(wList));
+              writeUserWishlist(user.id, wList.filter((id) => id !== product.id));
             }
             setIsWishlisted(false);
           } else {
@@ -401,14 +401,19 @@ export default function ProductDetailClient({ product: initialProduct }: Product
         }
       } catch (e) {}
     }
-  }, [product.id, product.disableWishlistButton, currentPrice]);
+  }, [product.id, product.disableWishlistButton, currentPrice, isLoggedIn, user?.id]);
 
   const handleToggleWishlist = () => {
     if (product.disableWishlistButton) return;
+    if (!isLoggedIn || !user?.id) {
+      if (typeof window !== 'undefined') {
+        router.push(`/login?mode=login&redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      }
+      return;
+    }
     if (typeof window !== 'undefined') {
       try {
-        const stored = localStorage.getItem('agri_wishlist');
-        let list: string[] = stored ? JSON.parse(stored) : [];
+        let list = readUserWishlist(user.id);
         let justAdded = false;
         if (list.includes(product.id)) {
           list = list.filter((id) => id !== product.id);
@@ -418,7 +423,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
           setIsWishlisted(true);
           justAdded = true;
         }
-        localStorage.setItem('agri_wishlist', JSON.stringify(list));
+        writeUserWishlist(user.id, list);
         if (justAdded && cartSettings.displayWishlistAfterAddingProduct) {
           router.push('/account/wishlist');
         }

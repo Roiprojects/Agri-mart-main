@@ -56,3 +56,27 @@ export function clearUserCart(userId?: string | null): void {
     // ignore storage errors
   }
 }
+
+export function readUserWishlist(userId?: string | null): string[] {
+  if (typeof window === 'undefined' || !userId) return [];
+  try {
+    localStorage.removeItem('agri_wishlist');
+    const stored = localStorage.getItem(`agri_wishlist_${userId}`);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeUserWishlist(userId: string | null | undefined, ids: string[]): boolean {
+  if (typeof window === 'undefined' || !userId) return false;
+  try {
+    localStorage.removeItem('agri_wishlist');
+    localStorage.setItem(`agri_wishlist_${userId}`, JSON.stringify(ids));
+    return true;
+  } catch {
+    return false;
+  }
+}

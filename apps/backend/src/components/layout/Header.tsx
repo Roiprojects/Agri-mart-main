@@ -3,13 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { SITE_CONFIG } from '@/lib/config';
 import DeliveryLocationSelector from '@/components/layout/DeliveryLocationSelector';
 import {
   Search,
   ShoppingCart,
   User,
+  UserCircle,
   Heart,
   Phone,
   Sparkles,
@@ -23,20 +24,42 @@ import {
   BookOpen,
   ClipboardList,
   ArrowRight,
+  Package,
+  Ticket,
+  MapPin,
+  Bell,
+  LogOut,
 } from 'lucide-react';
 import { useShoppingCartSettings } from '@/lib/shopping-cart-settings';
-import { useAuth } from '@/lib/auth-client';
+import { useAuth, clearClientAuthUser } from '@/lib/auth-client';
 import { readUserCart, clearLegacyAnonCart } from '@/lib/cart-storage';
 
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, isLoggedIn } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = React.useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [logoFlipCount, setLogoFlipCount] = useState(0);
   const { settings: cartSettings } = useShoppingCartSettings();
   const [miniCartOpen, setMiniCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    setAccountMenuOpen(false);
+  }, [pathname]);
+
+  React.useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   React.useEffect(() => {
     const updateItems = () => {
@@ -228,14 +251,113 @@ export default function Header() {
               <Heart className="w-5 h-5" />
             </Link>
 
-            {/* Account / Login Link */}
-            <Link
-              href={isLoggedIn ? '/account' : '/login'}
-              className="p-2 text-agri-dark hover:text-agri-green hover:bg-agri-cream rounded-xl transition focus-ring"
-              title={isLoggedIn && user?.name ? `Account (${user.name})` : 'Login / Sign In'}
-            >
-              <User className="w-5 h-5" />
-            </Link>
+            {/* Account / Profile Dropdown */}
+            <div className="relative" ref={accountMenuRef}>
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  className="p-2 text-agri-dark hover:text-agri-green hover:bg-agri-cream rounded-xl transition focus-ring flex items-center gap-1.5 cursor-pointer"
+                  title={user?.name ? `Account (${user.name})` : 'Your Account'}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                >
+                  <User className="w-5 h-5" />
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="p-2 text-agri-dark hover:text-agri-green hover:bg-agri-cream rounded-xl transition focus-ring block"
+                  title="Login / Sign In"
+                >
+                  <User className="w-5 h-5" />
+                </Link>
+              )}
+
+              {isLoggedIn && accountMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 py-2 overflow-hidden"
+                >
+                  <div className="px-4 py-2.5 border-b border-slate-100">
+                    <div className="text-xs font-extrabold text-slate-900">Your Account</div>
+                    {user?.name && (
+                      <div className="text-[11px] text-slate-500 truncate">{user.name}</div>
+                    )}
+                  </div>
+
+                  <div className="py-1 text-xs font-medium text-slate-800">
+                    <Link
+                      href="/account"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <UserCircle className="w-4 h-4 text-slate-600" />
+                      <span>My Profile</span>
+                    </Link>
+                    <Link
+                      href="/account/orders"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <Package className="w-4 h-4 text-slate-600" />
+                      <span>Orders</span>
+                    </Link>
+                    <Link
+                      href="/account/coupons"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <Ticket className="w-4 h-4 text-slate-600" />
+                      <span>Coupon</span>
+                    </Link>
+                    <Link
+                      href="/account/addresses"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <MapPin className="w-4 h-4 text-slate-600" />
+                      <span>Saved Address</span>
+                    </Link>
+                    <Link
+                      href="/account/wishlist"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <Heart className="w-4 h-4 text-slate-600" />
+                      <span>Wishlist</span>
+                    </Link>
+                    <Link
+                      href="/account/notifications"
+                      onClick={() => setAccountMenuOpen(false)}
+                      role="menuitem"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-agri-green transition"
+                    >
+                      <Bell className="w-4 h-4 text-slate-600" />
+                      <span>Notification</span>
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={async () => {
+                        setAccountMenuOpen(false);
+                        await clearClientAuthUser();
+                        router.push('/login');
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-rose-50 hover:text-rose-700 transition border-t border-slate-100 mt-1 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4 text-slate-600" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Cart Link with Badge & Mini-Shopping Cart */}
             <div
