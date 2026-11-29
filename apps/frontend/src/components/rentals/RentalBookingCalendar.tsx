@@ -226,6 +226,36 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
       return;
     }
     setBookingError(null);
+    if (paymentMethod !== 'COD') {
+      sessionStorage.setItem(
+        'agri_pending_online_payment',
+        JSON.stringify({
+          type: 'rental',
+          title: `Equipment Rental: ${machine.title || machine.name || 'Machinery'}`,
+          amount: totalUpfront,
+          customerName: customerName.trim(),
+          customerMobile: phoneValidation.cleaned!,
+          returnUrl: typeof window !== 'undefined' ? window.location.pathname : '/rentals',
+          rentalPayload: {
+            rentalProductId: machine.id,
+            rentalBasis,
+            totalHours: rentalBasis === 'HOURLY' ? totalHours : undefined,
+            preferredTimeSlot: rentalBasis === 'HOURLY' ? preferredTimeSlot : undefined,
+            startDate,
+            endDate: effectiveEndDate,
+            userId: user?.id || `usr-customer-${phoneValidation.cleaned!}`,
+            customerName: customerName.trim(),
+            customerMobile: phoneValidation.cleaned!,
+            customerEmail: emailValidation.cleaned || undefined,
+            deliveryAddress: deliveryAddress.trim(),
+            pincode: pinValidation.cleaned!,
+            machineData: machine,
+          },
+        })
+      );
+      router.push('/payment');
+      return;
+    }
     setShowPaymentModal(true);
   };
 
@@ -579,9 +609,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (paymentMethod === 'COD') setPaymentMethod('UPI');
-                  }}
+                  onClick={() => setPaymentMethod('UPI')}
                   className={`p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
                     paymentMethod !== 'COD'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-2 ring-emerald-500/20'
@@ -590,7 +618,7 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                 >
                   <CreditCard className="w-4 h-4 text-emerald-700" />
                   <span className="text-[11px] font-bold">Online Payment</span>
-                  <span className="text-[9px] text-slate-500 font-normal">UPI Payment &amp; Credit Card</span>
+                  <span className="text-[9px] text-slate-500 font-normal">Credit Card &amp; UPI Payments</span>
                 </button>
 
                 <button
@@ -607,62 +635,6 @@ export default function RentalBookingCalendar({ machine }: RentalBookingCalendar
                   <span className="text-[9px] text-slate-500 font-normal">Pay on machine delivery</span>
                 </button>
               </div>
-
-              {paymentMethod !== 'COD' && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
-                  <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
-                    Choose Online Payment Option
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('UPI')}
-                      className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                        paymentMethod === 'UPI'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-1 ring-emerald-500/30'
-                          : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      <Smartphone className="w-4 h-4 text-emerald-700" />
-                      <span className="text-[11px] font-bold">UPI Payment</span>
-                      <span className="text-[9px] text-slate-500 font-normal">GPay, PhonePe, Paytm</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('CARD')}
-                      className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                        paymentMethod === 'CARD'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-extrabold ring-1 ring-emerald-500/30'
-                          : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      <CreditCard className="w-4 h-4 text-emerald-700" />
-                      <span className="text-[11px] font-bold">Credit Card</span>
-                      <span className="text-[9px] text-slate-500 font-normal">Visa, Mastercard, RuPay</span>
-                    </button>
-                  </div>
-
-                  {paymentMethod === 'UPI' && (
-                    <div className="p-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
-                      <span className="text-[10px] font-bold text-emerald-950 block">UPI ID / VPA (GPay, PhonePe, Paytm, BHIM)</span>
-                      <input
-                        type="text"
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        placeholder="e.g. farmer@upi"
-                        className="w-full p-2 bg-white border border-emerald-300 rounded-lg text-xs outline-none"
-                      />
-                    </div>
-                  )}
-
-                  {paymentMethod === 'CARD' && (
-                    <div className="p-2.5 bg-blue-50/60 border border-blue-200 rounded-xl text-[11px] text-slate-700">
-                      <strong>Credit Card Payment:</strong> Supports Visa, Mastercard, and RuPay credit cards via encrypted checkout.
-                    </div>
-                  )}
-                </div>
-              )}
 
               {paymentMethod === 'COD' && (
                 <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-xl text-[11px] text-amber-950">

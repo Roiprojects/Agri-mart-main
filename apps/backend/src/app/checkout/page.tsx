@@ -170,7 +170,24 @@ export default function CheckoutPage() {
         }
       }
 
-      // Show Payment Confirmation Modal with Online Payment (UPI, Credit Card) and Cash on Delivery options
+      if (paymentMethod !== 'COD') {
+        sessionStorage.setItem(
+          'agri_pending_online_payment',
+          JSON.stringify({
+            type: 'order',
+            title: `Order #${data.order?.orderNumber || ''}`,
+            amount: data.order?.totalAmount || totalAmount,
+            customerName: name.trim(),
+            customerMobile: cleanMobile,
+            returnUrl: '/checkout',
+            orderData: data,
+          })
+        );
+        router.push('/payment');
+        return;
+      }
+
+      // Cash on Delivery confirmation modal
       setSandboxOrderData(data);
       setShowSandboxModal(true);
       setIsSubmitting(false);
@@ -371,16 +388,14 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label
-                onClick={() => {
-                  if (paymentMethod === 'COD') setPaymentMethod('UPI');
-                }}
+                onClick={() => setPaymentMethod('UPI')}
                 className={`p-4 rounded-2xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-2 ${
                   paymentMethod !== 'COD' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold shadow-2xs ring-2 ring-emerald-500/20' : 'border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 <CreditCard className="w-5 h-5 text-agri-green" />
                 <span className="text-xs font-bold">Online Payment</span>
-                <span className="text-[10px] text-slate-500 font-normal">UPI Payment &amp; Credit Card</span>
+                <span className="text-[10px] text-slate-500 font-normal">Credit Card &amp; UPI Payments</span>
               </label>
 
               <label
@@ -394,61 +409,6 @@ export default function CheckoutPage() {
                 <span className="text-[10px] text-slate-500 font-normal">Pay cash upon farm delivery</span>
               </label>
             </div>
-
-            {paymentMethod !== 'COD' && (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                  Choose Online Payment Option
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('UPI')}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-1.5 ${
-                      paymentMethod === 'UPI' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold ring-1 ring-emerald-500/30' : 'bg-white border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Smartphone className="w-5 h-5 text-agri-green" />
-                    <span className="text-xs font-bold">UPI Payment</span>
-                    <span className="text-[10px] text-slate-500 font-normal">GPay, PhonePe, Paytm, BHIM</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('CARD')}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition flex flex-col items-center justify-center text-center space-y-1.5 ${
-                      paymentMethod === 'CARD' ? 'border-agri-green bg-emerald-50 text-agri-green-dark font-extrabold ring-1 ring-emerald-500/30' : 'bg-white border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <CreditCard className="w-5 h-5 text-agri-green" />
-                    <span className="text-xs font-bold">Credit Card</span>
-                    <span className="text-[10px] text-slate-500 font-normal">Visa, Mastercard, RuPay</span>
-                  </button>
-                </div>
-
-                {paymentMethod === 'UPI' && (
-                  <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
-                    <label className="block font-bold text-emerald-950 text-xs">Enter UPI ID / VPA (or pay via QR in next step)</label>
-                    <input
-                      type="text"
-                      value={upiId}
-                      onChange={(e) => setUpiId(e.target.value)}
-                      placeholder="e.g. farmer@okaxis, 9845012345@ybl"
-                      className="w-full p-2.5 bg-white border border-emerald-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green text-xs"
-                    />
-                    <div className="text-[11px] text-emerald-800">
-                      Supports Google Pay, PhonePe, Paytm, BHIM &amp; Kisan UPI apps with zero transaction charges.
-                    </div>
-                  </div>
-                )}
-
-                {paymentMethod === 'CARD' && (
-                  <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl text-[11px] text-slate-700">
-                    <strong>Credit Card Selected:</strong> Supports Visa, Mastercard, and RuPay credit cards via encrypted checkout.
-                  </div>
-                )}
-              </div>
-            )}
 
             {paymentMethod === 'COD' && (
               <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-950">
