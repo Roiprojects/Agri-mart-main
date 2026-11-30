@@ -144,7 +144,12 @@ export default function CustomerAddressesPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ ...newAddress, mobile: phoneCheck.cleaned || newAddress.mobile }),
+        body: JSON.stringify({
+          ...newAddress,
+          mobile: phoneCheck.cleaned || newAddress.mobile,
+          gpsLatitude: newAddress.latitude ?? undefined,
+          gpsLongitude: newAddress.longitude ?? undefined,
+        }),
       });
       const data = await res.json();
       if (data.success) {
@@ -406,9 +411,9 @@ export default function CustomerAddressesPage() {
                   {addr.district} - {addr.pincode}
                 </p>
                 <p className="font-semibold text-slate-800">Phone: +91-{addr.mobile}</p>
-                {addr.latitude != null && addr.longitude != null && (
+                {(addr.gpsLatitude ?? addr.latitude) != null && (addr.gpsLongitude ?? addr.longitude) != null && (
                   <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-1">
-                    <LocateFixed className="w-3 h-3" /> GPS Verified ({Number(addr.latitude).toFixed(4)}, {Number(addr.longitude).toFixed(4)})
+                    <LocateFixed className="w-3 h-3" /> GPS Verified ({Number(addr.gpsLatitude ?? addr.latitude).toFixed(4)}, {Number(addr.gpsLongitude ?? addr.longitude).toFixed(4)})
                   </p>
                 )}
               </div>
