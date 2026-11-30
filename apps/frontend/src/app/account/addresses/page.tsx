@@ -45,8 +45,8 @@ export default function CustomerAddressesPage() {
 
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`,
-            { headers: { Accept: 'application/json' } }
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1&accept-language=en`,
+            { headers: { Accept: 'application/json', 'Accept-Language': 'en' } }
           );
           if (res.ok) {
             const data = await res.json();
