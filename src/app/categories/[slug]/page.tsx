@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { SITE_CONFIG } from '@/lib/config';
 import { SEED_CATEGORIES, SEED_PRODUCTS } from '@/lib/seed-data';
+import { devDb } from '@/lib/dev-db';
 import ProductCard from '@/components/shop/ProductCard';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Badge } from '@/components/ui/Badge';
@@ -14,15 +15,30 @@ interface CategoryPageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamic = 'force-dynamic';
+export const dynamicParams = true;
+
+function getAllCategoriesList() {
+  const dbCats = devDb.getCategories().filter((c) => c.published !== false && c.isPublished !== false);
+  const bySlug = new Map<string, any>();
+  for (const c of SEED_CATEGORIES) {
+    if (c.slug) bySlug.set(c.slug, c);
+  }
+  for (const c of dbCats) {
+    if (c.slug) bySlug.set(c.slug, c);
+  }
+  return Array.from(bySlug.values());
+}
+
 export async function generateStaticParams() {
-  return SEED_CATEGORIES.map((cat) => ({
+  return getAllCategoriesList().map((cat) => ({
     slug: cat.slug,
   }));
 }
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const resolved = await params;
-  const category = SEED_CATEGORIES.find((c) => c.slug === resolved.slug);
+  const category = getAllCategoriesList().find((c) => c.slug === resolved.slug);
 
   if (!category) {
     return { title: 'Category Not Found | AGRI MART MEGA' };
@@ -58,16 +74,42 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const resolved = await params;
-  const category = SEED_CATEGORIES.find((c) => c.slug === resolved.slug);
+  const allCategories = getAllCategoriesList();
+  const category = allCategories.find((c) => c.slug === resolved.slug);
 
   if (!category) {
     notFound();
   }
 
-  // Match by categoryId OR by category name (supports both old and new slugs)
-  const categoryProducts = SEED_PRODUCTS.filter(
-    (p) => p.categoryId === category.id || (p as any).category === category.name
+  const childCategoryIds = new Set(
+    allCategories.filter((c) => c.parentId === category.id).map((c) => c.id)
   );
+
+  // Match products from devDb (with media/images) and SEED_PRODUCTS
+  const dbProducts = devDb.getProducts({ onlyPublished: true }).map((p) => {
+    const detailed = devDb.getProductWithDetails(p.id);
+    const images = detailed?.media?.map((m) => m.url).filter(Boolean) || (p as any).images || [];
+    return {
+      ...p,
+      images: images.length > 0 ? images : ['/images/categories/farm-equipment-machinery.jpg'],
+      brand: detailed?.brand?.name || (p as any).brandName || 'AgriPro',
+      category: detailed?.category?.name || (p as any).category || category.name,
+    };
+  });
+
+  const combinedMap = new Map<string, any>();
+  for (const p of SEED_PRODUCTS) combinedMap.set(p.id, p);
+  for (const p of dbProducts) combinedMap.set(p.id, p);
+
+  const categoryProducts = Array.from(combinedMap.values()).filter((p) => {
+    return (
+      p.categoryId === category.id ||
+      p.parentCategoryId === category.id ||
+      p.subCategoryId === category.id ||
+      childCategoryIds.has(p.categoryId) ||
+      (p as any).category === category.name
+    );
+  });
 
   const breadcrumbsListJsonLd = {
     '@context': 'https://schema.org',
