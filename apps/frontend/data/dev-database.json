@@ -49991,8 +49991,7 @@
       "fuelType": "Petrol (0.85 L/hr)",
       "weightKg": 88,
       "images": [
-        "https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1592417817098-8f3d6eb2251a?auto=format&fit=crop&w=800&q=80"
+        "/images/rentals/power-weeder-7hp.jpg"
       ],
       "specifications": {
         "Engine": "212cc 4-Stroke Air-Cooled OHV",
@@ -50020,7 +50019,7 @@
       "fuelType": "Pure Petrol (0.45 L/hr)",
       "weightKg": 8.5,
       "images": [
-        "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=800&q=80"
+        "/images/rentals/brush-cutter-4s.jpg"
       ],
       "specifications": {
         "Engine": "35.8cc 4-Stroke GX35 Type Overhead Cam",
@@ -50047,7 +50046,7 @@
       "fuelType": "Rechargeable Electric (220V Fast Charger Included)",
       "weightKg": 5.8,
       "images": [
-        "https://images.unsplash.com/photo-1628352081506-83c43123ed6d?auto=format&fit=crop&w=800&q=80"
+        "/images/rentals/battery-sprayer-16l.jpg"
       ],
       "specifications": {
         "Working Pressure": "130 PSI Dual Diaphragm Automatic Cut-Off",
@@ -50074,7 +50073,7 @@
       "fuelType": "Diesel (1.1 L/hr)",
       "weightKg": 195,
       "images": [
-        "https://images.unsplash.com/photo-1592417817098-8f3d6eb2251a?auto=format&fit=crop&w=800&q=80"
+        "/images/rentals/power-reaper-binder.jpg"
       ],
       "specifications": {
         "Cutting Width": "120 cm (4 Feet Working Swath)",
@@ -57404,13 +57403,13 @@
       "earnedTargetBonus": 0,
       "totalEarnedCommission": 160200,
       "clawbackDeductions": 4500,
-      "pendingPayoutBalance": 140700,
+      "pendingPayoutBalance": 155700,
       "disbursedLifetime": 620000,
       "serviceCentreName": "Hubballi Central Agri Workshop",
       "serviceRating": 4.8,
       "activeJobCardsCount": 4,
       "createdAt": "2025-01-15T10:00:00Z",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "dlr-02",
@@ -57446,7 +57445,7 @@
       "serviceRating": 4.6,
       "activeJobCardsCount": 3,
       "createdAt": "2025-01-20T10:00:00Z",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "dlr-03",
@@ -57482,7 +57481,7 @@
       "serviceRating": 4.7,
       "activeJobCardsCount": 2,
       "createdAt": "2025-02-01T10:00:00Z",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "dlr-04",
@@ -57518,7 +57517,7 @@
       "serviceRating": 4.5,
       "activeJobCardsCount": 1,
       "createdAt": "2025-02-15T10:00:00Z",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "dlr-05",
@@ -57554,7 +57553,7 @@
       "serviceRating": 4.4,
       "activeJobCardsCount": 0,
       "createdAt": "2025-03-01T10:00:00Z",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     }
   ],
   "commissionTargets": [
@@ -57577,7 +57576,7 @@
       "refundClawback": 4500,
       "netPayableCommission": 155700,
       "status": "OPEN",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "ct-002",
@@ -57598,7 +57597,7 @@
       "refundClawback": 2400,
       "netPayableCommission": 122640,
       "status": "OPEN",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "ct-dlr-03-2026-03",
@@ -57619,7 +57618,7 @@
       "refundClawback": 2000,
       "netPayableCommission": 81200,
       "status": "OPEN",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "ct-dlr-04-2026-03",
@@ -57640,7 +57639,7 @@
       "refundClawback": 900,
       "netPayableCommission": 36300,
       "status": "OPEN",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     },
     {
       "id": "ct-dlr-05-2026-03",
@@ -57661,7 +57660,7 @@
       "refundClawback": 320,
       "netPayableCommission": 12080,
       "status": "OPEN",
-      "updatedAt": "2026-11-04T11:57:55.828Z"
+      "updatedAt": "2026-11-30T07:41:01.167Z"
     }
   ],
   "payoutRecords": [
@@ -73767,5 +73766,97 @@
   ],
   "customSoilTypes": [],
   "globalPopTableEnabled": true,
-  "lastBackendUpdatedPopId": "pop-1796014670152"
+  "lastBackendUpdatedPopId": "pop-1796014670152",
+  "portalConfigs": [
+    {
+      "id": "warehouse",
+      "title": "Dark Warehouse & Stock Fulfillment",
+      "subtitle": "Multi-hub inventory ledger, proximity allocation, packing slips, and carrier dispatch.",
+      "badge": "Operations Hub",
+      "href": "/warehouse",
+      "status": "ACTIVE",
+      "managerName": "Ramesh Kulkarni (Chief Logistics Officer)",
+      "managerPhone": "+91 98450 11223",
+      "activeHub": "Hubballi Central Dark Warehouse (DWH-HBX-01)",
+      "announcementBanner": "All dark warehouse dispatches are synced with Admin Catalogue & Storefront stock.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    },
+    {
+      "id": "procurement",
+      "title": "Procurement & Agronomy Tracker",
+      "subtitle": "7-stage farmer crop cycles, input logs, and scheduled agronomist follow-up advisory.",
+      "badge": "Agronomy Desk",
+      "href": "/procurement",
+      "status": "ACTIVE",
+      "managerName": "Dr. Anand Nadagouda (Lead Agronomist)",
+      "managerPhone": "+91 98450 22334",
+      "activeHub": "Dharwad Agronomy Research & Advisory Cell",
+      "announcementBanner": "Kharif & Rabi crop stage advisories controlled by Super Admin.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    },
+    {
+      "id": "sales",
+      "title": "Field Sales CRM & Farm Visits",
+      "subtitle": "8-stage lead pipeline, sales quotas, quotation generator, and GPS farm visit records.",
+      "badge": "Sales CRM",
+      "href": "/sales",
+      "status": "ACTIVE",
+      "managerName": "Sunil Kumar (State Field Sales Head)",
+      "managerPhone": "+91 98450 33445",
+      "activeHub": "Mandya & North Karnataka Field Sales Division",
+      "announcementBanner": "Field visit GPS logs and monthly executive targets managed via Admin Control.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    },
+    {
+      "id": "repairs",
+      "title": "Workshop Repairs & Services",
+      "subtitle": "9-stage job card workflow, multi-complaint intake, spare parts debit, QC sign-off, and GST tax invoice.",
+      "badge": "Service Workshop",
+      "href": "/repairs",
+      "status": "ACTIVE",
+      "managerName": "S. Kulkarni (Chief Workshop Engineer)",
+      "managerPhone": "+91 98450 44556",
+      "activeHub": "Hubballi Central Agri Workshop",
+      "announcementBanner": "Job cards, spare parts pricing, labour rates & warranty claims under Admin supervision.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    },
+    {
+      "id": "finance",
+      "title": "Finance Incentive & Commission Portal",
+      "subtitle": "Dealer commission tiers, net delivered sales reconciliation, return clawbacks, and payout vouchers.",
+      "badge": "Finance Desk",
+      "href": "/finance",
+      "status": "ACTIVE",
+      "managerName": "R. Vernekar (Finance Controller)",
+      "managerPhone": "+91 98450 55667",
+      "activeHub": "GreenShield Corporate Treasury — Bengaluru / Hubballi",
+      "announcementBanner": "Dealer commission tiers, targets, and payout vouchers controlled by Admin.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    },
+    {
+      "id": "storefront",
+      "title": "Customer Storefront Website",
+      "subtitle": "Live customer e-commerce storefront, catalogue, crop advisory, rentals, and checkout.",
+      "badge": "Live Storefront",
+      "href": "/",
+      "status": "ACTIVE",
+      "managerName": "Super Admin Digital Commerce Team",
+      "managerPhone": "+91 98450 99000",
+      "activeHub": "Port 3010 — Public Web Storefront",
+      "announcementBanner": "Real-time catalogue, INR pricing, and inventory revalidation active.",
+      "allowEdits": true,
+      "autoSyncFrontend": true,
+      "updatedAt": "2026-11-30T07:27:36.999Z"
+    }
+  ]
 }
