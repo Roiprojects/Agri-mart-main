@@ -1237,6 +1237,8 @@ export default function PackageOfPracticeForm() {
 
   // Status & UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showReviewPreview, setShowReviewPreview] = useState(false);
+  const [isLockedAfterSave, setIsLockedAfterSave] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [submissionId, setSubmissionId] = useState('');
   const [savedDraftToast, setSavedDraftToast] = useState(false);
@@ -2461,6 +2463,16 @@ export default function PackageOfPracticeForm() {
       return;
     }
 
+    // Show Review Preview before confirming save
+    setShowReviewPreview(true);
+  };
+
+  const handleConfirmSave = async () => {
+    const phoneValidation = validatePhoneNumber(formData.mobileNumber);
+    const emailValidation = validateEmailOptional(formData.emailId);
+    const pinValidation = validatePinCode(formData.pinCode);
+    if (!phoneValidation.valid || !emailValidation.valid || !pinValidation.valid) return;
+
     setIsSubmitting(true);
 
     try {
@@ -2549,6 +2561,8 @@ export default function PackageOfPracticeForm() {
       }
 
       setSubmissionId(result.trackingCode || formData.slNo || 'SUBMITTED');
+      setShowReviewPreview(false);
+      setIsLockedAfterSave(true);
       setSubmissionSuccess(true);
     } catch (err: any) {
       alert(err?.message || 'Network error while submitting form.');
@@ -3060,7 +3074,26 @@ export default function PackageOfPracticeForm() {
       </div>
 
       {/* Main Form Content */}
+      {isLockedAfterSave && (
+        <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+          <div className="flex items-center gap-2.5 text-xs text-emerald-950 font-semibold">
+            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+            <span>
+              Your Package of Practice has been saved and locked from editing here. To edit any details, please visit{' '}
+              <strong>My Account &rarr; Farm Profile (Customer Data Form)</strong>.
+            </span>
+          </div>
+          <a
+            href="/account/farm-profile"
+            className="shrink-0 inline-flex items-center gap-1.5 bg-agri-green hover:bg-agri-green-dark text-white font-bold text-xs px-4 py-2 rounded-xl transition"
+          >
+            Edit in Customer Data Form &rarr;
+          </a>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-8 print:hidden">
+        <fieldset disabled={isLockedAfterSave} className="space-y-8 disabled:opacity-90">
         {activeTab === 'form' && (
           <>
         {/* FARMER DATA FORMS CONTAINER — Colorful Section Headers & Tinted Labels with Crisp Black Input Text */}
@@ -5184,25 +5217,29 @@ export default function PackageOfPracticeForm() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleSaveDraft}
-              leftIcon={<Save className="w-4 h-4" />}
-              className="bg-white/10 text-white border-white/25 hover:bg-white/20"
-            >
-              Save as Draft
-            </Button>
-            <Button
-              type="submit"
-              variant="golden"
-              size="lg"
-              isLoading={isSubmitting}
-              leftIcon={<Send className="w-4 h-4" />}
-              className="px-8 font-black shadow-md"
-            >
-              Submit Digital Form
-            </Button>
+            {!isLockedAfterSave && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleSaveDraft}
+                  leftIcon={<Save className="w-4 h-4" />}
+                  className="bg-white/10 text-white border-white/25 hover:bg-white/20"
+                >
+                  Save as Draft
+                </Button>
+                <Button
+                  type="submit"
+                  variant="golden"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  leftIcon={<Send className="w-4 h-4" />}
+                  className="px-8 font-black shadow-md"
+                >
+                  Submit Digital Form
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -7099,9 +7136,66 @@ export default function PackageOfPracticeForm() {
             </div>
           </div>
         )}
+        </fieldset>
       </form>
 
       {/* SUBMISSION SUCCESS MODAL */}
+      {/* REVIEW & CONFIRM MODAL BEFORE SAVING */}
+      {showReviewPreview && (
+        <div className="fixed inset-0 z-50 bg-agri-dark/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-agri-border space-y-5 animate-scaleIn max-h-[90vh] overflow-y-auto">
+            <div className="border-b border-slate-200 pb-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Review Before Confirming
+              </span>
+              <h3 className="text-xl font-black text-agri-dark mt-0.5">
+                Preview Your Package of Practice Details
+              </h3>
+              <p className="text-xs text-slate-500">
+                Please verify all entered information below. You can go back to edit or confirm to save.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-agri-cream rounded-2xl p-4 border border-agri-border/80">
+              <div><span className="text-slate-500">Farmer Name:</span> <strong className="text-slate-900 block">{formData.name || '—'}</strong></div>
+              <div><span className="text-slate-500">Mobile Number:</span> <strong className="text-slate-900 block">{formData.mobileNumber || '—'}</strong></div>
+              <div><span className="text-slate-500">Email ID:</span> <strong className="text-slate-900 block">{formData.emailId || '—'}</strong></div>
+              <div><span className="text-slate-500">State / District:</span> <strong className="text-slate-900 block">{[formData.state, formData.district].filter(Boolean).join(', ') || '—'}</strong></div>
+              <div><span className="text-slate-500">Taluk / Village:</span> <strong className="text-slate-900 block">{[formData.taluk, formData.villagePanchayat].filter(Boolean).join(', ') || '—'}</strong></div>
+              <div><span className="text-slate-500">PIN Code:</span> <strong className="text-slate-900 block">{formData.pinCode || '—'}</strong></div>
+              <div className="sm:col-span-2"><span className="text-slate-500">Address:</span> <strong className="text-slate-900 block">{formData.address || '—'}</strong></div>
+              <div><span className="text-slate-500">Primary Crop:</span> <strong className="text-slate-900 block">{formData.crop || '—'} {formData.variety ? `(${formData.variety})` : ''}</strong></div>
+              <div><span className="text-slate-500">Land Area (Acres):</span> <strong className="text-slate-900 block">{formData.acres || '—'}</strong></div>
+              <div><span className="text-slate-500">Irrigation Type:</span> <strong className="text-slate-900 block">{formData.irrigationType || '—'}</strong></div>
+              <div><span className="text-slate-500">Soil Type:</span> <strong className="text-slate-900 block">{formData.soilType || '—'}</strong></div>
+              <div><span className="text-slate-500">Planting / Sown Date:</span> <strong className="text-slate-900 block">{formData.plantingDate || '—'}</strong></div>
+              <div><span className="text-slate-500">Crop Cycle (Days):</span> <strong className="text-slate-900 block">{formData.cropCycleDays || '—'}</strong></div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowReviewPreview(false)}
+                disabled={isSubmitting}
+              >
+                Go Back &amp; Edit
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                className="flex-1"
+                onClick={handleConfirmSave}
+                isLoading={isSubmitting}
+              >
+                {isSubmitting ? 'Saving...' : 'Confirm & Save Data'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {submissionSuccess && (
         <div className="fixed inset-0 z-50 bg-agri-dark/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-agri-border space-y-6 animate-scaleIn">
