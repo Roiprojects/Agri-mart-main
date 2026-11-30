@@ -111,41 +111,6 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-agri-border shadow-subtle">
-      {/* Top Bar: Toll-Free Helpline & Dealer Network */}
-      <div className="bg-agri-cream border-b border-agri-border/70 text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center space-x-3 text-agri-secondary">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Phone className="w-3.5 h-3.5 text-agri-green" />
-              <span>Toll-Free Farmer Helpline:</span>
-              <strong className="text-agri-dark font-bold ml-0.5 tracking-wider">
-                {SITE_CONFIG.tollFree}
-              </strong>
-            </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline text-[11px] text-agri-secondary">
-              A Flagship Digital Initiative by <strong className="text-agri-dark">{SITE_CONFIG.parentCompany}</strong>
-            </span>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/dealers"
-              className="hover:text-agri-green text-agri-secondary text-[11px] font-medium transition"
-            >
-              1,500+ Certified Dealers
-            </Link>
-            <span className="text-slate-300">|</span>
-            <Link
-              href="/admin"
-              className="hover:text-agri-green text-agri-dark text-[11px] font-bold transition"
-            >
-              Admin &amp; Portals
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* Main Bar: Logo, Location Selector, Prominent Search, Quick Actions */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-3 sm:gap-4">
