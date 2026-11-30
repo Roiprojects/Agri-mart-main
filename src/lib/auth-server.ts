@@ -348,11 +348,11 @@ export async function findUserByMobile(mobile: string): Promise<StoredAuthUser |
         },
       });
       if (row) {
-        return {
+        return mergeExtendedProfile({
           ...row,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
-        };
+        });
       }
     } catch {
       // fallback
@@ -413,11 +413,11 @@ export async function findUserByEmail(email: string): Promise<StoredAuthUser | n
     try {
       const row = await (prisma as any).authUser.findUnique({ where: { email: normalized } });
       if (row) {
-        return {
+        return mergeExtendedProfile({
           ...row,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
-        };
+        });
       }
     } catch {
       // fall back to file store if table not migrated yet
@@ -433,11 +433,11 @@ export async function findUserById(id: string): Promise<StoredAuthUser | null> {
     try {
       const row = await (prisma as any).authUser.findUnique({ where: { id } });
       if (row) {
-        return {
+        return mergeExtendedProfile({
           ...row,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
-        };
+        });
       }
     } catch {
       // fallback
@@ -746,6 +746,18 @@ export async function deleteSessionByRawToken(rawToken: string): Promise<void> {
   writeAuthFile(db);
 }
 
+function mergeExtendedProfile(user: StoredAuthUser, signedJwt?: string): StoredAuthUser {
+  const db = readAuthFile();
+  const fileUser = db.users.find((u) => u.id === user.id);
+  const jwtUser = signedJwt ? verifySignedUserToken(signedJwt) : null;
+  return {
+    ...user,
+    firstName: user.firstName || fileUser?.firstName || (jwtUser?.id === user.id ? jwtUser.firstName : '') || '',
+    lastName: user.lastName || fileUser?.lastName || (jwtUser?.id === user.id ? jwtUser.lastName : '') || '',
+    gender: user.gender || fileUser?.gender || (jwtUser?.id === user.id ? jwtUser.gender : '') || '',
+  };
+}
+
 export async function getSessionUserFromRequest(request?: NextRequest): Promise<StoredAuthUser | null> {
   let rawToken: string | undefined;
   let signedJwt: string | undefined;
@@ -770,11 +782,14 @@ export async function getSessionUserFromRequest(request?: NextRequest): Promise<
           include: { user: true },
         });
         if (sess && new Date(sess.expiresAt) > now && sess.user.accountStatus !== 'SUSPENDED' && sess.user.accountStatus !== 'DEACTIVATED') {
-          return {
-            ...sess.user,
-            createdAt: sess.user.createdAt.toISOString(),
-            updatedAt: sess.user.updatedAt.toISOString(),
-          };
+          return mergeExtendedProfile(
+            {
+              ...sess.user,
+              createdAt: sess.user.createdAt.toISOString(),
+              updatedAt: sess.user.updatedAt.toISOString(),
+            },
+            signedJwt
+          );
         }
         if (sess && new Date(sess.expiresAt) <= now) {
           await (prisma as any).userSession.delete({ where: { sessionId: sessionHash } }).catch(() => {});

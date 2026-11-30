@@ -100,6 +100,7 @@ export default function AccountProfileClient({
       if (section === 'mobile') setEditingMobile(false);
 
       dispatchAuthChanged();
+      router.refresh();
       setFeedback({ type: 'success', message: 'Profile updated successfully.' });
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Network error while saving.' });
