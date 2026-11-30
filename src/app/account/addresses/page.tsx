@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-client';
 import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber } from '@/lib/validation';
-import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home } from 'lucide-react';
+import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home, LocateFixed, Loader2 } from 'lucide-react';
 
 export default function CustomerAddressesPage() {
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
@@ -23,8 +23,80 @@ export default function CustomerAddressesPage() {
     district: '',
     state: 'Karnataka',
     pincode: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
     isDefaultShipping: true,
   });
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleUseLiveLocation = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setGpsStatus({ type: 'error', message: 'Geolocation is not supported by your browser.' });
+      return;
+    }
+    setGpsLoading(true);
+    setGpsStatus(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setNewAddress((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`,
+            { headers: { Accept: 'application/json' } }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data?.address || {};
+            const lineParts = [
+              addr.house_number,
+              addr.road || addr.street || addr.residential,
+              addr.neighbourhood || addr.suburb,
+            ].filter(Boolean);
+            const village = addr.village || addr.town || addr.city_district || addr.city || '';
+            const taluk = addr.county || addr.state_district || village || '';
+            const district = addr.state_district || addr.city || addr.county || '';
+            const state = addr.state || 'Karnataka';
+            const pincode = String(addr.postcode || '').replace(/\D/g, '').slice(0, 6);
+
+            setNewAddress((prev) => ({
+              ...prev,
+              latitude: lat,
+              longitude: lng,
+              addressLine: lineParts.join(', ') || data?.display_name?.split(',').slice(0, 2).join(', ') || prev.addressLine,
+              village: village || prev.village,
+              taluk: taluk || prev.taluk,
+              district: district || prev.district,
+              state: state || prev.state,
+              pincode: pincode || prev.pincode,
+            }));
+          }
+          setGpsStatus({
+            type: 'success',
+            message: `Live GPS location captured (${lat}, ${lng}). Address fields updated!`,
+          });
+        } catch {
+          setGpsStatus({
+            type: 'success',
+            message: `Live GPS coordinates captured (${lat}, ${lng}). Please verify address fields below.`,
+          });
+        } finally {
+          setGpsLoading(false);
+        }
+      },
+      (err) => {
+        setGpsLoading(false);
+        setGpsStatus({
+          type: 'error',
+          message: err?.message || 'Unable to access live GPS location. Please allow location permission.',
+        });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
 
   useEffect(() => {
     if (user) {
@@ -132,9 +204,64 @@ export default function CustomerAddressesPage() {
 
       {isAdding && (
         <form onSubmit={handleSave} className="bg-white rounded-3xl border border-agri-green/40 p-6 shadow-sm space-y-4 animate-fadeIn">
-          <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-            <MapPin className="w-4 h-4 text-agri-green" /> Add Karnataka Farm / Delivery Address
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-agri-green" /> Add Karnataka Farm / Delivery Address
+            </h3>
+            <button
+              type="button"
+              onClick={handleUseLiveLocation}
+              disabled={gpsLoading}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-agri-green border border-emerald-300 font-bold text-xs transition cursor-pointer disabled:opacity-60"
+            >
+              {gpsLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Detecting GPS Location...
+                </>
+              ) : (
+                <>
+                  <LocateFixed className="w-4 h-4" /> Use My Live GPS Location
+                </>
+              )}
+            </button>
+          </div>
+
+          {gpsStatus && (
+            <div
+              className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold border flex items-center gap-2 ${
+                gpsStatus.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+              }`}
+            >
+              <LocateFixed className="w-4 h-4 shrink-0" />
+              <span>{gpsStatus.message}</span>
+            </div>
+          )}
+
+          {newAddress.latitude !== null && newAddress.longitude !== null && (
+            <div className="rounded-2xl overflow-hidden border border-emerald-200 bg-slate-50 space-y-2">
+              <div className="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between text-[11px] font-bold text-emerald-900">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-agri-green" />
+                  Live GPS Pin: {newAddress.latitude}, {newAddress.longitude}
+                </span>
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${newAddress.latitude}&mlon=${newAddress.longitude}#map=16/${newAddress.latitude}/${newAddress.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-agri-green hover:underline"
+                >
+                  Open Full Map &rarr;
+                </a>
+              </div>
+              <iframe
+                title="Live GPS Location Map"
+                className="w-full h-48 border-0"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${newAddress.longitude - 0.008},${newAddress.latitude - 0.006},${newAddress.longitude + 0.008},${newAddress.latitude + 0.006}&layer=mapnik&marker=${newAddress.latitude},${newAddress.longitude}`}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -279,6 +406,11 @@ export default function CustomerAddressesPage() {
                   {addr.district} - {addr.pincode}
                 </p>
                 <p className="font-semibold text-slate-800">Phone: +91-{addr.mobile}</p>
+                {addr.latitude != null && addr.longitude != null && (
+                  <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-1">
+                    <LocateFixed className="w-3 h-3" /> GPS Verified ({Number(addr.latitude).toFixed(4)}, {Number(addr.longitude).toFixed(4)})
+                  </p>
+                )}
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex justify-end">

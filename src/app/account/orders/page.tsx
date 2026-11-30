@@ -186,7 +186,7 @@ export default function CustomerOrdersPage() {
   const getOriginBadge = (origin: string) => {
     if (origin === 'Rent Equipment') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-teal-100 text-teal-800 border border-teal-200">
           <Tractor className="w-3.5 h-3.5" /> Ordered from: Rent Equipment
         </span>
       );
@@ -361,7 +361,7 @@ export default function CustomerOrdersPage() {
               />
               <button
                 type="submit"
-                className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer transition"
+                className="px-5 py-3 bg-agri-green hover:bg-agri-green-dark text-white font-bold text-xs flex items-center gap-2 cursor-pointer transition"
               >
                 <Search className="w-4 h-4" />
                 <span>Search Orders</span>
@@ -492,7 +492,7 @@ export default function CustomerOrdersPage() {
                             {order.orderType === 'RENTAL' && (
                               <Link
                                 href="/account/rentals"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-semibold"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold"
                               >
                                 View Rental Details
                               </Link>

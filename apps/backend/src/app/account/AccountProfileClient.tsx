@@ -166,34 +166,34 @@ export default function AccountProfileClient({
         {/* Left Sidebar */}
         <aside className="w-full lg:w-[290px] shrink-0 space-y-3">
           {/* Greeting Card */}
-          <div className="bg-white rounded shadow-sm border border-slate-200/80 p-4 flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-full bg-amber-300 flex items-center justify-center text-slate-900 font-black text-base shrink-0 border-2 border-amber-400">
-              <User className="w-6 h-6 text-slate-800" />
+          <div className="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white rounded-2xl shadow-sm p-4 flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 font-black text-base shrink-0 border-2 border-white">
+              <User className="w-6 h-6 text-slate-900" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-500 font-medium">Hello,</div>
-              <div className="text-sm font-bold text-slate-900 truncate">
+              <div className="text-[11px] text-amber-300 font-bold uppercase tracking-wider">Hello,</div>
+              <div className="text-sm font-extrabold text-white truncate">
                 {user.fullName || 'Agri Mart Member'}
               </div>
             </div>
           </div>
 
           {/* Navigation Menu */}
-          <div className="bg-white rounded shadow-sm border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
             {/* MY ORDERS */}
             <Link
               href="/account/orders"
-              className="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition group"
+              className="flex items-center justify-between px-5 py-4 hover:bg-emerald-50/50 transition group"
             >
               <div className="flex items-center gap-3.5">
-                <Package className="w-5 h-5 text-blue-600" />
-                <span className="text-sm font-bold text-slate-600 group-hover:text-blue-600 uppercase tracking-wide">
+                <Package className="w-5 h-5 text-agri-green" />
+                <span className="text-sm font-bold text-slate-700 group-hover:text-agri-green uppercase tracking-wide">
                   MY ORDERS
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-400">
                 {counts.orders > 0 && (
-                  <span className="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
                     {counts.orders}
                   </span>
                 )}
@@ -204,25 +204,25 @@ export default function AccountProfileClient({
             {/* ACCOUNT SETTINGS */}
             <div className="py-2">
               <div className="px-5 py-2.5 flex items-center gap-3.5 text-slate-500">
-                <User className="w-5 h-5 text-blue-600" />
+                <User className="w-5 h-5 text-agri-green" />
                 <span className="text-xs font-bold uppercase tracking-wider">ACCOUNT SETTINGS</span>
               </div>
               <div className="text-sm">
                 <Link
                   href="/account"
-                  className="block pl-14 pr-5 py-2.5 bg-blue-50 text-blue-600 font-semibold"
+                  className="block pl-14 pr-5 py-2.5 bg-emerald-50 text-agri-green font-semibold border-r-4 border-agri-green"
                 >
                   Profile Information
                 </Link>
                 <Link
                   href="/account/addresses"
-                  className="block pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="block pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   Manage Addresses
                 </Link>
                 <Link
                   href="/account/farm-profile"
-                  className="block pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="block pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   Farm Profile
                 </Link>
@@ -232,27 +232,27 @@ export default function AccountProfileClient({
             {/* MY STUFF */}
             <div className="py-2">
               <div className="px-5 py-2.5 flex items-center gap-3.5 text-slate-500">
-                <Sprout className="w-5 h-5 text-blue-600" />
+                <Sprout className="w-5 h-5 text-agri-green" />
                 <span className="text-xs font-bold uppercase tracking-wider">MY STUFF</span>
               </div>
               <div className="text-sm">
                 <Link
                   href="/account/wishlist"
-                  className="flex items-center gap-2.5 pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="flex items-center gap-2.5 pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   <Heart className="w-4 h-4 text-slate-400" />
                   <span>My Wishlist</span>
                 </Link>
                 <Link
                   href="/account/notifications"
-                  className="flex items-center gap-2.5 pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="flex items-center gap-2.5 pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   <Bell className="w-4 h-4 text-slate-400" />
                   <span>All Notifications</span>
                 </Link>
                 <Link
                   href="/account/rentals"
-                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   <span className="flex items-center gap-2.5">
                     <Tractor className="w-4 h-4 text-slate-400" />
@@ -264,7 +264,7 @@ export default function AccountProfileClient({
                 </Link>
                 <Link
                   href="/account/services"
-                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   <span className="flex items-center gap-2.5">
                     <Wrench className="w-4 h-4 text-slate-400" />
@@ -280,16 +280,16 @@ export default function AccountProfileClient({
             {/* PAYMENTS */}
             <div className="py-2">
               <div className="px-5 py-2.5 flex items-center gap-3.5 text-slate-500">
-                <Wallet className="w-5 h-5 text-blue-600" />
+                <Wallet className="w-5 h-5 text-agri-green" />
                 <span className="text-xs font-bold uppercase tracking-wider">PAYMENTS</span>
               </div>
               <div className="text-sm">
                 <Link
                   href="/account/wallet"
-                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
+                  className="flex items-center justify-between pl-14 pr-5 py-2.5 text-slate-700 hover:bg-emerald-50/50 hover:text-agri-green transition"
                 >
                   <span>Agri Wallet</span>
-                  <span className="text-xs font-bold text-emerald-600">₹0</span>
+                  <span className="text-xs font-bold text-emerald-700">₹0</span>
                 </Link>
               </div>
             </div>
@@ -298,16 +298,16 @@ export default function AccountProfileClient({
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3.5 px-5 py-4 text-sm font-bold text-slate-600 hover:bg-slate-50 hover:text-rose-600 transition cursor-pointer"
+              className="w-full flex items-center gap-3.5 px-5 py-4 text-sm font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
             >
-              <Power className="w-5 h-5 text-blue-600" />
+              <Power className="w-5 h-5 text-agri-green" />
               <span>Logout</span>
             </button>
           </div>
         </aside>
 
         {/* Right Main Panel */}
-        <main className="flex-1 w-full bg-white rounded shadow-sm border border-slate-200/80 p-6 sm:p-8 space-y-8">
+        <main className="flex-1 w-full bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8 space-y-8">
           {feedback && (
             <div
               className={`rounded-lg px-4 py-3 text-xs font-semibold flex items-center gap-2 border ${
@@ -332,7 +332,7 @@ export default function AccountProfileClient({
               <button
                 type="button"
                 onClick={() => setEditingPersonal((v) => !v)}
-                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingPersonal ? 'Cancel' : 'Edit'}
               </button>
@@ -345,7 +345,7 @@ export default function AccountProfileClient({
                 value={firstName}
                 disabled={!editingPersonal}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-sm bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-blue-600"
+                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
               <input
                 type="text"
@@ -353,14 +353,14 @@ export default function AccountProfileClient({
                 value={lastName}
                 disabled={!editingPersonal}
                 onChange={(e) => setLastName(e.target.value)}
-                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-sm bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-blue-600"
+                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
               {editingPersonal && (
                 <button
                   type="button"
                   disabled={savingSection === 'personal'}
                   onClick={() => saveProfile('personal')}
-                  className="bg-[#2874f0] hover:bg-blue-700 text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-sm transition cursor-pointer disabled:opacity-60"
+                  className="bg-agri-green hover:bg-agri-green-dark text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-xl transition cursor-pointer disabled:opacity-60"
                 >
                   {savingSection === 'personal' ? 'SAVING...' : 'SAVE'}
                 </button>
@@ -378,7 +378,7 @@ export default function AccountProfileClient({
                     disabled={!editingPersonal}
                     checked={gender === 'Male'}
                     onChange={(e) => setGender(e.target.value)}
-                    className="w-4 h-4 text-blue-600 accent-blue-600"
+                    className="w-4 h-4 text-agri-green accent-emerald-700"
                   />
                   <span>Male</span>
                 </label>
@@ -390,7 +390,7 @@ export default function AccountProfileClient({
                     disabled={!editingPersonal}
                     checked={gender === 'Female'}
                     onChange={(e) => setGender(e.target.value)}
-                    className="w-4 h-4 text-blue-600 accent-blue-600"
+                    className="w-4 h-4 text-agri-green accent-emerald-700"
                   />
                   <span>Female</span>
                 </label>
@@ -405,7 +405,7 @@ export default function AccountProfileClient({
               <button
                 type="button"
                 onClick={() => setEditingEmail((v) => !v)}
-                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingEmail ? 'Cancel' : 'Edit'}
               </button>
@@ -418,14 +418,14 @@ export default function AccountProfileClient({
                 value={email}
                 disabled={!editingEmail}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-sm bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-blue-600"
+                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
               {editingEmail && (
                 <button
                   type="button"
                   disabled={savingSection === 'email'}
                   onClick={() => saveProfile('email')}
-                  className="bg-[#2874f0] hover:bg-blue-700 text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-sm transition cursor-pointer disabled:opacity-60"
+                  className="bg-agri-green hover:bg-agri-green-dark text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-xl transition cursor-pointer disabled:opacity-60"
                 >
                   {savingSection === 'email' ? 'SAVING...' : 'SAVE'}
                 </button>
@@ -440,7 +440,7 @@ export default function AccountProfileClient({
               <button
                 type="button"
                 onClick={() => setEditingMobile((v) => !v)}
-                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingMobile ? 'Cancel' : 'Edit'}
               </button>
@@ -454,14 +454,14 @@ export default function AccountProfileClient({
                 value={mobileNumber}
                 disabled={!editingMobile}
                 onChange={(e) => setMobileNumber(e.target.value)}
-                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-sm bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-blue-600"
+                className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
               {editingMobile && (
                 <button
                   type="button"
                   disabled={savingSection === 'mobile'}
                   onClick={() => saveProfile('mobile')}
-                  className="bg-[#2874f0] hover:bg-blue-700 text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-sm transition cursor-pointer disabled:opacity-60"
+                  className="bg-agri-green hover:bg-agri-green-dark text-white font-bold text-xs tracking-wider uppercase px-8 py-3.5 rounded-xl transition cursor-pointer disabled:opacity-60"
                 >
                   {savingSection === 'mobile' ? 'SAVING...' : 'SAVE'}
                 </button>
@@ -475,7 +475,7 @@ export default function AccountProfileClient({
               <button
                 type="button"
                 onClick={() => setConfirmAction('deactivate')}
-                className="text-sm font-semibold text-[#2874f0] hover:underline cursor-pointer"
+                className="text-sm font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 Deactivate Account
               </button>
@@ -489,7 +489,7 @@ export default function AccountProfileClient({
             </div>
 
             {confirmAction && (
-              <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 max-w-xl space-y-3">
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 max-w-xl space-y-3">
                 <p className="text-xs font-semibold text-slate-800">
                   {confirmAction === 'deactivate'
                     ? 'Are you sure you want to deactivate your account? You will be logged out and can reactivate it anytime by logging back in.'
@@ -500,9 +500,9 @@ export default function AccountProfileClient({
                     type="button"
                     disabled={actionBusy}
                     onClick={confirmAction === 'deactivate' ? handleDeactivate : handleDelete}
-                    className={`px-4 py-2 rounded text-xs font-bold text-white cursor-pointer disabled:opacity-60 ${
+                    className={`px-4 py-2 rounded-lg text-xs font-bold text-white cursor-pointer disabled:opacity-60 ${
                       confirmAction === 'deactivate'
-                        ? 'bg-[#2874f0] hover:bg-blue-700'
+                        ? 'bg-agri-green hover:bg-agri-green-dark'
                         : 'bg-rose-600 hover:bg-rose-700'
                     }`}
                   >
