@@ -19,6 +19,16 @@ const DEFAULT_CROPS = [
   { id: 'Groundnut', name: 'Groundnut' },
 ];
 
+const STAGE_KEYWORDS: Record<number, RegExp> = {
+  1: /rotavator|tiller|weeder|auger|soil|cultivator/i,
+  2: /seeder|seed|planter|auger|sowing/i,
+  3: /fertilizer|bio|sprayer|fogger|granule|nutrient|pump/i,
+  4: /irrigation|drip|pump|pumpset|water|sprinkler/i,
+  5: /weeder|brush cutter|sprayer|fogger|neem|insecticide|trimmer/i,
+  6: /harvester|reaper|cutter|mower|pruner|chain saw|chainsaw/i,
+  7: /thresher|chaff|shredder|transporter|chipper|washer|storage/i,
+};
+
 export default function CropStageFilter() {
   const [cropsList, setCropsList] = useState(DEFAULT_CROPS);
   const [selectedCrop, setSelectedCrop] = useState('all');
@@ -98,8 +108,9 @@ export default function CropStageFilter() {
     setCropModal({ isOpen: false, type: 'add' });
   };
 
-  // Filter products by crop and stage
-  const filteredProducts = SEED_PRODUCTS.filter((p) => {
+  // Filter products by crop and stage, falling back to stage-relevant catalog inputs so 3-4 products always show
+  const stageRegex = STAGE_KEYWORDS[selectedStage] || /./;
+  const exactMatches = SEED_PRODUCTS.filter((p) => {
     const matchesCrop =
       selectedCrop === 'all' ||
       p.targetCrops.includes(selectedCrop) ||
@@ -107,6 +118,24 @@ export default function CropStageFilter() {
     const matchesStage = p.cropStages.includes(selectedStage);
     return matchesCrop && matchesStage;
   });
+
+  const keywordMatches = SEED_PRODUCTS.filter((p) => {
+    const text = `${p.name} ${p.category || ''} ${p.description || ''}`;
+    return stageRegex.test(text);
+  });
+
+  const combined = [...exactMatches];
+  for (const p of keywordMatches) {
+    if (combined.length >= 4) break;
+    if (!combined.some((x) => x.id === p.id)) combined.push(p);
+  }
+  if (combined.length < 4) {
+    for (const p of SEED_PRODUCTS) {
+      if (combined.length >= 4) break;
+      if (!combined.some((x) => x.id === p.id)) combined.push(p);
+    }
+  }
+  const filteredProducts = combined.slice(0, 4);
 
   const currentStageInfo = SITE_CONFIG.cropStages.find((s) => s.id === selectedStage);
 
@@ -233,25 +262,21 @@ export default function CropStageFilter() {
       </div>
 
       {/* Filtered Products Results */}
-      {filteredProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-          <p className="text-sm text-slate-500">
-            No specific inputs listed for {selectedCrop} in Stage {selectedStage}.
-          </p>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {filteredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+        <div className="text-center pt-1">
           <Link
             href="/shop"
-            className="inline-block text-xs font-bold text-agri-green hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-agri-green hover:underline"
           >
             Browse all catalogue inputs &rarr;
           </Link>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filteredProducts.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
+      </div>
 
       {/* Pop-up Confirmation Modal for Adding / Deleting Crops */}
       <CropConfirmationModal
