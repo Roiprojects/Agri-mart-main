@@ -192,7 +192,13 @@ export default async function HomePage() {
           {displayCategories.map((category) => (
             <Link
               key={category.id}
-              href={`/categories/${category.slug}`}
+              href={
+                category.id === 'cat-machinery' || category.slug === 'farm-equipment-machinery'
+                  ? '/rentals'
+                  : category.id === 'cat-irrigation' || category.slug === 'irrigation-water-tech'
+                  ? '/services'
+                  : '/shop'
+              }
               className="group bg-white rounded-2xl border border-agri-border p-3.5 card-hover shadow-subtle flex flex-col items-center text-center space-y-3"
             >
               <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-agri-cream/60">
