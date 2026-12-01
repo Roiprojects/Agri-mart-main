@@ -2705,7 +2705,7 @@ export default function PackageOfPracticeForm() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 min-w-0 overflow-x-hidden">
       {/* Draft Notification Banner */}
       {savedDraftToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-agri-dark text-white px-5 py-3.5 rounded-2xl shadow-hover flex items-center gap-3 border border-emerald-500/40 animate-fadeSlideUp">
@@ -5121,7 +5121,7 @@ export default function PackageOfPracticeForm() {
           </div>
 
           {/* Read-Only Schedule Table (No Add Stage Row button, No Action column, No front-page editing) */}
-          <div className="overflow-x-auto rounded-xl border border-agri-border shadow-inner">
+          <div className="w-full max-w-full overflow-x-auto rounded-xl border border-agri-border shadow-inner">
             <table className="w-full text-left text-xs border-collapse min-w-[1250px]">
               <thead className="bg-agri-dark text-white font-bold uppercase tracking-wider text-[10px]">
                 <tr>
@@ -5244,7 +5244,7 @@ export default function PackageOfPracticeForm() {
         {/* Colorful Section Headers & Tinted Labels with Crisp Black Input Text      */}
         {/* ========================================================================= */}
         {activeTab === 'lifecycle' && (
-          <div className="bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden">
+          <div className="w-full max-w-full min-w-0 bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden">
             {/* Colorful Top Header Banner */}
             <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-indigo-950 text-white px-6 py-6 text-center border-b-2 border-emerald-700">
               <div className="inline-flex items-center gap-2 bg-amber-400 text-emerald-950 text-[11px] font-black px-3.5 py-1 rounded-full uppercase tracking-wider mb-2 shadow-xs">
@@ -5262,7 +5262,7 @@ export default function PackageOfPracticeForm() {
               </div>
             </div>
 
-            <div className="p-5 sm:p-8 space-y-8">
+            <div className="p-4 sm:p-6 lg:p-8 space-y-8 min-w-0">
               {/* Linked Farmer Reference Row (synced with Tab 1) */}
               <div className="border-2 border-emerald-500 rounded-2xl overflow-hidden bg-emerald-50/50 shadow-xs">
                 <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider flex items-center justify-between">
@@ -5385,7 +5385,7 @@ export default function PackageOfPracticeForm() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-amber-200 border-b border-amber-200 text-xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-amber-200 border-b border-amber-200 text-xs">
                         <div className="p-2.5">
                           <div className="text-[10px] font-bold text-amber-900 uppercase">
                             Crop Type
@@ -6407,7 +6407,7 @@ export default function PackageOfPracticeForm() {
                 };
 
                 return (
-                  <div className="rounded-2xl border-2 border-emerald-700 bg-white shadow-sm overflow-hidden">
+                  <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-700 bg-white shadow-sm overflow-hidden">
                     <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-950 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <ClipboardList className="w-5 h-5 text-amber-300 shrink-0" />
@@ -6425,7 +6425,7 @@ export default function PackageOfPracticeForm() {
                     </div>
 
                     <div className="p-4 bg-white">
-                      <div className="overflow-x-auto rounded-xl border border-agri-border shadow-inner">
+                      <div className="w-full max-w-full overflow-x-auto rounded-xl border border-agri-border shadow-inner">
                         <table className="w-full text-left text-xs border-collapse min-w-[1250px]">
                           <thead className="bg-agri-dark text-white font-bold uppercase tracking-wider text-[10px]">
                             <tr>
@@ -6903,7 +6903,7 @@ export default function PackageOfPracticeForm() {
                                 {(formData.purchaseHistoryRecords || []).length} Purchase Record(s)
                               </span>
                             </div>
-                            <div className="overflow-x-auto">
+                            <div className="w-full max-w-full overflow-x-auto">
                               <table className="w-full text-left border-collapse min-w-[900px]">
                                 <thead>
                                   <tr className="bg-slate-100 text-slate-700 text-[10px] font-extrabold uppercase tracking-wider border-b border-slate-200">
