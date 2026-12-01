@@ -170,7 +170,7 @@ export default async function ServicesPage() {
                     href={`/services/book?service=${srv.id}`}
                     className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-xs"
                   >
-                    Book with GPS
+                    Book the Service
                   </Link>
                 </div>
               </div>
