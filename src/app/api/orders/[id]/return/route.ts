@@ -14,6 +14,7 @@ export async function POST(
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
     const reason = String(body.reason || 'Customer requested return').trim();
+    const returnSummary = String(body.returnSummary || '').trim();
     const pickupAddress = String(body.pickupAddress || '').trim();
     const pickupPhone = String(body.pickupPhone || '').replace(/\D/g, '').slice(-10);
 
@@ -47,6 +48,7 @@ export async function POST(
       const refundId = `REF-${Date.now()}`;
       (order as any).status = 'RETURNED';
       (order as any).returnReason = reason;
+      if (returnSummary) (order as any).returnSummary = returnSummary;
       (order as any).returnPickupAddress = pickupAddress;
       (order as any).returnPickupPhone = pickupPhone;
       (order as any).returnedAt = new Date().toISOString();

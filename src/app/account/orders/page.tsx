@@ -49,11 +49,13 @@ export default function CustomerOrdersPage() {
   // Cancel Order Pop-up Modal State
   const [cancelTarget, setCancelTarget] = useState<any | null>(null);
   const [cancelReason, setCancelReason] = useState('Ordered by mistake');
+  const [cancelSummary, setCancelSummary] = useState('');
   const [cancelError, setCancelError] = useState('');
 
   // Return Order Pop-up Modal State
   const [returnTarget, setReturnTarget] = useState<any | null>(null);
   const [returnReason, setReturnReason] = useState('Product not as expected / Wrong size');
+  const [returnSummary, setReturnSummary] = useState('');
   const [returnAddress, setReturnAddress] = useState('');
   const [returnPhone, setReturnPhone] = useState('');
   const [returnError, setReturnError] = useState('');
@@ -136,6 +138,7 @@ export default function CustomerOrdersPage() {
   const openCancelModal = (order: any) => {
     setCancelTarget(order);
     setCancelReason('Ordered by mistake');
+    setCancelSummary('');
     setCancelError('');
   };
 
@@ -146,12 +149,15 @@ export default function CustomerOrdersPage() {
     const orderNumber = cancelTarget.orderNumber || orderId;
     setActionId(orderId);
     setCancelError('');
+    const fullReason = cancelSummary.trim()
+      ? `${cancelReason.trim()} — ${cancelSummary.trim()}`
+      : cancelReason.trim() || 'Customer cancelled from My Orders';
     try {
       const res = await fetch(`/api/orders/${orderId}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ reason: cancelReason.trim() || 'Customer cancelled from My Orders' }),
+        body: JSON.stringify({ reason: fullReason }),
       });
       const data = await res.json();
       if (data.success) {
@@ -178,6 +184,7 @@ export default function CustomerOrdersPage() {
     ].filter(Boolean);
     setReturnTarget(order);
     setReturnReason('Product not as expected / Wrong size');
+    setReturnSummary('');
     setReturnAddress(addrParts.join(', '));
     setReturnPhone(String(order.shippingAddress?.mobile || '').replace(/\D/g, '').slice(-10));
     setReturnError('');
@@ -208,6 +215,7 @@ export default function CustomerOrdersPage() {
         credentials: 'include',
         body: JSON.stringify({
           reason: returnReason.trim() || 'Customer requested return',
+          returnSummary: returnSummary.trim(),
           pickupAddress: cleanAddr,
           pickupPhone: cleanPhone,
         }),
@@ -268,12 +276,13 @@ export default function CustomerOrdersPage() {
       const pickupInfo = order.returnPickupAddress
         ? ` • Pickup: ${order.returnPickupAddress}${order.returnPickupPhone ? ` (${order.returnPickupPhone})` : ''}`
         : '';
+      const summaryInfo = order.returnSummary ? ` • Summary: ${order.returnSummary}` : '';
       return {
         dotClass: 'bg-amber-500',
         title: 'Return & Refund Initiated',
         desc: order.refundId
-          ? `Refund Reference: ${order.refundId} • ${order.returnReason || 'Return requested'}${pickupInfo}`
-          : `Your return request has been recorded.${pickupInfo}`,
+          ? `Refund Reference: ${order.refundId} • ${order.returnReason || 'Return requested'}${summaryInfo}${pickupInfo}`
+          : `Your return request has been recorded.${summaryInfo}${pickupInfo}`,
       };
     }
     if (CANCELLED_STATUSES.has(st)) {
@@ -460,7 +469,7 @@ export default function CustomerOrdersPage() {
                   const st = String(order.status || '').toUpperCase();
                   const isProduct = order.orderType === 'PRODUCT';
                   const canCancel = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st) && !DELIVERED_STATUSES.has(st);
-                  const canReturn = isProduct && DELIVERED_STATUSES.has(st) && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st);
+                  const canReturn = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st);
 
                   return (
                     <div
@@ -633,6 +642,19 @@ export default function CustomerOrdersPage() {
                 </select>
               </div>
 
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Summary of Why You&apos;re Cancelling
+                </label>
+                <textarea
+                  rows={2}
+                  value={cancelSummary}
+                  onChange={(e) => setCancelSummary(e.target.value)}
+                  placeholder="Share any additional details for cancelling this order..."
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green resize-none"
+                />
+              </div>
+
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900">
                 Your order details will remain visible in My Orders marked as <strong>Order Cancelled</strong>, and{' '}
                 <strong>₹{Number(cancelTarget.totalAmount || 0).toLocaleString('en-IN')}</strong> will be refunded immediately.
@@ -696,6 +718,19 @@ export default function CustomerOrdersPage() {
                   onChange={(e) => setReturnReason(e.target.value)}
                   placeholder="e.g. Product damaged / Wrong specification"
                   className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Summary of Why You&apos;re Returning
+                </label>
+                <textarea
+                  rows={2}
+                  value={returnSummary}
+                  onChange={(e) => setReturnSummary(e.target.value)}
+                  placeholder="Describe the issue or details (e.g. nozzle leak, wrong capacity, damaged seal)..."
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green resize-none"
                 />
               </div>
 
