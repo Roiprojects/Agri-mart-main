@@ -3837,9 +3837,18 @@ class PersistentDevDatabase {
       return { success: false, message: `Cannot cancel an order in '${order.status}' state.` };
     }
 
+    const refundId = `REF-${Date.now()}`;
+    const nowIso = new Date().toISOString();
     order.status = 'CANCELLED';
     order.cancellationReason = reason;
-    order.cancelledAt = new Date().toISOString();
+    order.cancelledAt = nowIso;
+    (order as any).refundId = refundId;
+    (order as any).refundStatus = 'REFUNDED';
+    (order as any).refundAmount = order.totalAmount;
+    (order as any).refundedAt = nowIso;
+    if (order.paymentStatus === 'PAID' || order.paymentMethod !== 'COD') {
+      order.paymentStatus = 'REFUNDED' as any;
+    }
 
     // Release stock reservation
     this.releaseStock(order.id);
@@ -3851,14 +3860,14 @@ class PersistentDevDatabase {
       channel: 'SMS',
       recipient: order.shippingAddress?.mobile || 'Customer',
       event: 'ORDER_CANCELLED',
-      title: 'Order Cancelled',
-      message: `Order #${order.orderNumber} has been cancelled. Reserved items have been returned to warehouse inventory.`,
+      title: 'Order Cancelled & Refunded',
+      message: `Order #${order.orderNumber} has been cancelled. ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} has been refunded (Ref: ${refundId}).`,
       status: 'SENT',
-      sentAt: new Date().toISOString(),
+      sentAt: nowIso,
     });
 
     this.save();
-    return { success: true, message: `Order #${order.orderNumber} has been cancelled successfully.` };
+    return { success: true, message: `Order #${order.orderNumber} cancelled and ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} refunded (Ref: ${refundId}).` };
   }
 
   // Payments & Idempotent Webhook

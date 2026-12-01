@@ -15,6 +15,10 @@ import {
   RotateCcw,
   CheckCircle2,
   ChevronRight,
+  MapPin,
+  Phone,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 
 const ON_THE_WAY_STATUSES = new Set([
@@ -41,6 +45,18 @@ export default function CustomerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>('');
+
+  // Cancel Order Pop-up Modal State
+  const [cancelTarget, setCancelTarget] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('Ordered by mistake');
+  const [cancelError, setCancelError] = useState('');
+
+  // Return Order Pop-up Modal State
+  const [returnTarget, setReturnTarget] = useState<any | null>(null);
+  const [returnReason, setReturnReason] = useState('Product not as expected / Wrong size');
+  const [returnAddress, setReturnAddress] = useState('');
+  const [returnPhone, setReturnPhone] = useState('');
+  const [returnError, setReturnError] = useState('');
 
   // Search & Filter State (Flipkart My Orders layout)
   const [searchInput, setSearchInput] = useState('');
@@ -117,54 +133,95 @@ export default function CustomerOrdersPage() {
     });
   }, [orders, originFilters, statusFilters, timeFilters, appliedSearch]);
 
-  const handleCancelOrder = async (orderId: string, orderNumber: string) => {
-    if (!window.confirm(`Cancel Order #${orderNumber}? Reserved stock will be restored.`)) return;
+  const openCancelModal = (order: any) => {
+    setCancelTarget(order);
+    setCancelReason('Ordered by mistake');
+    setCancelError('');
+  };
+
+  const confirmCancelOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelTarget) return;
+    const orderId = cancelTarget.id;
+    const orderNumber = cancelTarget.orderNumber || orderId;
     setActionId(orderId);
+    setCancelError('');
     try {
       const res = await fetch(`/api/orders/${orderId}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ reason: 'Customer cancelled from My Orders' }),
+        body: JSON.stringify({ reason: cancelReason.trim() || 'Customer cancelled from My Orders' }),
       });
       const data = await res.json();
       if (data.success) {
-        setNotice(`Order #${orderNumber} cancelled successfully.`);
+        setCancelTarget(null);
+        setNotice(data.message || `Order #${orderNumber} cancelled and amount refunded.`);
         fetchOrders();
       } else {
-        alert(data.message || 'Failed to cancel order.');
+        setCancelError(data.message || 'Failed to cancel order.');
       }
     } catch (err: any) {
-      alert('Error cancelling order: ' + err.message);
+      setCancelError('Error cancelling order: ' + err.message);
     } finally {
       setActionId(null);
-      setTimeout(() => setNotice(''), 5000);
+      setTimeout(() => setNotice(''), 6000);
     }
   };
 
-  const handleReturnOrder = async (orderId: string, orderNumber: string) => {
-    const reason = window.prompt(
-      `Enter reason for returning Order #${orderNumber}:`,
-      'Product not as expected / Wrong size'
-    );
-    if (reason === null) return;
+  const openReturnModal = (order: any) => {
+    const addrParts = [
+      order.shippingAddress?.addressLine,
+      order.shippingAddress?.city,
+      order.shippingAddress?.state,
+      order.shippingAddress?.pincode,
+    ].filter(Boolean);
+    setReturnTarget(order);
+    setReturnReason('Product not as expected / Wrong size');
+    setReturnAddress(addrParts.join(', '));
+    setReturnPhone(String(order.shippingAddress?.mobile || '').replace(/\D/g, '').slice(-10));
+    setReturnError('');
+  };
+
+  const confirmReturnOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!returnTarget) return;
+    const cleanAddr = returnAddress.trim();
+    const cleanPhone = returnPhone.replace(/\D/g, '').slice(-10);
+    if (cleanAddr.length < 5) {
+      setReturnError('Please enter a complete pickup address.');
+      return;
+    }
+    if (cleanPhone.length !== 10) {
+      setReturnError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+
+    const orderId = returnTarget.id;
+    const orderNumber = returnTarget.orderNumber || orderId;
     setActionId(orderId);
+    setReturnError('');
     try {
       const res = await fetch(`/api/orders/${orderId}/return`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ reason: reason.trim() || 'Customer requested return' }),
+        body: JSON.stringify({
+          reason: returnReason.trim() || 'Customer requested return',
+          pickupAddress: cleanAddr,
+          pickupPhone: cleanPhone,
+        }),
       });
       const data = await res.json();
       if (data.success) {
-        setNotice(data.message || `Return initiated for Order #${orderNumber}.`);
+        setReturnTarget(null);
+        setNotice(data.message || `Return scheduled for Order #${orderNumber}.`);
         fetchOrders();
       } else {
-        alert(data.message || 'Failed to submit return.');
+        setReturnError(data.message || 'Failed to submit return.');
       }
     } catch (err: any) {
-      alert('Error returning order: ' + err.message);
+      setReturnError('Error returning order: ' + err.message);
     } finally {
       setActionId(null);
       setTimeout(() => setNotice(''), 6000);
@@ -208,19 +265,25 @@ export default function CustomerOrdersPage() {
   const getStatusDisplay = (order: any) => {
     const st = String(order.status || '').toUpperCase();
     if (RETURNED_STATUSES.has(st)) {
+      const pickupInfo = order.returnPickupAddress
+        ? ` • Pickup: ${order.returnPickupAddress}${order.returnPickupPhone ? ` (${order.returnPickupPhone})` : ''}`
+        : '';
       return {
         dotClass: 'bg-amber-500',
         title: 'Return & Refund Initiated',
         desc: order.refundId
-          ? `Refund Reference: ${order.refundId} • ${order.returnReason || 'Return requested'}`
-          : 'Your return request has been recorded.',
+          ? `Refund Reference: ${order.refundId} • ${order.returnReason || 'Return requested'}${pickupInfo}`
+          : `Your return request has been recorded.${pickupInfo}`,
       };
     }
     if (CANCELLED_STATUSES.has(st)) {
+      const amt = Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN');
       return {
         dotClass: 'bg-rose-500',
-        title: 'Cancelled',
-        desc: 'This order was cancelled.',
+        title: 'Order Cancelled',
+        desc: order.refundId
+          ? `₹${amt} Refunded (Ref: ${order.refundId})${order.cancellationReason ? ` • ${order.cancellationReason}` : ''}`
+          : `₹${amt} Refunded to original payment method.`,
       };
     }
     if (DELIVERED_STATUSES.has(st)) {
@@ -397,7 +460,7 @@ export default function CustomerOrdersPage() {
                   const st = String(order.status || '').toUpperCase();
                   const isProduct = order.orderType === 'PRODUCT';
                   const canCancel = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st) && !DELIVERED_STATUSES.has(st);
-                  const canReturn = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st);
+                  const canReturn = isProduct && DELIVERED_STATUSES.has(st) && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st);
 
                   return (
                     <div
@@ -469,11 +532,16 @@ export default function CustomerOrdersPage() {
                                 <Printer className="w-3.5 h-3.5" /> Invoice
                               </Link>
                             )}
+                            {CANCELLED_STATUSES.has(st) && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
+                              </span>
+                            )}
                             {canCancel && (
                               <button
                                 type="button"
                                 disabled={actionId === order.id}
-                                onClick={() => handleCancelOrder(order.id, order.orderNumber)}
+                                onClick={() => openCancelModal(order)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 <XCircle className="w-3.5 h-3.5" /> Cancel Order
@@ -483,7 +551,7 @@ export default function CustomerOrdersPage() {
                               <button
                                 type="button"
                                 disabled={actionId === order.id}
-                                onClick={() => handleReturnOrder(order.id, order.orderNumber)}
+                                onClick={() => openReturnModal(order)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" /> Return Order
@@ -516,6 +584,177 @@ export default function CustomerOrdersPage() {
           </div>
         </div>
       </div>
+
+      {/* Cancel Order Confirmation Pop-up Modal */}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={confirmCancelOrder}
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-rose-800 font-extrabold text-sm">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span>Cancel Order #{cancelTarget.orderNumber || cancelTarget.id}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Close cancel modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                <div className="font-bold text-slate-900">
+                  {cancelTarget.items?.[0]?.productName || `Order #${cancelTarget.orderNumber}`}
+                </div>
+                <div className="text-slate-600">
+                  Refundable Amount:{' '}
+                  <strong className="text-emerald-700">
+                    ₹{Number(cancelTarget.totalAmount || 0).toLocaleString('en-IN')}
+                  </strong>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Reason for Cancellation</label>
+                <select
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green"
+                >
+                  <option value="Ordered by mistake">Ordered by mistake</option>
+                  <option value="Found a better price or alternative">Found a better price or alternative</option>
+                  <option value="Delivery taking too long">Delivery taking too long</option>
+                  <option value="Need to change delivery address">Need to change delivery address</option>
+                </select>
+              </div>
+
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900">
+                Your order details will remain visible in My Orders marked as <strong>Order Cancelled</strong>, and{' '}
+                <strong>₹{Number(cancelTarget.totalAmount || 0).toLocaleString('en-IN')}</strong> will be refunded immediately.
+              </div>
+
+              {cancelError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg font-medium">
+                  {cancelError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setCancelTarget(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Keep Order
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionId === cancelTarget.id}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {actionId === cancelTarget.id ? 'Cancelling...' : 'Confirm Cancel & Refund'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Return Order Pickup Details Pop-up Modal */}
+      {returnTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={confirmReturnOrder}
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
+                <RotateCcw className="w-4 h-4 text-amber-700" />
+                <span>Return Order #{returnTarget.orderNumber || returnTarget.id}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReturnTarget(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Close return modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3.5">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Reason for Return *</label>
+                <input
+                  type="text"
+                  required
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="e.g. Product damaged / Wrong specification"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-agri-green" /> Pickup Address *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={returnAddress}
+                  onChange={(e) => setReturnAddress(e.target.value)}
+                  placeholder="Enter full pickup address, village/city, and pincode"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-agri-green" /> Pickup Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  value={returnPhone}
+                  onChange={(e) => setReturnPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile number"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:border-agri-green"
+                />
+              </div>
+
+              {returnError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg font-medium">
+                  {returnError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setReturnTarget(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionId === returnTarget.id}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {actionId === returnTarget.id ? 'Submitting...' : 'Confirm Pickup & Return'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

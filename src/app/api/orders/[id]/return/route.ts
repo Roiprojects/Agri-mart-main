@@ -14,6 +14,21 @@ export async function POST(
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
     const reason = String(body.reason || 'Customer requested return').trim();
+    const pickupAddress = String(body.pickupAddress || '').trim();
+    const pickupPhone = String(body.pickupPhone || '').replace(/\D/g, '').slice(-10);
+
+    if (pickupAddress.length < 5) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter a valid pickup address for the return.' },
+        { status: 400 }
+      );
+    }
+    if (pickupPhone.length !== 10) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter a valid 10-digit pickup phone number.' },
+        { status: 400 }
+      );
+    }
 
     const db = readDb();
     const order = (db.orders || []).find((o: any) => o.id === id);
@@ -32,14 +47,18 @@ export async function POST(
       const refundId = `REF-${Date.now()}`;
       (order as any).status = 'RETURNED';
       (order as any).returnReason = reason;
+      (order as any).returnPickupAddress = pickupAddress;
+      (order as any).returnPickupPhone = pickupPhone;
       (order as any).returnedAt = new Date().toISOString();
       (order as any).refundId = refundId;
+      (order as any).refundStatus = 'REFUNDED';
+      (order as any).refundAmount = order.totalAmount;
       writeDb(db);
 
       return NextResponse.json({
         success: true,
         refundId,
-        message: `Return initiated for Order #${order.orderNumber}. Refund Reference: ${refundId}`,
+        message: `Return scheduled from ${pickupAddress} for Order #${order.orderNumber}. Refund Reference: ${refundId}`,
       });
     }
 

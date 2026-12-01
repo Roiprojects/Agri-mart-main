@@ -152,16 +152,26 @@ export default function OnlinePaymentPage() {
         setError('Please enter a valid 16-digit credit card number.');
         return;
       }
-      if (!/^\d{2}\/\d{2}$/.test(cardExpiry.trim())) {
-        setError('Please enter card expiry in MM/YY format.');
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry.trim())) {
+        setError('Please enter a valid expiry date in MM/YY format (month 01–12).');
+        return;
+      }
+      const [expMonthStr, expYearStr] = cardExpiry.trim().split('/');
+      const expMonth = Number(expMonthStr);
+      const expYear = 2000 + Number(expYearStr);
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+      if (expYear < currentYear || (expYear === currentYear && expMonth < currentMonth)) {
+        setError('This card has expired. Please enter a valid future expiry date.');
         return;
       }
       if (!/^\d{3,4}$/.test(cardCvv.trim())) {
         setError('Please enter a valid 3 or 4 digit CVV.');
         return;
       }
-      if (cardName.trim().length < 2) {
-        setError('Please enter the cardholder name.');
+      if (!/^[a-zA-Z\s.'-]{2,}$/.test(cardName.trim())) {
+        setError('Please enter a valid cardholder name.');
         return;
       }
     } else if (upiId.trim() && !upiId.includes('@')) {
@@ -334,6 +344,7 @@ export default function OnlinePaymentPage() {
         {/* Right Side: Pre-selected Credit Card Details / UPI Details */}
         <form
           onSubmit={handlePay}
+          autoComplete="off"
           className="md:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
         >
           {error && (
@@ -360,6 +371,7 @@ export default function OnlinePaymentPage() {
                 <input
                   type="text"
                   inputMode="numeric"
+                  autoComplete="off"
                   required
                   maxLength={19}
                   value={cardNumber}
@@ -374,14 +386,21 @@ export default function OnlinePaymentPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Valid Thru (MM/YY) *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Expiry Date (MM/YY) *</label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
                     required
                     maxLength={5}
                     value={cardExpiry}
                     onChange={(e) => {
-                      const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+                      let d = e.target.value.replace(/\D/g, '').slice(0, 4);
+                      if (d.length >= 2) {
+                        const mm = Number(d.slice(0, 2));
+                        if (mm === 0) d = '01' + d.slice(2);
+                        else if (mm > 12) d = '12' + d.slice(2);
+                      }
                       setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
                     }}
                     placeholder="MM/YY"
@@ -393,6 +412,7 @@ export default function OnlinePaymentPage() {
                   <input
                     type="password"
                     inputMode="numeric"
+                    autoComplete="new-password"
                     required
                     maxLength={4}
                     value={cardCvv}
@@ -407,10 +427,11 @@ export default function OnlinePaymentPage() {
                 <label className="block font-semibold text-slate-700 mb-1">Cardholder Name *</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   required
                   value={cardName}
-                  onChange={(e) => setCardName(e.target.value)}
-                  placeholder="Name as printed on card"
+                  onChange={(e) => setCardName(e.target.value.replace(/[^a-zA-Z\s.'-]/g, ''))}
+                  placeholder="Enter cardholder name"
                   className="w-full p-2.5 border border-slate-300 rounded-xl text-sm outline-none focus:border-agri-green"
                 />
               </div>
