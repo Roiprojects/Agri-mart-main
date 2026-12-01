@@ -2731,36 +2731,18 @@ export default function PackageOfPracticeForm() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-                setShowAuthModal(true);
-              }}
-              className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border ${
-                authMode === 'login'
-                  ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
-                  : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'
-              }`}
+            <Link
+              href="/login?redirect=/package-of-practice"
+              className="px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border bg-emerald-700 text-white border-emerald-800 hover:bg-emerald-800 shadow-xs"
             >
               Log In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('signin');
-                setAuthError('');
-                setShowAuthModal(true);
-              }}
-              className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border ${
-                authMode === 'signin'
-                  ? 'bg-agri-yellow text-agri-dark border-amber-400 shadow-xs'
-                  : 'bg-white text-slate-800 border-slate-300 hover:bg-amber-50'
-              }`}
+            </Link>
+            <Link
+              href="/login?mode=signup&redirect=/package-of-practice"
+              className="px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border bg-agri-yellow text-agri-dark border-amber-400 hover:bg-amber-400 shadow-xs"
             >
-              Sign Up
-            </button>
+              Sign In
+            </Link>
           </div>
         </div>
       )}
@@ -7407,7 +7389,7 @@ export default function PackageOfPracticeForm() {
         }
       />
 
-      {/* LOGIN / SIGN UP POP-UP MODAL WHEN CLICKING TO EDIT BEFORE LOGIN */}
+      {/* LOGIN / SIGN IN POP-UP MODAL WHEN CLICKING TO EDIT BEFORE LOGIN */}
       {showAuthModal && !isLoggedIn && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn print:hidden">
           <div className="bg-white rounded-3xl max-w-md w-full border-2 border-emerald-500/40 shadow-2xl overflow-hidden text-xs">
@@ -7416,10 +7398,10 @@ export default function PackageOfPracticeForm() {
                 <Lock className="w-4 h-4 text-agri-yellow shrink-0" />
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-wide">
-                    {authMode === 'login' ? 'Farmer Log In' : 'Farmer Sign Up'}
+                    Login Required to Edit Form
                   </h3>
                   <p className="text-[11px] text-emerald-100">
-                    Log in or sign up to fill and save your Package of Practice form
+                    Log in or sign in to fill and save your Package of Practice
                   </p>
                 </div>
               </div>
@@ -7434,107 +7416,28 @@ export default function PackageOfPracticeForm() {
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('login');
-                    setAuthError('');
-                  }}
-                  className={`py-2 rounded-lg font-extrabold transition cursor-pointer ${
-                    authMode === 'login'
-                      ? 'bg-emerald-700 text-white shadow-xs'
-                      : 'text-slate-700 hover:bg-white'
-                  }`}
+              <p className="text-slate-600 text-xs leading-relaxed">
+                You are currently viewing the Package of Practice form in read-only mode. Please{' '}
+                <strong className="text-slate-900">Log In</strong> or{' '}
+                <strong className="text-slate-900">Sign In</strong> on our account page to unlock editing and continue.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <Link
+                  href="/login?redirect=/package-of-practice"
+                  className="py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-sm transition flex items-center justify-center gap-2"
                 >
-                  Log In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setAuthError('');
-                  }}
-                  className={`py-2 rounded-lg font-extrabold transition cursor-pointer ${
-                    authMode === 'signin'
-                      ? 'bg-agri-yellow text-agri-dark shadow-xs'
-                      : 'text-slate-700 hover:bg-white'
-                  }`}
+                  <Lock className="w-4 h-4" />
+                  <span>Log In</span>
+                </Link>
+                <Link
+                  href="/login?mode=signup&redirect=/package-of-practice"
+                  className="py-3 px-4 rounded-xl bg-agri-yellow hover:bg-amber-400 text-agri-dark border border-amber-400 font-black text-sm shadow-sm transition flex items-center justify-center gap-2"
                 >
-                  Sign Up
-                </button>
+                  <ArrowRight className="w-4 h-4" />
+                  <span>Sign In</span>
+                </Link>
               </div>
-
-              {authError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl font-bold">
-                  {authError}
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
-                    Phone Number or Username <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={authIdentifier}
-                    onChange={(e) => setAuthIdentifier(e.target.value)}
-                    placeholder="Enter 10-digit Phone or Username"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-
-                {authMode === 'signin' && (
-                  <div>
-                    <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
-                      Full Name (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      value={authFullName}
-                      onChange={(e) => setAuthFullName(e.target.value)}
-                      placeholder="Enter Farmer Full Name"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
-                    Password <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleCredentialAuth(authMode);
-                      }
-                    }}
-                    placeholder="Enter Password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleCredentialAuth(authMode)}
-                className={`w-full py-3 rounded-xl font-black text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2 ${
-                  authMode === 'login'
-                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                    : 'bg-agri-yellow hover:bg-amber-400 text-agri-dark border border-amber-400'
-                }`}
-              >
-                <Lock className="w-4 h-4" />
-                <span>{authMode === 'login' ? 'Log In & Continue Form' : 'Sign Up & Continue Form'}</span>
-              </button>
             </div>
           </div>
         </div>
