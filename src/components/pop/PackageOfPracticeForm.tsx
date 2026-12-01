@@ -2947,7 +2947,7 @@ export default function PackageOfPracticeForm() {
         {activeTab === 'form' && (
           <>
         {/* FARMER DATA FORMS CONTAINER — Colorful Section Headers & Tinted Labels with Crisp Black Input Text */}
-        <div className="bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden">
+        <div className="w-full max-w-full min-w-0 bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden">
           <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white px-6 py-6 text-center border-b-2 border-emerald-700">
             <div className="inline-flex items-center gap-2 bg-amber-400 text-emerald-950 text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-2">
               <ClipboardList className="w-3.5 h-3.5" />
@@ -2961,11 +2961,11 @@ export default function PackageOfPracticeForm() {
             </p>
           </div>
 
-          <div className="p-5 sm:p-8 space-y-8">
+          <div className="p-4 sm:p-6 lg:p-8 space-y-8 min-w-0">
           {/* ===================================================== */}
           {/* 1. FARM PROFILE (Emerald Theme)                       */}
           {/* ===================================================== */}
-          <div className="rounded-2xl border-2 border-emerald-600 shadow-sm">
+          <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 shadow-sm overflow-hidden">
             <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3 rounded-t-[14px] flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-amber-400 text-emerald-950 font-black text-sm flex items-center justify-center shadow-xs">
@@ -2981,10 +2981,10 @@ export default function PackageOfPracticeForm() {
             <div className="bg-white text-black">
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
                 {/* Farmer Name */}
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Farmer Name <span className="text-red-600 ml-1">*</span>
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   <input
                     type="text"
                     name="name"
@@ -2997,10 +2997,10 @@ export default function PackageOfPracticeForm() {
                 </div>
 
                 {/* Farmer ID */}
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Farmer ID
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="farmerId"
@@ -3014,10 +3014,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 2: Mobile Number | Email ID */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Mobile Number <span className="text-red-600 ml-1">*</span>
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   <input
                     type="tel"
                     name="mobileNumber"
@@ -3030,10 +3030,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Email ID
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="email"
                     name="emailId"
@@ -3047,10 +3047,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 3: Date */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Date
                 </label>
-                <div className="md:col-span-10 bg-white p-2">
+                <div className="md:col-span-10 bg-white p-2 min-w-0">
                   <input
                     type="date"
                     name="date"
@@ -3063,10 +3063,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 4: Address (Full Width) */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-4 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-4 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Address
                 </label>
-                <div className="md:col-span-10 bg-white p-2">
+                <div className="md:col-span-10 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="address"
@@ -3080,10 +3080,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 5: Pin Code | Village */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Pin Code
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   <input
                     type="text"
                     name="pinCode"
@@ -3095,10 +3095,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Village
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="villagePanchayat"
@@ -3112,10 +3112,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 6: Taluk | District */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Taluk
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   <input
                     type="text"
                     name="taluk"
@@ -3126,10 +3126,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   District
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative">
+                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for District */}
                   <button
                     type="button"
@@ -3213,10 +3213,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 7: State | Language */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   State
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for State */}
                   <button
                     type="button"
@@ -3302,10 +3302,10 @@ export default function PackageOfPracticeForm() {
                   )}
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Language
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="language"
@@ -3319,10 +3319,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 8: Location (Full Width) */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-4 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-4 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Location
                 </label>
-                <div className="md:col-span-10 bg-white p-2">
+                <div className="md:col-span-10 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="jobWorkLocation"
@@ -3336,10 +3336,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 9: Farm Acreage | Soil Type */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Farm Acreage
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   <input
                     type="text"
                     name="acres"
@@ -3350,10 +3350,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Soil Type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative">
+                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button */}
                   <button
                     type="button"
@@ -3426,10 +3426,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 10: Irrigation Type | Water Source */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Irrigation Type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Irrigation Type */}
                   <button
                     type="button"
@@ -3499,10 +3499,10 @@ export default function PackageOfPracticeForm() {
                   )}
                 </div>
 
-                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Water Source
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="waterSource"
@@ -3519,7 +3519,7 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 2. CROP SELECTION (Amber / Golden Theme)              */}
           {/* ===================================================== */}
-          <div className="rounded-2xl border-2 border-amber-500 shadow-sm">
+          <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm overflow-hidden">
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
@@ -3551,10 +3551,10 @@ export default function PackageOfPracticeForm() {
             <div className="bg-white text-black">
               {/* Row 1: Crop type | Crop */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Type */}
                   <button
                     type="button"
@@ -3624,10 +3624,10 @@ export default function PackageOfPracticeForm() {
                   )}
                 </div>
 
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative">
+                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop */}
                   <button
                     type="button"
@@ -3706,10 +3706,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 2: Variety | Planting Date */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Variety
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Variety */}
                   <button
                     type="button"
@@ -3796,10 +3796,10 @@ export default function PackageOfPracticeForm() {
                   )}
                 </div>
 
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Planting Date
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="date"
                     name="plantingDate"
@@ -3812,10 +3812,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 3: Crop Age | Crop Acreage */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop Age
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   <input
                     type="text"
                     name="cropAge"
@@ -3826,10 +3826,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop Acreage
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="cropAcreage"
@@ -3843,10 +3843,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 4: Plant Count | GPS Location (Directly below Crop Acreage) */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Plant Count
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   <input
                     type="text"
                     name="plantCount"
@@ -3857,11 +3857,11 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   <MapPin className="w-3.5 h-3.5 text-emerald-700 mr-1.5 shrink-0" />
                   GPS Location
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <input
@@ -3925,10 +3925,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 5: Spacing | Current Crop Stage */}
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Spacing
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   <input
                     type="text"
                     name="spacing"
@@ -3939,10 +3939,10 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
 
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Current Crop Stage
                 </label>
-                <div className="md:col-span-4 bg-white p-2">
+                <div className="md:col-span-4 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="currentCropStage"
@@ -3956,10 +3956,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Row 6: Survey Number */}
               <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px]">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px] min-w-0">
                   Survey Number
                 </label>
-                <div className="md:col-span-10 bg-white p-2 rounded-br-[14px]">
+                <div className="md:col-span-10 bg-white p-2 rounded-br-[14px] min-w-0">
                   <input
                     type="text"
                     name="surveyNumber"
@@ -4016,10 +4016,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: Crop type | Crop */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop type
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative">
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4087,10 +4087,10 @@ export default function PackageOfPracticeForm() {
                       )}
                     </div>
 
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 relative">
+                    <div className="md:col-span-4 bg-white p-2 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4161,10 +4161,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Variety | Planting Date */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Variety
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative">
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4251,10 +4251,10 @@ export default function PackageOfPracticeForm() {
                       )}
                     </div>
 
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Planting Date
                     </label>
-                    <div className="md:col-span-4 bg-white p-2">
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
                       <input
                         type="date"
                         value={cropBlock.plantingDate}
@@ -4268,10 +4268,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 3: Crop Age | Crop Acreage */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop Age
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.cropAge}
@@ -4283,10 +4283,10 @@ export default function PackageOfPracticeForm() {
                       />
                     </div>
 
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop Acreage
                     </label>
-                    <div className="md:col-span-4 bg-white p-2">
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.cropAcreage}
@@ -4301,10 +4301,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 4: Plant Count | GPS Location (Directly below Crop Acreage) */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Plant Count
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.plantCount}
@@ -4316,11 +4316,11 @@ export default function PackageOfPracticeForm() {
                       />
                     </div>
 
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       <MapPin className="w-3.5 h-3.5 text-emerald-700 mr-1.5 shrink-0" />
                       GPS Location
                     </label>
-                    <div className="md:col-span-4 bg-white p-2">
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center gap-1.5">
                           <input
@@ -4385,10 +4385,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 5: Spacing | Current Crop Stage */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Spacing
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.spacing || ''}
@@ -4400,10 +4400,10 @@ export default function PackageOfPracticeForm() {
                       />
                     </div>
 
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Current Crop Stage
                     </label>
-                    <div className="md:col-span-4 bg-white p-2">
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.currentCropStage || ''}
@@ -4422,10 +4422,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 6: Survey Number */}
                   <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px]">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px] min-w-0">
                       Survey Number
                     </label>
-                    <div className="md:col-span-10 bg-white p-2 rounded-br-[14px]">
+                    <div className="md:col-span-10 bg-white p-2 rounded-br-[14px] min-w-0">
                       <input
                         type="text"
                         value={cropBlock.surveyNumber || ''}
@@ -4465,10 +4465,10 @@ export default function PackageOfPracticeForm() {
             <div className="divide-y divide-sky-200 bg-white text-black">
               {/* Crop Stage */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Crop Stage
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative">
+                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Stage */}
                   <button
                     type="button"
@@ -4541,10 +4541,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Main Requirement */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Main Requirement
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative">
+                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Main Requirement */}
                   <button
                     type="button"
@@ -4617,10 +4617,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Problem Type */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Problem Type
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative">
+                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Problem Type */}
                   <button
                     type="button"
@@ -4693,10 +4693,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Service Availability */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Service Availability
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative">
+                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Service Availability */}
                   <button
                     type="button"
@@ -4770,10 +4770,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Materials Required (Yes/No + Dropdown when Yes) */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Materials Required
                 </label>
-                <div className="md:col-span-9 bg-white p-2 space-y-2 relative">
+                <div className="md:col-span-9 bg-white p-2 space-y-2 relative min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="inline-flex rounded-lg border border-sky-300 overflow-hidden">
                       <button
@@ -4892,10 +4892,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Equipment Required (Yes/No + Dropdown when Yes) */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Equipment Required
                 </label>
-                <div className="md:col-span-9 bg-white p-2 space-y-2 relative">
+                <div className="md:col-span-9 bg-white p-2 space-y-2 relative min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="inline-flex rounded-lg border border-sky-300 overflow-hidden">
                       <button
@@ -5014,10 +5014,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Harvest Planning */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Harvest Planning
                 </label>
-                <div className="md:col-span-9 bg-white p-2">
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="harvestPlanning"
@@ -5031,10 +5031,10 @@ export default function PackageOfPracticeForm() {
 
               {/* Packaging Type */}
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Packaging Type
                 </label>
-                <div className="md:col-span-9 bg-white p-2">
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="packagingType"
@@ -5270,10 +5270,10 @@ export default function PackageOfPracticeForm() {
                   <span className="text-[10px] text-amber-300 font-bold">Auto-Synced</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-12">
-                  <div className="md:col-span-2 bg-emerald-100/80 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-300">
+                  <div className="md:col-span-2 bg-emerald-100/80 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-300 min-w-0">
                     Farmer Name
                   </div>
-                  <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-300 bg-white">
+                  <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-300 bg-white min-w-0">
                     <input
                       type="text"
                       name="name"
@@ -5282,10 +5282,10 @@ export default function PackageOfPracticeForm() {
                       className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg cursor-default select-none"
                     />
                   </div>
-                  <div className="md:col-span-2 bg-emerald-100/80 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-300">
+                  <div className="md:col-span-2 bg-emerald-100/80 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-300 min-w-0">
                     Mobile Number
                   </div>
-                  <div className="md:col-span-4 p-2 bg-white">
+                  <div className="md:col-span-4 p-2 bg-white min-w-0">
                     <input
                       type="tel"
                       name="mobileNumber"
@@ -5488,10 +5488,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: Field Visit Date & Advisor Name */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Field Visit Date
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5499,10 +5499,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-emerald-300/80 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Advisor Name
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5514,10 +5514,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row above Crop Observations: Crop Stage Dropdown (View Only) */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Crop Stage
                     </div>
-                    <div className="md:col-span-10 p-2 bg-white">
+                    <div className="md:col-span-10 p-2 bg-white min-w-0">
                       <div className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-emerald-300/80 rounded-lg cursor-default">
                         {formData.visitCropStage || '—'}
                       </div>
@@ -5526,10 +5526,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Crop Observations & Recommendations */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Crop Observations
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={2}
@@ -5537,10 +5537,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-emerald-300/80 rounded-lg cursor-default resize-none"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Recommendations
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={2}
@@ -5552,10 +5552,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row after Recommendations: Application Type (View Only) */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Application Type
                     </div>
-                    <div className="md:col-span-10 p-2 bg-white">
+                    <div className="md:col-span-10 p-2 bg-white min-w-0">
                       <div className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-emerald-300/80 rounded-lg cursor-default">
                         {formData.visitApplicationType || '—'}
                       </div>
@@ -5564,10 +5564,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 3: Farmer Feedback, Photographs & Next Follow-up Date */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Farmer Feedback
                     </div>
-                    <div className="md:col-span-3 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white">
+                    <div className="md:col-span-3 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5575,10 +5575,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-emerald-300/80 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-2 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Photographs
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-emerald-200 bg-white min-w-0">
                       {(() => {
                         const photoList = sanitizeFieldPhotos(formData.visitPhotographs)
                           .split(',')
@@ -5612,10 +5612,10 @@ export default function PackageOfPracticeForm() {
                         );
                       })()}
                     </div>
-                    <div className="md:col-span-1 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200">
+                    <div className="md:col-span-1 bg-emerald-50/90 text-emerald-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                       Next Follow-up
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5650,10 +5650,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black divide-y divide-amber-200">
                   {/* Row 1: Data to Select (Dropdown) + Date */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-3 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-3 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Farmer Practice / Activity
                     </div>
-                    <div className="md:col-span-6 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white">
+                    <div className="md:col-span-6 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white min-w-0">
                       <div className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-amber-300 rounded-lg cursor-default">
                         {formData.farmerPracticeActivity ? (
                           <span className="font-bold text-amber-950 bg-amber-100 px-2.5 py-0.5 rounded border border-amber-300 text-xs inline-block">
@@ -5665,10 +5665,10 @@ export default function PackageOfPracticeForm() {
                       </div>
                     </div>
 
-                    <div className="md:col-span-1 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-1 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Date
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5680,10 +5680,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Message Box to write detailed actions & notes */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-3 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-3 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Farmer Experience Notes &amp; Actions
                     </div>
-                    <div className="md:col-span-9 p-2 bg-white">
+                    <div className="md:col-span-9 p-2 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={3}
@@ -5719,10 +5719,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: Field Photos, Symptoms & Severity */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-rose-200">
-                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200">
+                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200 min-w-0">
                       Field Photos
                     </div>
-                    <div className="md:col-span-3 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white">
+                    <div className="md:col-span-3 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white min-w-0">
                       {(() => {
                         const photoList = sanitizeFieldPhotos(formData.problemFieldPhotos)
                           .split(',')
@@ -5756,10 +5756,10 @@ export default function PackageOfPracticeForm() {
                         );
                       })()}
                     </div>
-                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200">
+                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200 min-w-0">
                       Symptoms
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5767,10 +5767,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-rose-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-1 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200">
+                    <div className="md:col-span-1 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200 min-w-0">
                       Severity
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5782,10 +5782,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Actions Taken & Problem Resolved Status */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200">
+                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200 min-w-0">
                       Actions Taken
                     </div>
-                    <div className="md:col-span-5 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white">
+                    <div className="md:col-span-5 p-2 border-b md:border-b-0 md:border-r border-rose-200 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={2}
@@ -5793,10 +5793,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-rose-300 rounded-lg cursor-default resize-none"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200">
+                    <div className="md:col-span-2 bg-rose-50/90 text-rose-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-rose-200 min-w-0">
                       Problem Resolved?
                     </div>
-                    <div className="md:col-span-3 p-2 bg-white flex items-center">
+                    <div className="md:col-span-3 p-2 bg-white flex items-center min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5831,10 +5831,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: Water Availability & Irrigation Schedules */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-sky-200">
-                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                       Water Availability
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5842,10 +5842,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-sky-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                       Irrigation Schedules
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5857,10 +5857,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Rainfall Alert, Heat Alert & Location Weather Alerts */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                       Rainfall Alert
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5868,10 +5868,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-sky-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                       Heat Alert
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-sky-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5879,10 +5879,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-sky-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200">
+                    <div className="md:col-span-2 bg-sky-50/90 text-sky-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                       Weather Alerts (Location)
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5917,10 +5917,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: Test Reports & Next Testing Date */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Soil Test Reports
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5928,10 +5928,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-amber-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Next Testing Date
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -5943,10 +5943,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Crop-Specific Nutrient Recommendations & Fertilizer Application History */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop-Specific Nutrient Recommendations
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-amber-200 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={2}
@@ -5954,10 +5954,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-amber-300 rounded-lg cursor-default resize-none"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                    <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Fertilizer Application History
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <textarea
                         readOnly
                         rows={2}
@@ -6007,10 +6007,10 @@ export default function PackageOfPracticeForm() {
 
                     return (
                       <div className="grid grid-cols-1 md:grid-cols-12">
-                        <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200">
+                        <div className="md:col-span-2 bg-amber-50/90 text-amber-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                           Download Soil Report (JPG / PDF)
                         </div>
-                        <div className="md:col-span-10 p-3 bg-white flex flex-wrap items-center gap-3">
+                        <div className="md:col-span-10 p-3 bg-white flex flex-wrap items-center gap-3 min-w-0">
                           <button
                             type="button"
                             onClick={() =>
@@ -6072,10 +6072,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black rounded-b-[14px]">
                   {/* Row 1 (Starting): Harvesting Date (Separate Field) */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-purple-200">
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Harvesting Date
                     </div>
-                    <div className="md:col-span-10 p-2 bg-white">
+                    <div className="md:col-span-10 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6087,18 +6087,18 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Harvested Quantity, Selling Price (per kg) & Harvest Picking */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-purple-200">
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Harvested Quantity
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white min-w-0">
                       <div className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-purple-300 rounded-lg cursor-default">
                         {formData.harvestedQuantity || '—'}
                       </div>
                     </div>
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Selling Price (per kg)
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6106,10 +6106,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-purple-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Harvest Picking
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6121,10 +6121,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 3: Market Expenses, Crop-Wise Returns & Local Market Price Information */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Market Expenses
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6132,10 +6132,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-purple-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Crop-Wise Returns
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-purple-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6143,10 +6143,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-purple-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200">
+                    <div className="md:col-span-2 bg-purple-50/90 text-purple-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-purple-200 min-w-0">
                       Local Market Price Info
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6181,10 +6181,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Row 1: WhatsApp Consent, Advisory Messages & Training Attendance */}
                   <div className="grid grid-cols-1 md:grid-cols-12 border-b border-teal-200">
-                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200">
+                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200 min-w-0">
                       WhatsApp Consent
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6192,10 +6192,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-teal-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200">
+                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200 min-w-0">
                       Advisory Messages
                     </div>
-                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white">
+                    <div className="md:col-span-2 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6203,10 +6203,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-teal-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200">
+                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200 min-w-0">
                       Training Attendance
                     </div>
-                    <div className="md:col-span-2 p-2 bg-white">
+                    <div className="md:col-span-2 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6218,10 +6218,10 @@ export default function PackageOfPracticeForm() {
 
                   {/* Row 2: Reminders & Pending Actions */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200">
+                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200 min-w-0">
                       Reminders
                     </div>
-                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white">
+                    <div className="md:col-span-4 p-2 border-b md:border-b-0 md:border-r border-teal-200 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6229,10 +6229,10 @@ export default function PackageOfPracticeForm() {
                         className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-teal-300 rounded-lg cursor-default"
                       />
                     </div>
-                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200">
+                    <div className="md:col-span-2 bg-teal-50/90 text-teal-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-teal-200 min-w-0">
                       Pending Actions
                     </div>
-                    <div className="md:col-span-4 p-2 bg-white">
+                    <div className="md:col-span-4 p-2 bg-white min-w-0">
                       <input
                         type="text"
                         readOnly
@@ -6301,10 +6301,10 @@ export default function PackageOfPracticeForm() {
                 <div className="bg-white text-black">
                   {/* Only the Problem Summary & Solution Summary Row — Read-Only View */}
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    <div className="md:col-span-2 bg-indigo-50/90 text-indigo-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-indigo-200">
+                    <div className="md:col-span-2 bg-indigo-50/90 text-indigo-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-indigo-200 min-w-0">
                       Problem Summary
                     </div>
-                    <div className="md:col-span-4 p-3 border-b md:border-b-0 md:border-r border-indigo-200 bg-slate-50/60">
+                    <div className="md:col-span-4 p-3 border-b md:border-b-0 md:border-r border-indigo-200 bg-slate-50/60 min-w-0">
                       <div className="w-full min-h-[76px] px-3 py-2 text-sm font-semibold text-black bg-white border border-indigo-200 rounded-lg whitespace-pre-wrap">
                         {formData.problemSummary ? (
                           formData.problemSummary
@@ -6315,10 +6315,10 @@ export default function PackageOfPracticeForm() {
                         )}
                       </div>
                     </div>
-                    <div className="md:col-span-2 bg-indigo-50/90 text-indigo-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-indigo-200">
+                    <div className="md:col-span-2 bg-indigo-50/90 text-indigo-950 p-3 font-bold text-xs flex items-center border-b md:border-b-0 md:border-r border-indigo-200 min-w-0">
                       Solution Summary
                     </div>
-                    <div className="md:col-span-4 p-3 bg-slate-50/60">
+                    <div className="md:col-span-4 p-3 bg-slate-50/60 min-w-0">
                       <div className="w-full min-h-[76px] px-3 py-2 text-sm font-semibold text-black bg-white border border-indigo-200 rounded-lg whitespace-pre-wrap">
                         {formData.solutionSummary ? (
                           formData.solutionSummary
