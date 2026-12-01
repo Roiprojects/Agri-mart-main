@@ -326,6 +326,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 });
     }
     let item: any;
+    const prevAttr = body.id
+      ? ((devDb as any).data?.productAttributes || []).find((a: any) => a.id === body.id)
+      : null;
+
     if (typeof (devDb as any).saveProductAttribute === 'function') {
       item = (devDb as any).saveProductAttribute(body);
     } else {
@@ -339,6 +343,40 @@ export async function PATCH(request: Request) {
         } catch {}
       } else {
         item = body;
+      }
+    }
+
+    // Propagate renamed predefinedValues to any product with custom productAttributes
+    if (prevAttr && Array.isArray(prevAttr.predefinedValues) && Array.isArray(body.predefinedValues)) {
+      const renames = new Map<string, string>();
+      for (const newVal of body.predefinedValues) {
+        const oldVal = prevAttr.predefinedValues.find((ov: any) => ov.id === newVal.id);
+        if (oldVal && oldVal.name && newVal.name && oldVal.name !== newVal.name) {
+          renames.set(String(oldVal.name).trim().toLowerCase(), String(newVal.name).trim());
+        }
+      }
+      if (renames.size > 0 && Array.isArray((devDb as any).data?.products)) {
+        const attrNameLower = String(body.name || prevAttr.name || '').trim().toLowerCase();
+        let changed = false;
+        for (const prod of (devDb as any).data.products) {
+          if (!Array.isArray(prod.productAttributes)) continue;
+          for (const pa of prod.productAttributes) {
+            if (String(pa.attributeName || '').trim().toLowerCase() !== attrNameLower) continue;
+            if (!Array.isArray(pa.values)) continue;
+            for (const pv of pa.values) {
+              const nextName = renames.get(String(pv.name || '').trim().toLowerCase());
+              if (nextName) {
+                pv.name = nextName;
+                changed = true;
+              }
+            }
+          }
+        }
+        if (changed) {
+          try {
+            (devDb as any).save?.();
+          } catch {}
+        }
       }
     }
     return NextResponse.json({ success: true, data: item });
