@@ -29,7 +29,7 @@ export default function AppChromeWrapper({ children }: { children: React.ReactNo
   return (
     <div className="min-h-screen flex flex-col font-sans bg-agri-cream text-agri-dark antialiased selection:bg-agri-green selection:text-white">
       <Header />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 min-w-0 w-full">{children}</main>
       <Footer />
     </div>
   );

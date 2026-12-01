@@ -2942,8 +2942,8 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8 print:hidden">
-        <fieldset disabled={isLockedAfterSave} className="space-y-8 disabled:opacity-90">
+      <form onSubmit={handleSubmit} className="w-full max-w-full min-w-0 space-y-8 print:hidden">
+        <fieldset disabled={isLockedAfterSave} className="w-full max-w-full min-w-0 space-y-8 disabled:opacity-90">
         {activeTab === 'form' && (
           <>
         {/* FARMER DATA FORMS CONTAINER — Colorful Section Headers & Tinted Labels with Crisp Black Input Text */}
