@@ -41,6 +41,7 @@ import CropConfirmationModal from '@/components/crop/CropConfirmationModal';
 import { FieldCameraCaptureModal, CropSummaryItem, CapturedPhotoItem, sanitizeFieldPhotos } from '@/components/pop/FieldCameraCaptureModal';
 import { CROP_VARIETIES_BY_CATEGORY, ALL_CROP_VARIETIES } from '@/lib/crop-varieties';
 import { useAuth } from '@/lib/auth-client';
+import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 
 export interface ScheduleRow {
@@ -1222,7 +1223,7 @@ const EMPTY_FORM_DATA = {
 };
 
 export default function PackageOfPracticeForm() {
-  const { user, isLoggedIn, logout, login } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading, logout, login } = useAuth();
 
   // Active Tab right below the Package of Practice (POP) hero banner:
   // 'form' -> Tab 1: Farmer Data Form
@@ -2691,6 +2692,18 @@ export default function PackageOfPracticeForm() {
     }
   };
 
+  if (!authLoading && !isLoggedIn) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <AuthRequiredGate
+          title="Login required to fill Package of Practice"
+          description="Please log in or sign in to access and fill the Package of Practice (POP) & Customer Data Form."
+          redirectPath="/package-of-practice"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Draft Notification Banner */}
@@ -2781,36 +2794,6 @@ export default function PackageOfPracticeForm() {
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
               A comprehensive, university-tested agronomic roadmap providing farmers with verified step-by-step guidance across all phenological stages — from land preparation and seed treatment to precision harvesting.
             </p>
-
-            {!isLoggedIn && (
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('login');
-                    setAuthError('');
-                    document.getElementById('pop-auth-panel')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="bg-agri-yellow hover:bg-amber-400 text-agri-dark px-5 py-3 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 shadow-md cursor-pointer"
-                >
-                  <Lock className="w-4 h-4 text-agri-dark" />
-                  <span>Log In</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setAuthError('');
-                    document.getElementById('pop-auth-panel')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/40 px-5 py-3 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 shadow-md cursor-pointer"
-                >
-                  <ArrowRight className="w-4 h-4 text-white" />
-                  <span>Sign In</span>
-                </button>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-wrap md:flex-col gap-2.5 shrink-0">
@@ -2842,139 +2825,6 @@ export default function PackageOfPracticeForm() {
           </div>
         </div>
       </div>
-
-      {/* ACCOUNT LOGIN / SIGN IN PANEL (Phone Number or Username with Password) */}
-      {!isLoggedIn && (
-        <div
-          id="pop-auth-panel"
-          className="bg-white border-2 border-emerald-500/40 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 print:hidden"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-black shrink-0">
-                <Lock className="w-4 h-4 text-emerald-700" />
-              </div>
-              <div>
-                <div className="text-sm sm:text-base font-black text-agri-dark uppercase tracking-wide">
-                  {authMode === 'login'
-                    ? 'Farmer Account Log In'
-                    : 'Farmer Account Sign In'}
-                </div>
-                <div className="text-xs text-slate-600 font-medium">
-                  Enter your Phone Number or Username with Password to access or save your Package of Practice records
-                </div>
-              </div>
-            </div>
-
-            {/* Separate Log In and Sign In Mode Buttons */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError('');
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer border-2 ${
-                  authMode === 'login'
-                    ? 'bg-emerald-700 text-white border-emerald-900 shadow-xs'
-                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
-                }`}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('signin');
-                  setAuthError('');
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer border-2 ${
-                  authMode === 'signin'
-                    ? 'bg-agri-yellow text-agri-dark border-amber-500 shadow-xs'
-                    : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-200'
-                }`}
-              >
-                Sign In
-              </button>
-            </div>
-          </div>
-
-          {authError && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-xs font-bold">
-              {authError}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-            <div className={authMode === 'signin' ? 'md:col-span-3' : 'md:col-span-4'}>
-              <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                Phone Number or Username <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={authIdentifier}
-                onChange={(e) => setAuthIdentifier(e.target.value)}
-                placeholder="Enter 10-digit Phone or Username"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-              />
-            </div>
-
-            {authMode === 'signin' && (
-              <div className="md:col-span-3">
-                <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Full Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={authFullName}
-                  onChange={(e) => setAuthFullName(e.target.value)}
-                  placeholder="Enter Farmer Full Name"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                />
-              </div>
-            )}
-
-            <div className={authMode === 'signin' ? 'md:col-span-3' : 'md:col-span-4'}>
-              <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                Password <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="password"
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleCredentialAuth(authMode);
-                  }
-                }}
-                placeholder="Enter Password"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-              />
-            </div>
-
-            {/* Separate Log In and Sign In Submit Buttons */}
-            <div className={authMode === 'signin' ? 'md:col-span-3 flex items-center gap-2' : 'md:col-span-4 flex items-center gap-2'}>
-              <button
-                type="button"
-                onClick={() => handleCredentialAuth('login')}
-                className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Log In</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCredentialAuth('signin')}
-                className="flex-1 bg-agri-yellow hover:bg-amber-400 text-agri-dark font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5 border border-amber-400"
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-                <span>Sign In</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
       {/* 2 COLORFUL TABS DIRECTLY BELOW THE PACKAGE OF PRACTICE (POP) HERO BANNER  */}
