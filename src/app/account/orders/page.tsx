@@ -468,7 +468,7 @@ export default function CustomerOrdersPage() {
                   const statusInfo = getStatusDisplay(order);
                   const st = String(order.status || '').toUpperCase();
                   const isProduct = order.orderType === 'PRODUCT';
-                  const canCancel = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st) && !DELIVERED_STATUSES.has(st);
+                  const canCancel = !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st) && !DELIVERED_STATUSES.has(st);
                   const canReturn = isProduct && !CANCELLED_STATUSES.has(st) && !RETURNED_STATUSES.has(st);
 
                   return (

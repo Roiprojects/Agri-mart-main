@@ -3828,46 +3828,95 @@ class PersistentDevDatabase {
   }
 
   cancelOrder(orderId: string, userId: string, reason: string): { success: boolean; message: string } {
-    const order = this.data.orders.find((o) => (o.id === orderId || o.orderNumber === orderId) && (o.userId === userId || userId === 'admin'));
-    if (!order) {
-      return { success: false, message: 'Order not found or unauthorized.' };
-    }
-
-    if (order.status !== 'PLACED' && order.status !== 'CONFIRMED') {
-      return { success: false, message: `Cannot cancel an order in '${order.status}' state.` };
-    }
-
-    const refundId = `REF-${Date.now()}`;
     const nowIso = new Date().toISOString();
-    order.status = 'CANCELLED';
-    order.cancellationReason = reason;
-    order.cancelledAt = nowIso;
-    (order as any).refundId = refundId;
-    (order as any).refundStatus = 'REFUNDED';
-    (order as any).refundAmount = order.totalAmount;
-    (order as any).refundedAt = nowIso;
-    if (order.paymentStatus === 'PAID' || order.paymentMethod !== 'COD') {
-      order.paymentStatus = 'REFUNDED' as any;
+    const refundId = `REF-${Date.now()}`;
+
+    const order = this.data.orders.find((o) => (o.id === orderId || o.orderNumber === orderId) && (o.userId === userId || userId === 'admin'));
+    if (order) {
+      if (order.status !== 'PLACED' && order.status !== 'CONFIRMED') {
+        return { success: false, message: `Cannot cancel an order in '${order.status}' state.` };
+      }
+
+      order.status = 'CANCELLED';
+      order.cancellationReason = reason;
+      order.cancelledAt = nowIso;
+      (order as any).refundId = refundId;
+      (order as any).refundStatus = 'REFUNDED';
+      (order as any).refundAmount = order.totalAmount;
+      (order as any).refundedAt = nowIso;
+      if (order.paymentStatus === 'PAID' || order.paymentMethod !== 'COD') {
+        order.paymentStatus = 'REFUNDED' as any;
+      }
+
+      // Release stock reservation
+      this.releaseStock(order.id);
+
+      // Log notification
+      this.data.notifications.unshift({
+        id: `notif-${Date.now()}`,
+        userId: order.userId,
+        channel: 'SMS',
+        recipient: order.shippingAddress?.mobile || 'Customer',
+        event: 'ORDER_CANCELLED',
+        title: 'Order Cancelled & Refunded',
+        message: `Order #${order.orderNumber} has been cancelled. ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} has been refunded (Ref: ${refundId}).`,
+        status: 'SENT',
+        sentAt: nowIso,
+      });
+
+      this.save();
+      return { success: true, message: `Order #${order.orderNumber} cancelled and ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} refunded (Ref: ${refundId}).` };
     }
 
-    // Release stock reservation
-    this.releaseStock(order.id);
+    // Check Equipment Rental Bookings
+    const rental: any = (this.data.rentalBookings || []).find(
+      (r: any) => (r.id === orderId || r.bookingCode === orderId) && (r.userId === userId || userId === 'admin')
+    );
+    if (rental) {
+      if (rental.status === 'CANCELLED' || String(rental.status || '').startsWith('RETURNED') || rental.status === 'COMPLETED') {
+        return { success: false, message: `Cannot cancel rental in '${rental.status}' state.` };
+      }
+      const refundAmt = Number(rental.totalUpfront || rental.rentalAmount || 0);
+      rental.status = 'CANCELLED';
+      rental.cancellationReason = reason;
+      rental.cancelledAt = nowIso;
+      rental.refundId = refundId;
+      rental.refundStatus = 'REFUNDED';
+      rental.refundAmount = refundAmt;
+      rental.refundedAt = nowIso;
+      rental.updatedAt = nowIso;
+      this.save();
+      return {
+        success: true,
+        message: `Rental #${rental.bookingCode || rental.id} cancelled and ₹${refundAmt.toLocaleString('en-IN')} refunded (Ref: ${refundId}).`,
+      };
+    }
 
-    // Log notification
-    this.data.notifications.unshift({
-      id: `notif-${Date.now()}`,
-      userId: order.userId,
-      channel: 'SMS',
-      recipient: order.shippingAddress?.mobile || 'Customer',
-      event: 'ORDER_CANCELLED',
-      title: 'Order Cancelled & Refunded',
-      message: `Order #${order.orderNumber} has been cancelled. ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} has been refunded (Ref: ${refundId}).`,
-      status: 'SENT',
-      sentAt: nowIso,
-    });
+    // Check Farm Service Bookings
+    const service: any = (this.data.serviceRequests || []).find(
+      (s: any) => (s.id === orderId || s.requestCode === orderId) && (s.userId === userId || userId === 'admin')
+    );
+    if (service) {
+      if (service.status === 'CANCELLED' || service.status === 'COMPLETED') {
+        return { success: false, message: `Cannot cancel service in '${service.status}' state.` };
+      }
+      const refundAmt = Number(service.estimatedCost || service.advancePaid || 0);
+      service.status = 'CANCELLED';
+      service.cancellationReason = reason;
+      service.cancelledAt = nowIso;
+      service.refundId = refundId;
+      service.refundStatus = 'REFUNDED';
+      service.refundAmount = refundAmt;
+      service.refundedAt = nowIso;
+      service.updatedAt = nowIso;
+      this.save();
+      return {
+        success: true,
+        message: `Service #${service.requestCode || service.id} cancelled and ₹${refundAmt.toLocaleString('en-IN')} refunded (Ref: ${refundId}).`,
+      };
+    }
 
-    this.save();
-    return { success: true, message: `Order #${order.orderNumber} cancelled and ₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} refunded (Ref: ${refundId}).` };
+    return { success: false, message: 'Order not found or unauthorized.' };
   }
 
   // Payments & Idempotent Webhook

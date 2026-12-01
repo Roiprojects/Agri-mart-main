@@ -56,6 +56,12 @@ export async function GET(request: NextRequest) {
     totalAmount: Number(r.totalUpfront || r.rentalAmount || 0),
     createdAt: r.createdAt,
     assignedWarehouseName: r.warehouseName || 'Regional Hub',
+    cancellationReason: r.cancellationReason,
+    cancelledAt: r.cancelledAt,
+    refundId: r.refundId,
+    refundStatus: r.refundStatus,
+    refundAmount: r.refundAmount,
+    refundedAt: r.refundedAt,
     items: [
       {
         id: r.rentalProductId || r.id,
@@ -86,6 +92,12 @@ export async function GET(request: NextRequest) {
     totalAmount: Number(s.estimatedCost || s.advancePaid || 0),
     createdAt: s.createdAt,
     assignedWarehouseName: s.district || 'Field Dispatch Hub',
+    cancellationReason: s.cancellationReason,
+    cancelledAt: s.cancelledAt,
+    refundId: s.refundId,
+    refundStatus: s.refundStatus,
+    refundAmount: s.refundAmount,
+    refundedAt: s.refundedAt,
     items: [
       {
         id: s.serviceId || s.id,

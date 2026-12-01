@@ -50,6 +50,9 @@ export default function OrderInvoicePage() {
   const shipping = order.shippingAddress || {};
   const cgst = Math.round(order.taxAmount / 2);
   const sgst = order.taxAmount - cgst;
+  const orderStatus = String(order.status || '').toUpperCase();
+  const isCancelled = orderStatus === 'CANCELLED';
+  const isReturned = orderStatus.startsWith('RETURNED');
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 text-slate-800">
@@ -104,10 +107,66 @@ export default function OrderInvoicePage() {
               Order Date: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>
             <div className="text-[11px] text-slate-500">
-              Payment Status: <strong className="text-emerald-700">{order.paymentStatus}</strong> ({order.paymentMethod})
+              Order Status:{' '}
+              <strong className={isCancelled ? 'text-rose-700' : isReturned ? 'text-amber-700' : 'text-emerald-700'}>
+                {orderStatus.replace(/_/g, ' ')}
+              </strong>
+            </div>
+            <div className="text-[11px] text-slate-500">
+              Payment Status:{' '}
+              <strong className={isCancelled || isReturned ? 'text-emerald-700' : 'text-emerald-700'}>
+                {isCancelled || isReturned ? 'REFUNDED' : order.paymentStatus}
+              </strong>{' '}
+              ({order.paymentMethod})
             </div>
           </div>
         </div>
+
+        {/* Cancelled / Returned Status & Refund Banner */}
+        {(isCancelled || isReturned) && (
+          <div
+            className={`p-4 rounded-xl border space-y-1.5 ${
+              isCancelled
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-amber-50 border-amber-200 text-amber-950'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-extrabold text-xs uppercase tracking-wide">
+                {isCancelled ? 'Order Cancelled & Refund Processed' : 'Return & Refund Initiated'}
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px]">
+                ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
+              </span>
+            </div>
+            {order.refundId && (
+              <div className="text-[11px]">
+                Refund Reference: <strong className="font-mono">{order.refundId}</strong>
+              </div>
+            )}
+            {isCancelled && order.cancellationReason && (
+              <div className="text-[11px]">
+                Cancellation Reason: <strong>{order.cancellationReason}</strong>
+              </div>
+            )}
+            {isReturned && (
+              <div className="text-[11px] space-y-0.5">
+                {order.returnReason && (
+                  <div>
+                    Return Reason: <strong>{order.returnReason}</strong>
+                    {order.returnSummary ? ` — ${order.returnSummary}` : ''}
+                  </div>
+                )}
+                {order.returnPickupAddress && (
+                  <div>
+                    Pickup Address: <strong>{order.returnPickupAddress}</strong>
+                    {order.returnPickupPhone ? ` (Phone: ${order.returnPickupPhone})` : ''}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Addresses */}
         <div className="grid grid-cols-2 gap-8 py-2">
