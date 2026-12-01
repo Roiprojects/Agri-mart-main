@@ -41,7 +41,6 @@ import CropConfirmationModal from '@/components/crop/CropConfirmationModal';
 import { FieldCameraCaptureModal, CropSummaryItem, CapturedPhotoItem, sanitizeFieldPhotos } from '@/components/pop/FieldCameraCaptureModal';
 import { CROP_VARIETIES_BY_CATEGORY, ALL_CROP_VARIETIES } from '@/lib/crop-varieties';
 import { useAuth } from '@/lib/auth-client';
-import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
 
 export interface ScheduleRow {
@@ -1599,8 +1598,9 @@ export default function PackageOfPracticeForm() {
     });
   };
 
-  // Inline Login / Sign In state (Phone Number or Username + Password)
+  // Login / Sign Up Modal state (Phone Number or Username + Password)
   const [authMode, setAuthMode] = useState<'login' | 'signin'>('login');
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Confirmation Modal state for Adding / Deleting Crops
   const [cropConfirmModal, setCropConfirmModal] = useState<{
@@ -2682,6 +2682,7 @@ export default function PackageOfPracticeForm() {
 
       setAuthPassword('');
       setAuthError('');
+      setShowAuthModal(false);
       setAuthSuccessMessage(
         submitType === 'signin'
           ? `Signed in successfully as ${acc.name}.`
@@ -2691,18 +2692,6 @@ export default function PackageOfPracticeForm() {
       setAuthError(err?.message || 'Unable to connect to authentication server.');
     }
   };
-
-  if (!authLoading && !isLoggedIn) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <AuthRequiredGate
-          title="Login required to fill Package of Practice"
-          description="Please log in or sign in to access and fill the Package of Practice (POP) & Customer Data Form."
-          redirectPath="/package-of-practice"
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 min-w-0 overflow-x-hidden">
@@ -2738,7 +2727,7 @@ export default function PackageOfPracticeForm() {
           <div className="flex items-center gap-2.5 text-slate-700 font-semibold">
             <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
             <span>
-              {authSuccessMessage || 'Signed Out — Fresh Package of Practice page ready. Log In or Sign In below.'}
+              {authSuccessMessage || 'View-Only Preview — Click any field or Log In / Sign Up to fill the Package of Practice form.'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -2747,7 +2736,7 @@ export default function PackageOfPracticeForm() {
               onClick={() => {
                 setAuthMode('login');
                 setAuthError('');
-                document.getElementById('pop-auth-panel')?.scrollIntoView({ behavior: 'smooth' });
+                setShowAuthModal(true);
               }}
               className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border ${
                 authMode === 'login'
@@ -2762,7 +2751,7 @@ export default function PackageOfPracticeForm() {
               onClick={() => {
                 setAuthMode('signin');
                 setAuthError('');
-                document.getElementById('pop-auth-panel')?.scrollIntoView({ behavior: 'smooth' });
+                setShowAuthModal(true);
               }}
               className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border ${
                 authMode === 'signin'
@@ -2770,7 +2759,7 @@ export default function PackageOfPracticeForm() {
                   : 'bg-white text-slate-800 border-slate-300 hover:bg-amber-50'
               }`}
             >
-              Sign In
+              Sign Up
             </button>
           </div>
         </div>
@@ -2942,6 +2931,24 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
+      <div
+        className="w-full max-w-full min-w-0 relative"
+        onClickCapture={(e) => {
+          if (!authLoading && !isLoggedIn) {
+            e.preventDefault();
+            e.stopPropagation();
+            setAuthError('');
+            setShowAuthModal(true);
+          }
+        }}
+        onFocusCapture={(e) => {
+          if (!authLoading && !isLoggedIn) {
+            (e.target as HTMLElement)?.blur?.();
+            setAuthError('');
+            setShowAuthModal(true);
+          }
+        }}
+      >
       <form onSubmit={handleSubmit} className="w-full max-w-full min-w-0 space-y-8 print:hidden">
         <fieldset disabled={isLockedAfterSave} className="w-full max-w-full min-w-0 space-y-8 disabled:opacity-90">
         {activeTab === 'form' && (
@@ -6988,6 +6995,7 @@ export default function PackageOfPracticeForm() {
         )}
         </fieldset>
       </form>
+      </div>
 
       {/* SUBMISSION SUCCESS MODAL */}
       {/* REVIEW & CONFIRM MODAL BEFORE SAVING */}
@@ -7398,6 +7406,139 @@ export default function PackageOfPracticeForm() {
           handleRemovePhotoFromField(cameraModalConfig.targetFieldName, photoFileName)
         }
       />
+
+      {/* LOGIN / SIGN UP POP-UP MODAL WHEN CLICKING TO EDIT BEFORE LOGIN */}
+      {showAuthModal && !isLoggedIn && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn print:hidden">
+          <div className="bg-white rounded-3xl max-w-md w-full border-2 border-emerald-500/40 shadow-2xl overflow-hidden text-xs">
+            <div className="px-6 py-4 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Lock className="w-4 h-4 text-agri-yellow shrink-0" />
+                <div>
+                  <h3 className="text-sm font-black uppercase tracking-wide">
+                    {authMode === 'login' ? 'Farmer Log In' : 'Farmer Sign Up'}
+                  </h3>
+                  <p className="text-[11px] text-emerald-100">
+                    Log in or sign up to fill and save your Package of Practice form
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="text-emerald-200 hover:text-white cursor-pointer p-1"
+                aria-label="Close login modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError('');
+                  }}
+                  className={`py-2 rounded-lg font-extrabold transition cursor-pointer ${
+                    authMode === 'login'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('signin');
+                    setAuthError('');
+                  }}
+                  className={`py-2 rounded-lg font-extrabold transition cursor-pointer ${
+                    authMode === 'signin'
+                      ? 'bg-agri-yellow text-agri-dark shadow-xs'
+                      : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
+
+              {authError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl font-bold">
+                  {authError}
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                    Phone Number or Username <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={authIdentifier}
+                    onChange={(e) => setAuthIdentifier(e.target.value)}
+                    placeholder="Enter 10-digit Phone or Username"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+
+                {authMode === 'signin' && (
+                  <div>
+                    <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                      Full Name (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={authFullName}
+                      onChange={(e) => setAuthFullName(e.target.value)}
+                      placeholder="Enter Farmer Full Name"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                    Password <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleCredentialAuth(authMode);
+                      }
+                    }}
+                    placeholder="Enter Password"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleCredentialAuth(authMode)}
+                className={`w-full py-3 rounded-xl font-black text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2 ${
+                  authMode === 'login'
+                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                    : 'bg-agri-yellow hover:bg-amber-400 text-agri-dark border border-amber-400'
+                }`}
+              >
+                <Lock className="w-4 h-4" />
+                <span>{authMode === 'login' ? 'Log In & Continue Form' : 'Sign Up & Continue Form'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
