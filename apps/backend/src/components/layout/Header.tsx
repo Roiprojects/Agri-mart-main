@@ -232,7 +232,7 @@ export default function Header() {
                 <Link
                   href="/login"
                   className="p-2 text-agri-dark hover:text-agri-green hover:bg-agri-cream rounded-xl transition focus-ring block"
-                  title="Login / Sign In"
+                  title="Login / Sign Up"
                 >
                   <User className="w-5 h-5" />
                 </Link>
@@ -519,7 +519,7 @@ export default function Header() {
                 className="py-1.5 px-2.5 text-agri-green font-bold flex items-center gap-2.5"
               >
                 <User className="w-4 h-4" />
-                <span>Sign In / My Account</span>
+                <span>Login / Sign Up</span>
               </Link>
             </div>
           </div>

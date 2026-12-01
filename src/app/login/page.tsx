@@ -211,7 +211,7 @@ function AuthPageContent() {
             }`}
           >
             <UserPlus className="w-4 h-4" />
-            <span>Sign In</span>
+            <span>Sign Up</span>
           </button>
         </div>
 
@@ -341,7 +341,7 @@ function AuthPageContent() {
                   }}
                   className="text-agri-green font-bold hover:underline cursor-pointer"
                 >
-                  Create an account (Sign In)
+                  Create an account (Sign Up)
                 </button>
               </p>
             </form>

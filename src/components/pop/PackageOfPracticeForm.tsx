@@ -2741,7 +2741,7 @@ export default function PackageOfPracticeForm() {
               href="/login?mode=signup&redirect=/package-of-practice"
               className="px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer border bg-agri-yellow text-agri-dark border-amber-400 hover:bg-amber-400 shadow-xs"
             >
-              Sign In
+              Sign Up
             </Link>
           </div>
         </div>
@@ -7401,7 +7401,7 @@ export default function PackageOfPracticeForm() {
                     Login Required to Edit Form
                   </h3>
                   <p className="text-[11px] text-emerald-100">
-                    Log in or sign in to fill and save your Package of Practice
+                    Log in or sign up to fill and save your Package of Practice
                   </p>
                 </div>
               </div>
@@ -7419,7 +7419,7 @@ export default function PackageOfPracticeForm() {
               <p className="text-slate-600 text-xs leading-relaxed">
                 You are currently viewing the Package of Practice form in read-only mode. Please{' '}
                 <strong className="text-slate-900">Log In</strong> or{' '}
-                <strong className="text-slate-900">Sign In</strong> on our account page to unlock editing and continue.
+                <strong className="text-slate-900">Sign Up</strong> on our account page to unlock editing and continue.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -7435,7 +7435,7 @@ export default function PackageOfPracticeForm() {
                   className="py-3 px-4 rounded-xl bg-agri-yellow hover:bg-amber-400 text-agri-dark border border-amber-400 font-black text-sm shadow-sm transition flex items-center justify-center gap-2"
                 >
                   <ArrowRight className="w-4 h-4" />
-                  <span>Sign In</span>
+                  <span>Sign Up</span>
                 </Link>
               </div>
             </div>
