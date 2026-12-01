@@ -108,6 +108,7 @@ export default function ShopPage() {
       const pAttrsList = getEffectiveProductAttributes(p, adminAttributes);
       const seenAttrPerProd = new Set<string>();
       for (const a of pAttrsList) {
+        if (a.allowFiltering === false) continue;
         const name = String(a.attributeName || '').trim();
         const isColorAttr =
           /color/i.test(name) ||
@@ -117,6 +118,7 @@ export default function ShopPage() {
         if (!attrMap.has(name)) attrMap.set(name, new Map());
         const valMap = attrMap.get(name)!;
         for (const v of a.values) {
+          if (v.showInFilter === false) continue;
           const valName = String(v.name || '').trim();
           if (!valName) continue;
           const key = `${name}:::${valName}`;
@@ -184,6 +186,7 @@ export default function ShopPage() {
         const pAttrs = getEffectiveProductAttributes(p, adminAttributes);
         const matchedProdAttr = pAttrs.some(
           (a: any) =>
+            a.allowFiltering !== false &&
             String(a.attributeName || '').trim() === attrName &&
             Array.isArray(a.values) &&
             a.values.some((v: any) => wantedVals.includes(String(v.name || '').trim()))

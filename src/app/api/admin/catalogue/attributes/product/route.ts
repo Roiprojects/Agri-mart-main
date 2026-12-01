@@ -218,6 +218,7 @@ function ensureSeedData() {
       ).map((v: any) => ({
         ...v,
         isPreSelected: Boolean(v.isPreSelected),
+        showInFilter: v.showInFilter !== false,
       }));
       return {
         ...attr,

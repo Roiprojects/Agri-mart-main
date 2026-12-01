@@ -88,6 +88,7 @@ export interface ProductFormData {
     attributeName: string;
     textPrompt: string;
     isRequired: boolean;
+    allowFiltering?: boolean;
     controlType: string;
     displayOrder: number;
     validationRules: string;
@@ -496,6 +497,7 @@ export function ProductForm({
     attributeName: string;
     textPrompt: string;
     isRequired: boolean;
+    allowFiltering?: boolean;
     controlType: string;
     displayOrder: number;
     validationRules: any;
@@ -524,6 +526,7 @@ export function ProductForm({
     attributeName: 'Color',
     textPrompt: '',
     isRequired: false,
+    allowFiltering: true,
     controlType: 'Drop-down list',
     displayOrder: 0,
     validationRules: '',
@@ -3691,6 +3694,7 @@ export function ProductForm({
                                             attributeName: attr.attributeName,
                                             textPrompt: attr.textPrompt,
                                             isRequired: attr.isRequired,
+                                            allowFiltering: (attr as any).allowFiltering !== false,
                                             controlType: attr.controlType,
                                             displayOrder: attr.displayOrder,
                                             validationRules: attr.validationRules,
@@ -3816,6 +3820,7 @@ export function ProductForm({
                             attributeName: defaultName,
                             textPrompt: '',
                             isRequired: false,
+                            allowFiltering: true,
                             controlType: 'Drop-down list',
                             displayOrder: 0,
                             validationRules: '',
@@ -5005,6 +5010,24 @@ export function ProductForm({
                           setAttrDraft({ ...attrDraft, displayOrder: parseInt(e.target.value, 10) || 0 })
                         }
                         className="w-full border border-[#d2d6de] rounded px-2.5 py-2 text-xs bg-white focus:border-[#3c8dbc] outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Allow filtering */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                    <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-semibold text-slate-700">
+                      <span>Allow filtering</span>
+                      <Tooltip text="Check to allow customers to filter products by this attribute on the storefront." />
+                    </div>
+                    <div className="sm:col-span-9 flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={attrDraft.allowFiltering !== false}
+                        onChange={(e) =>
+                          setAttrDraft({ ...attrDraft, allowFiltering: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] cursor-pointer"
                       />
                     </div>
                   </div>

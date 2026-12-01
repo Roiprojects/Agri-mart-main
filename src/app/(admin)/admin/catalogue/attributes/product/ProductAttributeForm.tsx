@@ -48,6 +48,7 @@ export interface PredefinedValue {
   weightAdjustment: number;
   cost?: number;
   isPreSelected: boolean;
+  showInFilter?: boolean;
   displayOrder: number;
 }
 
@@ -124,6 +125,7 @@ export function ProductAttributeForm({
   const [valWeightAdjustment, setValWeightAdjustment] = useState<number | string>(0);
   const [valCost, setValCost] = useState<number | string>(0);
   const [valIsPreSelected, setValIsPreSelected] = useState<boolean>(false);
+  const [valShowInFilter, setValShowInFilter] = useState<boolean>(true);
   const [valDisplayOrder, setValDisplayOrder] = useState<number>(0);
   const [valError, setValError] = useState<string | null>(null);
 
@@ -161,6 +163,7 @@ export function ProductAttributeForm({
     setValWeightAdjustment(0);
     setValCost(0);
     setValIsPreSelected(false);
+    setValShowInFilter(true);
     setValDisplayOrder(0);
     setValError(null);
     setModalOpen(true);
@@ -174,6 +177,7 @@ export function ProductAttributeForm({
     setValWeightAdjustment(item.weightAdjustment);
     setValCost(item.cost ?? 0);
     setValIsPreSelected(item.isPreSelected);
+    setValShowInFilter(item.showInFilter !== false);
     setValDisplayOrder(item.displayOrder);
     setValError(null);
     setModalOpen(true);
@@ -204,6 +208,7 @@ export function ProductAttributeForm({
                 weightAdjustment: Number(valWeightAdjustment) || 0,
                 cost: Number(valCost) || 0,
                 isPreSelected: valIsPreSelected,
+                showInFilter: valShowInFilter,
                 displayOrder: Number(valDisplayOrder) || 0,
               }
             : item
@@ -219,6 +224,7 @@ export function ProductAttributeForm({
         weightAdjustment: Number(valWeightAdjustment) || 0,
         cost: Number(valCost) || 0,
         isPreSelected: valIsPreSelected,
+        showInFilter: valShowInFilter,
         displayOrder: Number(valDisplayOrder) || 0,
       };
       setPredefinedValues((prev) => [...prev, newItem]);
@@ -664,6 +670,7 @@ export function ProductAttributeForm({
                         <th className="px-3.5 py-2.5 border-r border-[#e5e7eb]">Price adjustment</th>
                         <th className="px-3.5 py-2.5 border-r border-[#e5e7eb]">Weight adjustment</th>
                         <th className="px-3.5 py-2.5 border-r border-[#e5e7eb] text-center">Is pre-selected</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#e5e7eb] text-center">Filter</th>
                         <th className="px-3.5 py-2.5 border-r border-[#e5e7eb] text-center">Display order</th>
                         <th className="px-3.5 py-2.5 border-r border-[#e5e7eb] text-center">Edit</th>
                         <th className="px-3.5 py-2.5 text-center">Delete</th>
@@ -672,7 +679,7 @@ export function ProductAttributeForm({
                     <tbody>
                       {predefinedValues.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-slate-500 font-normal">
+                          <td colSpan={8} className="px-4 py-8 text-center text-slate-500 font-normal">
                             No data available in table
                           </td>
                         </tr>
@@ -693,6 +700,13 @@ export function ProductAttributeForm({
                                 <span className="text-[#00a65a] font-bold text-sm">✓</span>
                               ) : (
                                 <span className="text-slate-400 font-semibold">—</span>
+                              )}
+                            </td>
+                            <td className="px-3.5 py-2.5 border-r border-[#f0f0f0] text-center">
+                              {val.showInFilter !== false ? (
+                                <span className="text-[#00a65a] font-bold text-sm" title="Shown in storefront filter">✓</span>
+                              ) : (
+                                <span className="text-slate-400 font-semibold" title="Hidden from storefront filter">—</span>
                               )}
                             </td>
                             <td className="px-3.5 py-2.5 border-r border-[#f0f0f0] text-center text-slate-700">
@@ -1114,6 +1128,23 @@ export function ProductAttributeForm({
                       onChange={(e) => setValDisplayOrder(parseInt(e.target.value, 10) || 0)}
                       className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none"
                     />
+                  </div>
+                </div>
+
+                {/* Add Filter / Show in Filter */}
+                <div className="grid grid-cols-12 items-center gap-2">
+                  <label className="col-span-4 flex items-center justify-end font-semibold text-slate-700">
+                    <span>Filter option</span>
+                    <Tooltip text="Check to display this attribute value as a filter option on the storefront." />
+                  </label>
+                  <div className="col-span-8 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={valShowInFilter}
+                      onChange={(e) => setValShowInFilter(e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-300 text-[#3c8dbc] focus:ring-[#3c8dbc] cursor-pointer"
+                    />
+                    <span className="text-xs text-slate-600">Show in storefront filter</span>
                   </div>
                 </div>
               </div>

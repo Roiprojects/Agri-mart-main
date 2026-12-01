@@ -185,7 +185,41 @@ function doesAdminAttributeApplyToProduct(attr: any, product: any): boolean {
 
 export function getEffectiveProductAttributes(product: any, adminAttributes?: any[]): any[] {
   if (Array.isArray(product?.productAttributes) && product.productAttributes.length > 0) {
-    return product.productAttributes;
+    if (!Array.isArray(adminAttributes) || adminAttributes.length === 0) {
+      return product.productAttributes;
+    }
+    return product.productAttributes.map((pa: any) => {
+      const adminAttr = adminAttributes.find(
+        (a: any) =>
+          (pa.id && a.id === pa.id) ||
+          String(a.name || '').trim().toLowerCase() === String(pa.attributeName || '').trim().toLowerCase()
+      );
+      if (!adminAttr || !Array.isArray(adminAttr.predefinedValues)) {
+        return pa;
+      }
+      const isColor = /color/i.test(String(adminAttr.name || pa.attributeName || ''));
+      const updatedValues = Array.isArray(pa.values)
+        ? pa.values.map((v: any) => {
+            const adminVal = adminAttr.predefinedValues.find(
+              (av: any) =>
+                (v.id && av.id === v.id) ||
+                String(av.name || '').trim().toLowerCase() === String(v.name || '').trim().toLowerCase()
+            );
+            if (!adminVal) return { ...v, showInFilter: v.showInFilter !== false };
+            return {
+              ...v,
+              name: adminVal.name,
+              rgbColor: isColor ? resolveColorHex(adminVal.name, v.rgbColor) : v.rgbColor,
+              showInFilter: adminVal.showInFilter !== false,
+            };
+          })
+        : pa.values;
+      return {
+        ...pa,
+        attributeName: adminAttr.name || pa.attributeName,
+        values: updatedValues,
+      };
+    });
   }
 
   const sourceAttrs =
@@ -226,6 +260,7 @@ export function getEffectiveProductAttributes(product: any, adminAttributes?: an
           weightAdjustment: Number(v.weightAdjustment || 0),
           cost: Number(v.cost || 0),
           isPreSelected: hasAnyPreSelected ? Boolean(v.isPreSelected) : idx === 0,
+          showInFilter: v.showInFilter !== false,
           picture: v.picture || (isColor ? imgs[idx % Math.max(1, imgs.length)] || '' : ''),
           displayOrder: Number(v.displayOrder ?? idx),
         })),
