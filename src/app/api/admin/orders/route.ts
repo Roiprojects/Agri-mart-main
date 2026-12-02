@@ -76,11 +76,13 @@ export async function GET(request: Request) {
     // 2. Equipment Rental Bookings
     const rentalOrders = (devDb.getRentalBookings ? devDb.getRentalBookings() : []).map((r: any) => {
       const user = allUsers.find((u: any) => u.id === r.userId);
-      const totalAmount = Number(r.totalUpfront || r.rentalAmount || 0);
+      const rentAmt = Number(r.rentAmount || r.rentalAmount || 0);
+      const depositAmt = Number(r.securityDeposit || 0);
+      const totalAmount = Number(r.totalUpfront || (rentAmt + depositAmt) || 0);
       const statusUpper = String(r.status || 'PENDING_APPROVAL').toUpperCase();
       return {
         id: r.id,
-        orderNumber: r.bookingCode || r.id,
+        orderNumber: r.bookingNumber || r.bookingCode || r.id,
         userId: r.userId,
         orderType: 'RENTAL',
         originLabel: 'Rent Equipment',
@@ -92,17 +94,17 @@ export async function GET(request: Request) {
         customerMobile: r.customerMobile || user?.mobile || '',
         customerEmail: user?.email || '',
         totalAmount,
-        itemCount: 1,
+        itemCount: depositAmt > 0 ? 2 : 1,
         status: statusUpper,
-        paymentStatus: statusUpper === 'CANCELLED' ? 'REFUNDED' : (r.paymentStatus || 'PAID'),
+        paymentStatus: statusUpper === 'CANCELLED' ? (r.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID') : (r.paymentStatus || 'PENDING'),
         paymentMethod: r.paymentMethod || 'UPI',
         createdAt: r.createdAt || new Date().toISOString(),
         items: [
           {
             id: r.rentalProductId || r.id,
-            productName: r.machineTitle || 'Agricultural Equipment Rental',
-            quantity: 1,
-            totalPrice: totalAmount,
+            productName: r.productTitle || r.machineTitle || 'Agricultural Equipment Rental',
+            quantity: r.rentalBasis === 'HOURLY' ? (r.totalHours || 1) : (r.totalDays || 1),
+            totalPrice: rentAmt,
           },
         ],
       };

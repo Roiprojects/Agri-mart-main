@@ -31,6 +31,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [paymentStatus, setPaymentStatus] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [courierName, setCourierName] = useState('');
+  const [stockVerified, setStockVerified] = useState(false);
 
   const fetchOrder = async () => {
     try {
@@ -44,6 +45,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         setPaymentStatus(json.data.paymentStatus || 'PENDING');
         setTrackingNumber(json.data.trackingNumber || '');
         setCourierName(json.data.courierName || '');
+        setStockVerified(Boolean(json.data.stockVerified || json.data.invoiceGenerated));
       } else {
         setError(json.error || 'Failed to load order');
       }
@@ -58,10 +60,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     fetchOrder();
   }, [resolvedParams.id]);
 
-  const handleUpdate = async (e: React.FormEvent) => {
+  const handleUpdate = async (e: React.FormEvent, approveBooking = false) => {
     e.preventDefault();
     try {
       setSaving(true);
+      setError(null);
       setNotice(null);
       const res = await fetch(`/api/admin/orders/${resolvedParams.id}`, {
         method: 'PATCH',
@@ -71,11 +74,17 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           paymentStatus,
           trackingNumber,
           courierName,
+          stockVerified,
+          approveBooking,
         }),
       });
       const json = await res.json();
       if (json.success) {
-        setNotice('Order updated successfully!');
+        setNotice(
+          approveBooking
+            ? 'Booking approved, stock verified, and customer invoice generated!'
+            : 'Order updated successfully!'
+        );
         fetchOrder();
         setTimeout(() => setNotice(null), 4000);
       } else {
@@ -167,8 +176,22 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                       {item.productName}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5 font-mono">
-                      SKU: {item.sku} {item.variantTitle && `• ${item.variantTitle}`}
+                      {item.sku ? `SKU: ${item.sku} ` : ''}
+                      {item.variantTitle && `${item.sku ? '• ' : ''}${item.variantTitle}`}
                     </p>
+                    {item.availableUnits !== undefined && (
+                      <span
+                        className={`inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          item.availableUnits > 0
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {item.availableUnits > 0
+                          ? `In Stock: ${item.availableUnits} of ${item.totalUnits} unit(s) available`
+                          : 'Out of Stock'}
+                      </span>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-slate-900 font-mono">
@@ -237,11 +260,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 shadow-2xs"
                   >
                     <option value="PLACED">PLACED</option>
+                    <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
+                    <option value="REQUESTED">REQUESTED</option>
                     <option value="CONFIRMED">CONFIRMED</option>
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="ASSIGNED">ASSIGNED</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="IN_PROGRESS">IN_PROGRESS</option>
                     <option value="PACKED">PACKED</option>
                     <option value="DISPATCHED">DISPATCHED</option>
                     <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
                     <option value="DELIVERED">DELIVERED</option>
+                    <option value="COMPLETED">COMPLETED</option>
                     <option value="CANCELLED">CANCELLED</option>
                     <option value="RETURNED">RETURNED</option>
                   </select>
@@ -298,6 +328,48 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   {status === 'CANCELLED'
                     ? 'Cancelled orders cannot remain Paid or be dispatched. Payment status is automatically synced to REFUNDED (if previously paid) or UNPAID, and reserved stock will be released.'
                     : 'Returned orders cannot remain Paid. Payment status is automatically synced to REFUNDED (if previously paid) or UNPAID.'}
+                </div>
+              )}
+
+              {(order.orderType === 'RENTAL' || order.orderType === 'SERVICE') && (
+                <div className="mt-4 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-emerald-950 uppercase tracking-wide">
+                      Stock Verification &amp; Booking Approval
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        order.invoiceGenerated
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          : 'bg-amber-100 text-amber-800 border-amber-300'
+                      }`}
+                    >
+                      {order.invoiceGenerated ? 'Customer Invoice Unlocked' : 'Invoice Locked Until Approved'}
+                    </span>
+                  </div>
+                  <label className="flex items-start gap-2.5 text-xs text-slate-800 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={stockVerified}
+                      onChange={(e) => setStockVerified(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 cursor-pointer"
+                    />
+                    <span>
+                      Stock / availability verified for{' '}
+                      <strong>{items[0]?.productName || order.orderNumber}</strong> — Approve booking and generate customer invoice
+                    </span>
+                  </label>
+                  {!order.invoiceGenerated && status !== 'CANCELLED' && (
+                    <button
+                      type="button"
+                      disabled={saving || !stockVerified}
+                      onClick={(e) => handleUpdate(e, true)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-xs"
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      Approve Booking &amp; Generate Invoice
+                    </button>
+                  )}
                 </div>
               )}
 

@@ -85,11 +85,7 @@ export default function AdminWarehouseOrdersPage() {
     fetchOrders(selectedStatus, selectedChannel, selectedHub);
   }, [selectedStatus, selectedChannel, selectedHub]);
 
-  const getOrderHref = (row: OrderRow) => {
-    if (row.orderType === 'RENTAL') return '/admin/rentals';
-    if (row.orderType === 'SERVICE') return '/admin/services';
-    return `/admin/orders/${row.id}`;
-  };
+  const getOrderHref = (row: OrderRow) => `/admin/orders/${row.id}`;
 
   const columns: Column<OrderRow>[] = [
     {

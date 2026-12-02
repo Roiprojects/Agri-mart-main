@@ -53,6 +53,30 @@ export default function OrderInvoicePage() {
   const orderStatus = String(order.status || '').toUpperCase();
   const isCancelled = orderStatus === 'CANCELLED';
   const isReturned = orderStatus.startsWith('RETURNED');
+  const isPendingApproval =
+    (order.orderType === 'RENTAL' || order.orderType === 'SERVICE') &&
+    !order.invoiceGenerated &&
+    ['PENDING_APPROVAL', 'REQUESTED'].includes(orderStatus);
+
+  if (isPendingApproval) {
+    return (
+      <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-4">
+        <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto font-bold text-lg">
+          ⏳
+        </div>
+        <h2 className="text-xl font-bold text-slate-900">Invoice Pending Admin Approval</h2>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          Your booking <strong>#{order.orderNumber}</strong> is currently awaiting warehouse stock verification and admin approval. Once approved, your booking confirmation invoice will unlock here automatically.
+        </p>
+        <button
+          onClick={() => router.back()}
+          className="px-4 py-2 rounded-xl bg-agri-green text-white text-xs font-bold cursor-pointer"
+        >
+          &larr; Back to My Orders
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 text-slate-800">

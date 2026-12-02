@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
       paymentMethod: paymentMethod || 'UPI',
       paymentStatus: isCod ? 'PENDING' : 'PAID',
       paymentId: isCod ? `cod_rnt_${Date.now()}` : `pay_rnt_sandbox_${Date.now()}`,
-      status: 'APPROVED', // Auto-approved for fast test/demo
+      status: 'PENDING_APPROVAL',
     });
 
     if (!bookingResult.success) {

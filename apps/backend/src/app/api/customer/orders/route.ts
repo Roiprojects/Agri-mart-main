@@ -14,7 +14,125 @@ export async function GET(request: NextRequest) {
   if (orderId) {
     const details = devDb.getOrderWithDetails(orderId);
     const storeOrder = dataStore.orders.find((o: any) => o.id === orderId);
-    const target = details || storeOrder;
+    let target: any = details || storeOrder;
+
+    if (!target) {
+      const rental: any = ((devDb as any).data?.rentalBookings || []).find(
+        (r: any) => r.id === orderId || r.bookingNumber === orderId || r.bookingCode === orderId
+      );
+      if (rental) {
+        const rentAmt = Number(rental.rentAmount || rental.rentalAmount || 0);
+        const depositAmt = Number(rental.securityDeposit || 0);
+        const totalAmount = Number(rental.totalUpfront || (rentAmt + depositAmt) || 0);
+        const basis = String(rental.rentalBasis || rental.pricingTier || 'DAILY').toUpperCase();
+        const isHourly = basis === 'HOURLY';
+        const qty = isHourly ? Number(rental.totalHours || 1) : Number(rental.totalDays || 1);
+        const unitRate = isHourly
+          ? Number(rental.hourlyRate || (qty > 0 ? Math.round(rentAmt / qty) : rentAmt))
+          : Number(rental.dailyRate || (qty > 0 ? Math.round(rentAmt / qty) : rentAmt));
+        const st = String(rental.status || 'PENDING_APPROVAL').toUpperCase();
+        target = {
+          id: rental.id,
+          orderNumber: rental.bookingNumber || rental.bookingCode || rental.id,
+          userId: rental.userId,
+          orderType: 'RENTAL',
+          status: st,
+          paymentStatus: st === 'CANCELLED' ? (rental.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID') : (rental.paymentStatus || 'PENDING'),
+          paymentMethod: rental.paymentMethod || 'UPI',
+          subtotalAmount: totalAmount,
+          taxAmount: 0,
+          deliveryFee: 0,
+          discountAmount: 0,
+          totalAmount,
+          createdAt: rental.createdAt || new Date().toISOString(),
+          refundId: rental.refundId,
+          refundAmount: rental.refundAmount,
+          cancellationReason: rental.cancellationReason,
+          invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(st)),
+          shippingAddress: {
+            fullName: rental.customerName || 'Customer',
+            mobile: rental.customerMobile || '',
+            addressLine: rental.deliveryAddress || 'Doorstep Farm Delivery',
+            district: rental.district || 'Karnataka',
+            pincode: rental.pincode || '',
+          },
+          warehouse: { name: rental.warehouseName || 'Hubballi Central Dark Warehouse' },
+          items: [
+            {
+              id: rental.rentalProductId || rental.id,
+              productName: rental.productTitle || rental.machineTitle || 'Agricultural Equipment Rental',
+              variantTitle: `${isHourly ? `${qty} Hr(s)` : `${qty} Day(s)`} • ${rental.startDate || ''} to ${rental.endDate || ''}`,
+              sku: rental.rentalProductId || 'RENTAL',
+              quantity: qty,
+              unitPrice: unitRate,
+              totalPrice: rentAmt,
+            },
+            ...(depositAmt > 0
+              ? [
+                  {
+                    id: `${rental.id}-deposit`,
+                    productName: 'Refundable Security Deposit',
+                    variantTitle: `Deposit Status: ${rental.depositRefundStatus || 'HELD'}`,
+                    sku: 'SEC-DEPOSIT',
+                    quantity: 1,
+                    unitPrice: depositAmt,
+                    totalPrice: depositAmt,
+                  },
+                ]
+              : []),
+          ],
+        };
+      }
+    }
+
+    if (!target) {
+      const service: any = ((devDb as any).data?.serviceRequests || []).find(
+        (s: any) => s.id === orderId || s.requestCode === orderId
+      );
+      if (service) {
+        const totalAmount = Number(service.estimatedCost || service.advancePaid || 0);
+        const st = String(service.status || 'REQUESTED').toUpperCase();
+        target = {
+          id: service.id,
+          orderNumber: service.requestCode || service.id,
+          userId: service.userId,
+          orderType: 'SERVICE',
+          status: st,
+          paymentStatus: st === 'CANCELLED' ? (service.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID') : (service.paymentStatus || 'PAID'),
+          paymentMethod: service.paymentMethod || 'UPI',
+          subtotalAmount: totalAmount,
+          taxAmount: 0,
+          deliveryFee: 0,
+          discountAmount: 0,
+          totalAmount,
+          createdAt: service.createdAt || new Date().toISOString(),
+          refundId: service.refundId,
+          refundAmount: service.refundAmount,
+          cancellationReason: service.cancellationReason,
+          invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(st)),
+          shippingAddress: {
+            fullName: service.customerName || 'Customer',
+            mobile: service.customerMobile || '',
+            addressLine: service.address || service.village || 'Farm Location',
+            district: service.district || 'Karnataka',
+            pincode: service.pincode || '',
+          },
+          warehouse: { name: service.district ? `${service.district} Dispatch Hub` : 'Hubballi Dispatch Hub' },
+          items: [
+            {
+              id: service.serviceId || service.id,
+              productName: service.serviceName || service.jobWorkName || 'Farm Service Booking',
+              variantTitle: `${service.bookingBasis || 'ACRE'} • ${service.preferredDate || ''}`,
+              sku: service.serviceId || 'SERVICE',
+              quantity: 1,
+              unitPrice: totalAmount,
+              totalPrice: totalAmount,
+            },
+          ],
+        };
+      }
+    }
+
     if (!target) {
       return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
     }
@@ -54,6 +172,7 @@ export async function GET(request: NextRequest) {
     status: r.status || 'PENDING_APPROVAL',
     paymentMethod: r.paymentMethod || 'UPI',
     totalAmount: Number(r.totalUpfront || r.rentalAmount || 0),
+    invoiceGenerated: Boolean(r.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(String(r.status || '').toUpperCase())),
     createdAt: r.createdAt,
     assignedWarehouseName: r.warehouseName || 'Regional Hub',
     cancellationReason: r.cancellationReason,
@@ -90,6 +209,7 @@ export async function GET(request: NextRequest) {
     status: s.status || 'REQUESTED',
     paymentMethod: s.paymentMethod || 'UPI',
     totalAmount: Number(s.estimatedCost || s.advancePaid || 0),
+    invoiceGenerated: Boolean(s.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(String(s.status || '').toUpperCase())),
     createdAt: s.createdAt,
     assignedWarehouseName: s.district || 'Field Dispatch Hub',
     cancellationReason: s.cancellationReason,

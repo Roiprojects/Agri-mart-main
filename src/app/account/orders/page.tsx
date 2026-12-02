@@ -533,13 +533,21 @@ export default function CustomerOrdersPage() {
                           <div className="text-[11px] text-slate-500">{statusInfo.desc}</div>
 
                           <div className="flex flex-wrap items-center gap-2 pt-1">
-                            {isProduct && (
+                            {(isProduct ||
+                              order.invoiceGenerated ||
+                              ['APPROVED', 'ACTIVE', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'DELIVERED'].includes(st)) ? (
                               <Link
                                 href={`/account/orders/${order.id}/invoice`}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold"
                               >
                                 <Printer className="w-3.5 h-3.5" /> Invoice
                               </Link>
+                            ) : (
+                              !CANCELLED_STATUSES.has(st) && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-semibold">
+                                  Awaiting Admin Stock Approval (Invoice locked)
+                                </span>
+                              )
                             )}
                             {CANCELLED_STATUSES.has(st) && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">
