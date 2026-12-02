@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Settings,
   Warehouse,
+  Building2,
   Plug,
   BarChart3,
   AlertTriangle,
@@ -121,6 +122,8 @@ const navTree: NavGroup[] = [
     group: 'Sales',
     items: [
       { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+      { label: 'Warehouse Orders', href: '/admin/orders/warehouse', icon: Warehouse },
+      { label: 'Franchisee Orders', href: '/admin/orders/franchisee', icon: Building2 },
       { label: 'Rent Equipment', href: '/admin/rentals', icon: Tractor },
       { label: 'Rent Services', href: '/admin/services', icon: Wrench },
     ],
