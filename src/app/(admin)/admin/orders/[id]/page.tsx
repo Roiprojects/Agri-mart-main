@@ -147,6 +147,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
+      {error && order && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700 flex items-center gap-2 shadow-xs">
+          <AlertCircle className="h-4 w-4 flex-shrink-0 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Items & Fulfillment Update */}
         <div className="lg:col-span-2 space-y-6">
@@ -215,7 +222,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </label>
                   <select
                     value={status}
-                    onChange={(e) => setStatus(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setStatus(next);
+                      if (next === 'CANCELLED' || next === 'RETURNED') {
+                        const wasPaid =
+                          paymentStatus === 'PAID' ||
+                          String(order?.paymentStatus || '').toUpperCase() === 'PAID';
+                        setPaymentStatus(wasPaid ? 'REFUNDED' : 'UNPAID');
+                      } else if (next === 'DELIVERED' && paymentStatus === 'PENDING') {
+                        setPaymentStatus('PAID');
+                      }
+                    }}
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 shadow-2xs"
                   >
                     <option value="PLACED">PLACED</option>
@@ -225,6 +243,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
                     <option value="DELIVERED">DELIVERED</option>
                     <option value="CANCELLED">CANCELLED</option>
+                    <option value="RETURNED">RETURNED</option>
                   </select>
                 </div>
 
@@ -237,8 +256,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     onChange={(e) => setPaymentStatus(e.target.value)}
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 shadow-2xs"
                   >
-                    <option value="PENDING">PENDING</option>
-                    <option value="PAID">PAID</option>
+                    <option value="PENDING" disabled={status === 'CANCELLED' || status === 'RETURNED'}>PENDING</option>
+                    <option value="PAID" disabled={status === 'CANCELLED' || status === 'RETURNED'}>PAID</option>
+                    <option value="UNPAID">UNPAID</option>
                     <option value="FAILED">FAILED</option>
                     <option value="REFUNDED">REFUNDED</option>
                   </select>
@@ -250,10 +270,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </label>
                   <input
                     type="text"
+                    disabled={status === 'CANCELLED'}
                     value={courierName}
                     onChange={(e) => setCourierName(e.target.value)}
                     placeholder="e.g. AgriMart Rural Fleet, Delhivery"
-                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 shadow-2xs"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 shadow-2xs disabled:bg-slate-100 disabled:text-slate-400"
                   />
                 </div>
 
@@ -263,13 +284,22 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </label>
                   <input
                     type="text"
+                    disabled={status === 'CANCELLED'}
                     value={trackingNumber}
                     onChange={(e) => setTrackingNumber(e.target.value)}
                     placeholder="e.g. TRK-KA-2026-981"
-                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono shadow-2xs"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono shadow-2xs disabled:bg-slate-100 disabled:text-slate-400"
                   />
                 </div>
               </div>
+
+              {(status === 'CANCELLED' || status === 'RETURNED') && (
+                <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  {status === 'CANCELLED'
+                    ? 'Cancelled orders cannot remain Paid or be dispatched. Payment status is automatically synced to REFUNDED (if previously paid) or UNPAID, and reserved stock will be released.'
+                    : 'Returned orders cannot remain Paid. Payment status is automatically synced to REFUNDED (if previously paid) or UNPAID.'}
+                </div>
+              )}
 
               <div className="pt-2 flex justify-end">
                 <button
