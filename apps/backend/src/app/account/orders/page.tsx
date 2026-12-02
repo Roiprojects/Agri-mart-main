@@ -19,6 +19,7 @@ import {
   Phone,
   AlertTriangle,
   X,
+  Bell,
 } from 'lucide-react';
 
 const ON_THE_WAY_STATUSES = new Set([
@@ -42,6 +43,7 @@ const RETURNED_STATUSES = new Set(['RETURNED', 'RETURNED_LATE', 'RETURNED_DAMAGE
 export default function CustomerOrdersPage() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>('');
@@ -89,6 +91,14 @@ export default function CustomerOrdersPage() {
       return;
     }
     fetchOrders();
+    fetch('/api/customer/notifications', { credentials: 'include', cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.data)) {
+          setNotifications(data.data);
+        }
+      })
+      .catch(() => {});
   }, [authLoading, isLoggedIn]);
 
   const toggleFilter = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
@@ -330,6 +340,22 @@ export default function CustomerOrdersPage() {
           </div>
         )}
 
+        {notifications.length > 0 && (
+          <div className="p-3.5 bg-blue-50 border border-blue-200 text-blue-950 rounded-xl flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Bell className="w-4 h-4 text-blue-700 shrink-0" />
+              <span className="font-bold text-blue-900 shrink-0">Latest Update:</span>
+              <span className="truncate">{notifications[0].message}</span>
+            </div>
+            <Link
+              href="/account/notifications"
+              className="text-blue-700 font-extrabold hover:underline shrink-0"
+            >
+              View All Notifications ({notifications.length}) &rarr;
+            </Link>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Filters Sidebar */}
           <aside className="lg:col-span-3 bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-5">
@@ -532,27 +558,38 @@ export default function CustomerOrdersPage() {
                           </div>
                           <div className="text-[11px] text-slate-500">{statusInfo.desc}</div>
 
+                          {CANCELLED_STATUSES.has(st) && order.cancellationReason && (
+                            <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900">
+                              <strong>Cancellation / Denial Summary:</strong> {order.cancellationReason}
+                            </div>
+                          )}
+
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             {(isProduct ||
                               order.invoiceGenerated ||
+                              CANCELLED_STATUSES.has(st) ||
                               ['APPROVED', 'ACTIVE', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'DELIVERED'].includes(st)) ? (
                               <Link
                                 href={`/account/orders/${order.id}/invoice`}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold"
                               >
-                                <Printer className="w-3.5 h-3.5" /> Invoice
+                                <Printer className="w-3.5 h-3.5" /> {CANCELLED_STATUSES.has(st) ? 'Denial / Refund Invoice' : 'Invoice'}
                               </Link>
                             ) : (
-                              !CANCELLED_STATUSES.has(st) && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-semibold">
-                                  Awaiting Admin Stock Approval (Invoice locked)
-                                </span>
-                              )
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-semibold">
+                                Awaiting Admin Stock Approval (Invoice locked)
+                              </span>
                             )}
                             {CANCELLED_STATUSES.has(st) && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
-                              </span>
+                              order.paymentStatus === 'REFUNDED' || order.refundId ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-100 text-slate-700 font-bold">
+                                  Payment: {order.paymentStatus || 'UNPAID'}
+                                </span>
+                              )
                             )}
                             {canCancel && (
                               <button

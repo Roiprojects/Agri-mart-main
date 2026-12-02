@@ -100,8 +100,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           assignmentMode: 'AUTO',
           createdAt: rental.createdAt || new Date().toISOString(),
           refundId: rental.refundId,
+          refundStatus: rental.refundStatus,
+          refundAmount: rental.refundAmount,
+          refundedAt: rental.refundedAt,
+          cancellationReason: rental.cancellationReason,
+          cancelledAt: rental.cancelledAt,
           stockVerified: Boolean(rental.stockVerified),
-          invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(st)),
+          invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st)),
+          invoiceNumber: rental.invoiceNumber,
           availableUnits,
           totalUnits,
           user: {
@@ -152,8 +158,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           assignmentMode: 'AUTO',
           createdAt: service.createdAt || new Date().toISOString(),
           refundId: service.refundId,
+          refundStatus: service.refundStatus,
+          refundAmount: service.refundAmount,
+          refundedAt: service.refundedAt,
+          cancellationReason: service.cancellationReason,
+          cancelledAt: service.cancelledAt,
           stockVerified: Boolean(service.stockVerified),
-          invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(st)),
+          invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st)),
+          invoiceNumber: service.invoiceNumber,
           availableUnits: 1,
           totalUnits: 1,
           user: {
@@ -214,6 +226,38 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const orderTotal = Number(order.totalAmount || order.totalUpfront || order.rentalAmount || order.estimatedCost || order.advancePaid || 0);
     const orderNum = order.orderNumber || order.bookingNumber || order.bookingCode || order.requestCode || order.id;
 
+    // Stock availability check for Rentals before approval
+    let rentalAvailableUnits = 1;
+    if (rentalOrder) {
+      const totalUnits = Number(
+        ((devDb as any).data?.rentalProducts || []).find((rp: any) => rp.id === rentalOrder.rentalProductId)
+          ?.totalFleetUnits ?? 5
+      );
+      const activeCount = ((devDb as any).data?.rentalBookings || []).filter(
+        (b: any) =>
+          b.rentalProductId === rentalOrder.rentalProductId &&
+          b.id !== rentalOrder.id &&
+          ['PENDING_APPROVAL', 'APPROVED', 'ACTIVE'].includes(String(b.status || '').toUpperCase())
+      ).length;
+      rentalAvailableUnits = Math.max(0, totalUnits - activeCount);
+    }
+
+    const isApprovingRentalOrService =
+      Boolean(body.approveBooking) ||
+      ((rentalOrder || serviceOrder) &&
+        prevStatus !== nextStatus &&
+        ['APPROVED', 'ACTIVE', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED'].includes(nextStatus));
+
+    if (rentalOrder && isApprovingRentalOrService && rentalAvailableUnits <= 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Insufficient stock (0 units available). Cannot approve booking — please deny/cancel to generate a denial invoice.',
+        },
+        { status: 400 }
+      );
+    }
+
     // Stock Verification & Booking Approval -> Invoice Generation for Rentals / Services
     if (body.approveBooking) {
       if (!body.stockVerified && !order.stockVerified) {
@@ -237,7 +281,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       order.stockVerified = Boolean(body.stockVerified);
     }
 
-    if ((rentalOrder || serviceOrder) && ['APPROVED', 'ACTIVE', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(nextStatus)) {
+    if (body.denyBooking) {
+      nextStatus = 'CANCELLED';
+    }
+
+    if ((rentalOrder || serviceOrder) && ['APPROVED', 'ACTIVE', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(nextStatus)) {
       order.invoiceGenerated = true;
       if (!order.invoiceNumber) {
         order.invoiceNumber = `INV-${String(orderNum).replace(/^(AGM|RNT|SRV)-?/i, '')}`;
@@ -263,7 +311,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
       if (nextStatus === 'CANCELLED') {
         order.cancelledAt = order.cancelledAt || nowIso;
-        order.cancellationReason = body.cancellationReason || order.cancellationReason || 'Cancelled by Admin';
+        const incomingReason = typeof body.cancellationReason === 'string' ? body.cancellationReason.trim() : '';
+        order.cancellationReason = incomingReason || order.cancellationReason || 'Cancelled by Super Admin';
         if (prodOrder) {
           try {
             (devDb as any).releaseStock?.(order.id);
@@ -285,21 +334,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (body.assignedWarehouseId) order.assignedWarehouseId = body.assignedWarehouseId;
     order.updatedAt = nowIso;
 
-    // Push customer notification when fulfillment status changes
-    if (nextStatus !== prevStatus && Array.isArray((devDb as any).data?.notifications)) {
+    // Push customer notification when fulfillment or payment status changes
+    if ((nextStatus !== prevStatus || nextPaymentStatus !== prevPaymentStatus || body.approveBooking || body.denyBooking) && Array.isArray((devDb as any).data?.notifications)) {
       const msg =
         nextStatus === 'CANCELLED'
-          ? `Order #${orderNum} was cancelled. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.`
+          ? `Order #${orderNum} was cancelled/denied. Reason: ${order.cancellationReason}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.${order.invoiceNumber ? ` Statement/Invoice: ${order.invoiceNumber}.` : ''}`
+          : body.approveBooking || (['APPROVED', 'ASSIGNED'].includes(nextStatus) && prevStatus !== nextStatus)
+          ? `Order #${orderNum} has been approved! Stock verified and Invoice ${order.invoiceNumber || ''} is ready in your account. Payment status: ${nextPaymentStatus}.`
           : nextStatus === 'RETURNED'
           ? `Return processed for Order #${orderNum}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.`
-          : `Order #${orderNum} status updated to ${nextStatus.replace(/_/g, ' ')}.`;
+          : `Order #${orderNum} status updated to ${nextStatus.replace(/_/g, ' ')}. Payment status: ${nextPaymentStatus}.`;
       (devDb as any).data.notifications.unshift({
         id: `notif-${Date.now()}`,
         userId: order.userId,
         channel: 'SMS',
         recipient: order.shippingAddress?.mobile || order.customerMobile || 'Customer',
         event: `ORDER_${nextStatus}`,
-        title: `Order ${nextStatus.replace(/_/g, ' ')}`,
+        title: nextStatus === 'CANCELLED' ? `Order Cancelled (${orderNum})` : `Order ${nextStatus.replace(/_/g, ' ')}`,
         message: msg,
         status: 'SENT',
         sentAt: nowIso,

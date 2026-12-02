@@ -185,6 +185,35 @@ export default async function CustomerServicesPage() {
                   <strong className="text-slate-800">Customer Field Notes:</strong> {srv.notes}
                 </div>
               )}
+
+              {srv.status === 'CANCELLED' && (
+                <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-950 space-y-1">
+                  <div className="font-bold flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 text-rose-700" /> Service Request Denied / Cancelled
+                    </span>
+                    <span className="text-[11px] font-extrabold text-emerald-700">
+                      {srv.refundId ? `Refunded (Ref: ${srv.refundId})` : `Payment: ${srv.paymentStatus || 'UNPAID'}`}
+                    </span>
+                  </div>
+                  {srv.cancellationReason && (
+                    <div className="text-[11px] text-rose-900">
+                      <strong>Reason Summary:</strong> {srv.cancellationReason}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(srv.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(String(srv.status || '').toUpperCase())) && (
+                <div className="flex justify-end">
+                  <Link
+                    href={`/account/orders/${srv.id}/invoice`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] transition"
+                  >
+                    {srv.status === 'CANCELLED' ? 'View Denial / Refund Invoice →' : 'View / Print Tax Invoice →'}
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -125,7 +125,7 @@ export default function OrderInvoicePage() {
           <div className="text-right space-y-1">
             <div className="text-sm font-black text-slate-950 uppercase tracking-wider">TAX INVOICE</div>
             <div className="font-mono text-xs font-bold text-agri-green-dark">
-              Invoice #{order.orderNumber.replace('AGM', 'INV')}
+              Invoice #{order.invoiceNumber || order.orderNumber.replace(/^(AGM|RNT|SRV)/i, 'INV')}
             </div>
             <div className="text-[11px] text-slate-500">
               Order Date: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -138,13 +138,29 @@ export default function OrderInvoicePage() {
             </div>
             <div className="text-[11px] text-slate-500">
               Payment Status:{' '}
-              <strong className={isCancelled || isReturned ? 'text-emerald-700' : 'text-emerald-700'}>
-                {isCancelled || isReturned ? 'REFUNDED' : order.paymentStatus}
+              <strong className={order.paymentStatus === 'REFUNDED' || order.paymentStatus === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}>
+                {order.paymentStatus || (isCancelled || isReturned ? 'REFUNDED' : 'PENDING')}
               </strong>{' '}
               ({order.paymentMethod})
             </div>
           </div>
         </div>
+
+        {/* Approved Rental / Service Booking Confirmation Banner */}
+        {(order.orderType === 'RENTAL' || order.orderType === 'SERVICE') && !isCancelled && !isReturned && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>
+                Booking Confirmed &amp; Approved — Your{' '}
+                {order.orderType === 'RENTAL' ? 'equipment rental' : 'farm service'} has been verified in stock and officially booked.
+              </span>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] uppercase">
+              {orderStatus.replace(/_/g, ' ')}
+            </span>
+          </div>
+        )}
 
         {/* Cancelled / Returned Status & Refund Banner */}
         {(isCancelled || isReturned) && (
@@ -157,11 +173,21 @@ export default function OrderInvoicePage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-extrabold text-xs uppercase tracking-wide">
-                {isCancelled ? 'Order Cancelled & Refund Processed' : 'Return & Refund Initiated'}
+                {isCancelled
+                  ? order.orderType === 'RENTAL' || order.orderType === 'SERVICE'
+                    ? 'Booking Denied / Cancelled — Official Statement'
+                    : 'Order Cancelled — Official Statement'
+                  : 'Return & Refund Initiated'}
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px]">
-                ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
-              </span>
+              {order.paymentStatus === 'REFUNDED' || order.refundId ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px]">
+                  ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-extrabold text-[11px]">
+                  Payment: {order.paymentStatus || 'UNPAID'}
+                </span>
+              )}
             </div>
             {order.refundId && (
               <div className="text-[11px]">
@@ -169,8 +195,8 @@ export default function OrderInvoicePage() {
               </div>
             )}
             {isCancelled && order.cancellationReason && (
-              <div className="text-[11px]">
-                Cancellation Reason: <strong>{order.cancellationReason}</strong>
+              <div className="text-[11px] bg-white/70 border border-rose-200 rounded-lg px-3 py-2 mt-1">
+                Cancellation / Denial Reason Summary: <strong>{order.cancellationReason}</strong>
               </div>
             )}
             {isReturned && (

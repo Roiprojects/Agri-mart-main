@@ -46,9 +46,13 @@ export async function GET(request: NextRequest) {
           totalAmount,
           createdAt: rental.createdAt || new Date().toISOString(),
           refundId: rental.refundId,
+          refundStatus: rental.refundStatus,
           refundAmount: rental.refundAmount,
+          refundedAt: rental.refundedAt,
           cancellationReason: rental.cancellationReason,
-          invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(st)),
+          cancelledAt: rental.cancelledAt,
+          invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st)),
+          invoiceNumber: rental.invoiceNumber || (['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st) ? `INV-${String(rental.bookingNumber || rental.bookingCode || rental.id).replace(/^(AGM|RNT|SRV)-?/i, '')}` : undefined),
           shippingAddress: {
             fullName: rental.customerName || 'Customer',
             mobile: rental.customerMobile || '',
@@ -107,9 +111,13 @@ export async function GET(request: NextRequest) {
           totalAmount,
           createdAt: service.createdAt || new Date().toISOString(),
           refundId: service.refundId,
+          refundStatus: service.refundStatus,
           refundAmount: service.refundAmount,
+          refundedAt: service.refundedAt,
           cancellationReason: service.cancellationReason,
-          invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(st)),
+          cancelledAt: service.cancelledAt,
+          invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st)),
+          invoiceNumber: service.invoiceNumber || (['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st) ? `INV-${String(service.requestCode || service.id).replace(/^(AGM|RNT|SRV)-?/i, '')}` : undefined),
           shippingAddress: {
             fullName: service.customerName || 'Customer',
             mobile: service.customerMobile || '',
@@ -136,7 +144,9 @@ export async function GET(request: NextRequest) {
     if (!target) {
       return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
     }
-    if ((target as any).userId !== currentUserId && auth.user.role !== 'ADMIN') {
+    const userRole = String(auth.user.role || '').toUpperCase();
+    const isPrivilegedRole = ['ADMIN', 'SUPER_ADMIN', 'WAREHOUSE', 'FRANCHISEE'].includes(userRole);
+    if ((target as any).userId !== currentUserId && !isPrivilegedRole) {
       return NextResponse.json({ success: false, message: 'Forbidden: Order belongs to another user' }, { status: 403 });
     }
     return NextResponse.json({ success: true, data: target });
@@ -170,9 +180,11 @@ export async function GET(request: NextRequest) {
     orderType: 'RENTAL',
     originLabel: 'Rent Equipment',
     status: r.status || 'PENDING_APPROVAL',
+    paymentStatus: String(r.status || '').toUpperCase() === 'CANCELLED' ? (r.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID') : (r.paymentStatus || 'PENDING'),
     paymentMethod: r.paymentMethod || 'UPI',
     totalAmount: Number(r.totalUpfront || r.rentalAmount || 0),
-    invoiceGenerated: Boolean(r.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(String(r.status || '').toUpperCase())),
+    invoiceGenerated: Boolean(r.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(String(r.status || '').toUpperCase())),
+    invoiceNumber: r.invoiceNumber,
     createdAt: r.createdAt,
     assignedWarehouseName: r.warehouseName || 'Regional Hub',
     cancellationReason: r.cancellationReason,
@@ -207,9 +219,11 @@ export async function GET(request: NextRequest) {
     orderType: 'SERVICE',
     originLabel: 'Rent Service',
     status: s.status || 'REQUESTED',
+    paymentStatus: String(s.status || '').toUpperCase() === 'CANCELLED' ? (s.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID') : (s.paymentStatus || 'PAID'),
     paymentMethod: s.paymentMethod || 'UPI',
     totalAmount: Number(s.estimatedCost || s.advancePaid || 0),
-    invoiceGenerated: Boolean(s.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED'].includes(String(s.status || '').toUpperCase())),
+    invoiceGenerated: Boolean(s.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(String(s.status || '').toUpperCase())),
+    invoiceNumber: s.invoiceNumber,
     createdAt: s.createdAt,
     assignedWarehouseName: s.district || 'Field Dispatch Hub',
     cancellationReason: s.cancellationReason,
