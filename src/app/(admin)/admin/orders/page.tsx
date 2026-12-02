@@ -9,6 +9,8 @@ import { StatusBadge } from '@/components/admin/StatusBadge';
 interface OrderRow {
   id: string;
   orderNumber: string;
+  orderType?: 'PRODUCT' | 'RENTAL' | 'SERVICE';
+  originLabel?: string;
   customerName: string;
   customerMobile: string;
   totalAmount: number;
@@ -19,6 +21,13 @@ interface OrderRow {
   createdAt: string;
 }
 
+const CHANNEL_TABS = [
+  { id: 'ALL', label: 'All B2C Orders' },
+  { id: 'PRODUCT', label: 'Shop Product' },
+  { id: 'RENTAL', label: 'Rent Equipment' },
+  { id: 'SERVICE', label: 'Rent Service' },
+];
+
 const STATUS_TABS = [
   'ALL',
   'PLACED',
@@ -27,6 +36,8 @@ const STATUS_TABS = [
   'DISPATCHED',
   'OUT_FOR_DELIVERY',
   'DELIVERED',
+  'PENDING_APPROVAL',
+  'REQUESTED',
   'CANCELLED',
 ];
 
@@ -35,15 +46,18 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState('ALL');
+  const [selectedChannel, setSelectedChannel] = useState('ALL');
 
-  const fetchOrders = async (statusFilter = selectedStatus) => {
+  const fetchOrders = async (statusFilter = selectedStatus, channelFilter = selectedChannel) => {
     try {
       setLoading(true);
       setError(null);
-      const url = statusFilter === 'ALL' 
-        ? '/api/admin/orders' 
-        : `/api/admin/orders?status=${statusFilter}`;
-      const res = await fetch(url);
+      const params = new URLSearchParams();
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (channelFilter !== 'ALL') params.set('orderType', channelFilter);
+      const qs = params.toString();
+      const url = qs ? `/api/admin/orders?${qs}` : '/api/admin/orders';
+      const res = await fetch(url, { cache: 'no-store' });
       const json = await res.json();
       if (json.success) {
         setOrders(json.data || []);
@@ -58,8 +72,14 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    fetchOrders(selectedStatus);
-  }, [selectedStatus]);
+    fetchOrders(selectedStatus, selectedChannel);
+  }, [selectedStatus, selectedChannel]);
+
+  const getOrderHref = (row: OrderRow) => {
+    if (row.orderType === 'RENTAL') return '/admin/rentals';
+    if (row.orderType === 'SERVICE') return '/admin/services';
+    return `/admin/orders/${row.id}`;
+  };
 
   const columns: Column<OrderRow>[] = [
     {
@@ -68,12 +88,31 @@ export default function AdminOrdersPage() {
       sortable: true,
       render: (row) => (
         <Link
-          href={`/admin/orders/${row.id}`}
+          href={getOrderHref(row)}
           className="font-semibold text-xs font-mono text-emerald-700 hover:text-emerald-800 hover:underline"
         >
           {row.orderNumber}
         </Link>
       ),
+    },
+    {
+      key: 'originLabel',
+      header: 'Channel',
+      sortable: true,
+      render: (row) => {
+        const label = row.originLabel || 'Shop Product';
+        const badgeClass =
+          row.orderType === 'RENTAL'
+            ? 'bg-teal-50 text-teal-800 border-teal-200'
+            : row.orderType === 'SERVICE'
+            ? 'bg-amber-50 text-amber-800 border-amber-200'
+            : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        return (
+          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}`}>
+            {label}
+          </span>
+        );
+      },
     },
     {
       key: 'customerName',
@@ -159,12 +198,29 @@ export default function AdminOrdersPage() {
         </div>
 
         <button
-          onClick={() => fetchOrders(selectedStatus)}
+          onClick={() => fetchOrders(selectedStatus, selectedChannel)}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-2xs"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
           Refresh
         </button>
+      </div>
+
+      {/* B2C Channel Filter Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {CHANNEL_TABS.map((ch) => (
+          <button
+            key={ch.id}
+            onClick={() => setSelectedChannel(ch.id)}
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+              selectedChannel === ch.id
+                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {ch.label}
+          </button>
+        ))}
       </div>
 
       {/* Filter Tabs */}
@@ -202,13 +258,13 @@ export default function AdminOrdersPage() {
         <DataTable
           data={orders}
           columns={columns}
-          rowKey={(r) => r.id}
-          searchPlaceholder="Search order #, customer, mobile..."
-          searchKeys={['orderNumber', 'customerName', 'customerMobile']}
+          rowKey={(r) => `${r.orderType || 'PRODUCT'}-${r.id}`}
+          searchPlaceholder="Search order #, channel, customer, mobile..."
+          searchKeys={['orderNumber', 'originLabel', 'customerName', 'customerMobile']}
           pageSize={15}
           actions={(row) => (
             <Link
-              href={`/admin/orders/${row.id}`}
+              href={getOrderHref(row)}
               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition"
             >
               <Eye className="h-3 w-3" />
