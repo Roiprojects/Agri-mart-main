@@ -2221,8 +2221,8 @@ class PersistentDevDatabase {
         if (!Array.isArray(this.data.rentalBookings)) {
           this.data.rentalBookings = [];
         }
-        if (!this.data.serviceRequests || this.data.serviceRequests.length === 0) {
-          this.data.serviceRequests = defaults.serviceRequests;
+        if (!Array.isArray(this.data.serviceRequests)) {
+          this.data.serviceRequests = [];
         }
         if (!this.data.stockLedger || this.data.stockLedger.length === 0) {
           this.data.stockLedger = defaults.stockLedger;
