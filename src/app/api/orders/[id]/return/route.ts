@@ -55,6 +55,45 @@ export async function POST(
       (order as any).refundId = refundId;
       (order as any).refundStatus = 'REFUNDED';
       (order as any).refundAmount = order.totalAmount;
+      (order as any).paymentStatus = 'REFUNDED';
+      if (!Array.isArray((order as any).billHistory)) {
+        const baseInv = String(order.orderNumber || order.id).replace(/^(AGM|RNT|SRV)-?/i, '');
+        (order as any).billHistory = [
+          {
+            id: 'bill-1',
+            version: 1,
+            billNumber: `INV-${baseInv}-01`,
+            billType: 'ORDER_PLACED',
+            title: 'Order Placed Bill',
+            status: 'DELIVERED',
+            paymentStatus: 'PAID',
+            totalAmount: order.totalAmount,
+            updatedBy: 'Customer',
+            generatedAt: order.createdAt || new Date().toISOString(),
+          },
+        ];
+      }
+      const nextVer = (order as any).billHistory.length + 1;
+      const baseInv = String(order.orderNumber || order.id).replace(/^(AGM|RNT|SRV)-?/i, '');
+      const retBillNum = `RET-${baseInv}-${String(nextVer).padStart(2, '0')}`;
+      (order as any).billHistory.push({
+        id: `bill-${nextVer}`,
+        version: nextVer,
+        billNumber: retBillNum,
+        billType: 'RETURN_REFUND',
+        title: 'Return & Refund Bill',
+        status: 'RETURNED',
+        previousStatus: 'DELIVERED',
+        paymentStatus: 'REFUNDED',
+        totalAmount: order.totalAmount,
+        refundAmount: order.totalAmount,
+        refundId,
+        reason: returnSummary ? `${reason} — ${returnSummary}` : reason,
+        updatedBy: 'Customer',
+        generatedAt: new Date().toISOString(),
+      });
+      (order as any).invoiceNumber = retBillNum;
+      (order as any).invoiceGenerated = true;
       writeDb(db);
 
       return NextResponse.json({

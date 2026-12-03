@@ -3572,9 +3572,135 @@ class PersistentDevDatabase {
     return this.data.orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
+  ensureBillHistory(target: any) {
+    if (!target) return [];
+    if (Array.isArray(target.billHistory) && target.billHistory.length > 0) {
+      return target.billHistory;
+    }
+    const orderNum = target.orderNumber || target.bookingNumber || target.bookingCode || target.requestCode || target.id;
+    const baseInv = String(orderNum).replace(/^(AGM|RNT|SRV)-?/i, '');
+    const totalAmt = Number(target.totalAmount || target.totalUpfront || target.rentalAmount || target.estimatedCost || target.advancePaid || 0);
+    const createdAt = target.createdAt || new Date().toISOString();
+    const placedBill = {
+      id: 'bill-1',
+      version: 1,
+      billNumber: `INV-${baseInv}-01`,
+      billType: 'ORDER_PLACED',
+      title: 'Order Placed Bill',
+      status: target.orderType === 'RENTAL' ? 'PENDING_APPROVAL' : target.orderType === 'SERVICE' ? 'REQUESTED' : 'CONFIRMED',
+      paymentStatus: target.paymentMethod === 'COD' ? 'PENDING' : (target.paymentStatus === 'REFUNDED' ? 'PAID' : (target.paymentStatus || 'PENDING')),
+      totalAmount: totalAmt,
+      updatedBy: 'Customer',
+      generatedAt: createdAt,
+    };
+    const history: any[] = [placedBill];
+    const st = String(target.status || '').toUpperCase();
+    if (st === 'CANCELLED' || st === 'RETURNED') {
+      history.push({
+        id: 'bill-2',
+        version: 2,
+        billNumber: `${st === 'CANCELLED' ? 'CN' : 'RET'}-${baseInv}-02`,
+        billType: st === 'CANCELLED' ? 'CANCELLATION_REFUND' : 'RETURN_REFUND',
+        title: st === 'CANCELLED' ? 'Cancellation & Refund Bill' : 'Return & Refund Bill',
+        status: st,
+        previousStatus: placedBill.status,
+        paymentStatus: target.paymentStatus || (target.refundId ? 'REFUNDED' : 'UNPAID'),
+        totalAmount: totalAmt,
+        refundAmount: target.refundAmount ?? (target.refundId ? totalAmt : undefined),
+        refundId: target.refundId,
+        reason: st === 'CANCELLED' ? target.cancellationReason : (target.returnReason || target.returnSummary),
+        updatedBy: 'System',
+        generatedAt: target.cancelledAt || target.returnedAt || target.updatedAt || createdAt,
+      });
+    }
+    target.billHistory = history;
+    return history;
+  }
+
+  appendBillRevision(
+    target: any,
+    opts: {
+      orderNumber?: string;
+      status: string;
+      previousStatus?: string;
+      paymentStatus: string;
+      totalAmount?: number;
+      refundAmount?: number;
+      refundId?: string;
+      reason?: string;
+      updatedBy?: string;
+      billType?: string;
+      title?: string;
+    }
+  ) {
+    if (!target) return null;
+    const history = this.ensureBillHistory(target);
+    const nextVersion = history.length + 1;
+    const orderNum =
+      opts.orderNumber ||
+      target.orderNumber ||
+      target.bookingNumber ||
+      target.bookingCode ||
+      target.requestCode ||
+      target.id;
+    const baseInv = String(orderNum).replace(/^(AGM|RNT|SRV)-?/i, '');
+    const st = String(opts.status || '').toUpperCase();
+    const prefix = st === 'CANCELLED' ? 'CN' : st === 'RETURNED' ? 'RET' : 'INV';
+    const verStr = String(nextVersion).padStart(2, '0');
+    const billType =
+      opts.billType ||
+      (st === 'CANCELLED'
+        ? 'CANCELLATION_REFUND'
+        : st === 'RETURNED'
+        ? 'RETURN_REFUND'
+        : ['APPROVED', 'ASSIGNED'].includes(st)
+        ? 'BOOKING_APPROVED'
+        : 'STATUS_UPDATE');
+    const title =
+      opts.title ||
+      (st === 'CANCELLED'
+        ? 'Cancellation & Refund Bill'
+        : st === 'RETURNED'
+        ? 'Return & Refund Bill'
+        : ['APPROVED', 'ASSIGNED'].includes(st)
+        ? 'Booking Approved Bill'
+        : `Order ${st.replace(/_/g, ' ')} Bill`);
+    const totalAmt = Number(
+      opts.totalAmount ??
+        target.totalAmount ??
+        target.totalUpfront ??
+        target.rentalAmount ??
+        target.estimatedCost ??
+        target.advancePaid ??
+        0
+    );
+    const entry = {
+      id: `bill-${nextVersion}`,
+      version: nextVersion,
+      billNumber: `${prefix}-${baseInv}-${verStr}`,
+      billType,
+      title,
+      status: st,
+      previousStatus: opts.previousStatus,
+      paymentStatus: opts.paymentStatus,
+      totalAmount: totalAmt,
+      refundAmount: opts.refundAmount,
+      refundId: opts.refundId,
+      reason: opts.reason,
+      updatedBy: opts.updatedBy || 'Super Admin',
+      generatedAt: new Date().toISOString(),
+    };
+    history.push(entry);
+    target.billHistory = history;
+    target.invoiceNumber = entry.billNumber;
+    target.invoiceGenerated = true;
+    return entry;
+  }
+
   getOrderWithDetails(orderId: string) {
     const order = this.data.orders.find((o) => o.id === orderId || o.orderNumber === orderId);
     if (!order) return null;
+    const billHistory = this.ensureBillHistory(order);
     const items = this.data.orderItems.filter((i) => i.orderId === order.id);
     const payments = this.data.payments.filter((p) => p.orderId === order.id);
     const user = this.data.users.find((u) => u.id === order.userId);
@@ -3582,6 +3708,7 @@ class PersistentDevDatabase {
 
     return {
       ...order,
+      billHistory,
       items,
       payments,
       user,
@@ -3783,7 +3910,23 @@ class PersistentDevDatabase {
       ],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      billHistory: [
+        {
+          id: 'bill-1',
+          version: 1,
+          billNumber: `INV-${String(orderNumber).replace(/^(AGM|RNT|SRV)-?/i, '')}-01`,
+          billType: 'ORDER_PLACED',
+          title: 'Order Placed Bill',
+          status: 'CONFIRMED',
+          paymentStatus: orderData.paymentMethod === 'COD' ? 'PENDING' : 'PENDING',
+          totalAmount,
+          updatedBy: 'Customer',
+          generatedAt: new Date().toISOString(),
+        },
+      ],
     };
+    (newOrder as any).invoiceNumber = `INV-${String(orderNumber).replace(/^(AGM|RNT|SRV)-?/i, '')}-01`;
+    (newOrder as any).invoiceGenerated = true;
     this.data.orders.unshift(newOrder);
 
     // 7. Create Order Items
@@ -3848,6 +3991,20 @@ class PersistentDevDatabase {
         order.paymentStatus = 'REFUNDED' as any;
       }
 
+      this.appendBillRevision(order, {
+        orderNumber: order.orderNumber,
+        status: 'CANCELLED',
+        previousStatus: 'CONFIRMED',
+        paymentStatus: order.paymentStatus,
+        totalAmount: order.totalAmount,
+        refundAmount: order.totalAmount,
+        refundId,
+        reason,
+        updatedBy: userId === 'admin' ? 'Super Admin' : 'Customer',
+        billType: 'CANCELLATION_REFUND',
+        title: 'Cancellation & Refund Bill',
+      });
+
       // Release stock reservation
       this.releaseStock(order.id);
 
@@ -3885,6 +4042,18 @@ class PersistentDevDatabase {
       rental.refundAmount = refundAmt;
       rental.refundedAt = nowIso;
       rental.updatedAt = nowIso;
+      this.appendBillRevision(rental, {
+        orderNumber: rental.bookingCode || rental.bookingNumber || rental.id,
+        status: 'CANCELLED',
+        paymentStatus: rental.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID',
+        totalAmount: refundAmt,
+        refundAmount: refundAmt,
+        refundId,
+        reason,
+        updatedBy: userId === 'admin' ? 'Super Admin' : 'Customer',
+        billType: 'CANCELLATION_REFUND',
+        title: 'Rental Cancellation & Refund Bill',
+      });
       this.save();
       return {
         success: true,
@@ -3909,6 +4078,18 @@ class PersistentDevDatabase {
       service.refundAmount = refundAmt;
       service.refundedAt = nowIso;
       service.updatedAt = nowIso;
+      this.appendBillRevision(service, {
+        orderNumber: service.requestCode || service.requestNumber || service.id,
+        status: 'CANCELLED',
+        paymentStatus: service.paymentStatus === 'PAID' ? 'REFUNDED' : 'UNPAID',
+        totalAmount: refundAmt,
+        refundAmount: refundAmt,
+        refundId,
+        reason,
+        updatedBy: userId === 'admin' ? 'Super Admin' : 'Customer',
+        billType: 'CANCELLATION_REFUND',
+        title: 'Service Cancellation & Refund Bill',
+      });
       this.save();
       return {
         success: true,
@@ -4128,6 +4309,20 @@ class PersistentDevDatabase {
       depositRefundStatus: 'PENDING',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      billHistory: [
+        {
+          id: 'bill-1',
+          version: 1,
+          billNumber: `INV-${String(bookingNumber).replace(/^(AGM|RNT|SRV)-?/i, '')}-01`,
+          billType: 'ORDER_PLACED',
+          title: 'Rental Booking Placed Bill',
+          status: bookingData.status || 'PENDING_APPROVAL',
+          paymentStatus: bookingData.paymentStatus || 'PENDING',
+          totalAmount: Number(bookingData.totalPaid || (bookingData.rentAmount + bookingData.securityDeposit) || 0),
+          updatedBy: 'Customer',
+          generatedAt: new Date().toISOString(),
+        },
+      ],
     };
 
     if (!this.data.rentalBookings) this.data.rentalBookings = [];
@@ -4324,6 +4519,20 @@ class PersistentDevDatabase {
       paymentStatus: requestData.paymentStatus || (requestData.paymentMethod === 'COD' ? 'PENDING' : 'PAID'),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      billHistory: [
+        {
+          id: 'bill-1',
+          version: 1,
+          billNumber: `INV-${String(requestNumber).replace(/^(AGM|RNT|SRV)-?/i, '')}-01`,
+          billType: 'ORDER_PLACED',
+          title: 'Service Request Placed Bill',
+          status: 'REQUESTED',
+          paymentStatus: requestData.paymentStatus || (requestData.paymentMethod === 'COD' ? 'PENDING' : 'PAID'),
+          totalAmount: Number(requestData.estimatedCost || requestData.advancePaid || 0),
+          updatedBy: 'Customer',
+          generatedAt: new Date().toISOString(),
+        },
+      ],
     };
 
     if (!this.data.serviceRequests) this.data.serviceRequests = [];

@@ -485,6 +485,45 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             </FormSection>
           </form>
+
+          {/* Distinct Bills & Revision Ledger (Visible to Super Admin, Warehouse & Franchisee) */}
+          {Array.isArray(order.billHistory) && order.billHistory.length > 0 && (
+            <FormSection
+              title="Generated Bills & Refund Statements"
+              description="Distinct bills generated for successful payments, cancellations/refunds, and processed returns"
+            >
+              <div className="space-y-2.5">
+                {order.billHistory.map((b: any) => (
+                  <div
+                    key={b.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-slate-900">
+                        Bill #{b.version}: {b.title}{' '}
+                        <span className="font-mono text-emerald-700 ml-1">({b.billNumber})</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Status: <strong>{String(b.status || '').replace(/_/g, ' ')}</strong> &bull; Payment:{' '}
+                        <strong>{b.paymentStatus}</strong>
+                        {b.refundId ? ` • Refund Ref: ${b.refundId}` : ''}
+                      </div>
+                      {b.reason && (
+                        <div className="text-[11px] text-rose-700">Reason: {b.reason}</div>
+                      )}
+                    </div>
+                    <Link
+                      href={`/account/orders/${order.id}/invoice?bill=${b.id}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-[11px] transition shadow-2xs"
+                    >
+                      Open / Print Bill &rarr;
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </FormSection>
+          )}
         </div>
 
         {/* Right Col: Customer & Delivery Address */}

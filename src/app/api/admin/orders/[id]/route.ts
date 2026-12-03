@@ -108,6 +108,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           stockVerified: Boolean(rental.stockVerified),
           invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st)),
           invoiceNumber: rental.invoiceNumber,
+          billHistory: devDb.ensureBillHistory({ ...rental, orderType: 'RENTAL' }),
           availableUnits,
           totalUnits,
           user: {
@@ -166,6 +167,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           stockVerified: Boolean(service.stockVerified),
           invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st)),
           invoiceNumber: service.invoiceNumber,
+          billHistory: devDb.ensureBillHistory({ ...service, orderType: 'SERVICE' }),
           availableUnits: 1,
           totalUnits: 1,
           user: {
@@ -334,16 +336,64 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (body.assignedWarehouseId) order.assignedWarehouseId = body.assignedWarehouseId;
     order.updatedAt = nowIso;
 
+    // Generate a distinct new bill ONLY for:
+    // 1) Successful payment (PAID) or Rental/Service Booking Approval
+    // 2) Cancellation / Denial & Refund (CANCELLED)
+    // 3) Return & Refund (RETURNED)
+    // Dispatch / Packed / Out for Delivery / Delivered updates only send customer notifications.
+    let generatedBill: any = null;
+    const isPaymentJustPaid = nextPaymentStatus === 'PAID' && prevPaymentStatus !== 'PAID';
+    const isBookingApproved =
+      Boolean(body.approveBooking) ||
+      (Boolean(rentalOrder || serviceOrder) &&
+        prevStatus !== nextStatus &&
+        ['APPROVED', 'ASSIGNED'].includes(nextStatus));
+    const isCancelledNow = nextStatus === 'CANCELLED' && prevStatus !== 'CANCELLED';
+    const isReturnedNow = nextStatus === 'RETURNED' && prevStatus !== 'RETURNED';
+
+    if (isCancelledNow || isReturnedNow || isPaymentJustPaid || isBookingApproved) {
+      generatedBill = devDb.appendBillRevision(order, {
+        orderNumber: orderNum,
+        status: nextStatus,
+        previousStatus: prevStatus,
+        paymentStatus: nextPaymentStatus,
+        totalAmount: orderTotal,
+        refundAmount: nextPaymentStatus === 'REFUNDED' ? orderTotal : undefined,
+        refundId: order.refundId,
+        reason: isCancelledNow
+          ? order.cancellationReason
+          : isReturnedNow
+          ? order.returnReason || body.returnReason
+          : undefined,
+        updatedBy: 'Super Admin',
+        billType: isCancelledNow
+          ? 'CANCELLATION_REFUND'
+          : isReturnedNow
+          ? 'RETURN_REFUND'
+          : isBookingApproved
+          ? 'BOOKING_APPROVED'
+          : 'PAYMENT_PAID',
+        title: isCancelledNow
+          ? 'Cancellation & Refund Bill'
+          : isReturnedNow
+          ? 'Return & Refund Bill'
+          : isBookingApproved
+          ? 'Booking Approved & Payment Bill'
+          : 'Payment Received Bill',
+      });
+    }
+
     // Push customer notification when fulfillment or payment status changes
     if ((nextStatus !== prevStatus || nextPaymentStatus !== prevPaymentStatus || body.approveBooking || body.denyBooking) && Array.isArray((devDb as any).data?.notifications)) {
+      const billNote = generatedBill ? ` New Bill: ${generatedBill.billNumber} (${generatedBill.title}).` : '';
       const msg =
         nextStatus === 'CANCELLED'
-          ? `Order #${orderNum} was cancelled/denied. Reason: ${order.cancellationReason}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.${order.invoiceNumber ? ` Statement/Invoice: ${order.invoiceNumber}.` : ''}`
+          ? `Order #${orderNum} was cancelled/denied. Reason: ${order.cancellationReason}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.${billNote}`
           : body.approveBooking || (['APPROVED', 'ASSIGNED'].includes(nextStatus) && prevStatus !== nextStatus)
-          ? `Order #${orderNum} has been approved! Stock verified and Invoice ${order.invoiceNumber || ''} is ready in your account. Payment status: ${nextPaymentStatus}.`
+          ? `Order #${orderNum} has been approved! Stock verified. Payment status: ${nextPaymentStatus}.${billNote}`
           : nextStatus === 'RETURNED'
-          ? `Return processed for Order #${orderNum}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.`
-          : `Order #${orderNum} status updated to ${nextStatus.replace(/_/g, ' ')}. Payment status: ${nextPaymentStatus}.`;
+          ? `Return processed for Order #${orderNum}. Payment status: ${nextPaymentStatus}${order.refundId ? ` (Ref: ${order.refundId})` : ''}.${billNote}`
+          : `Order #${orderNum} status updated to ${nextStatus.replace(/_/g, ' ')}. Payment status: ${nextPaymentStatus}.${billNote}`;
       (devDb as any).data.notifications.unshift({
         id: `notif-${Date.now()}`,
         userId: order.userId,

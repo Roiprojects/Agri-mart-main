@@ -10,14 +10,24 @@ export default function OrderInvoicePage() {
   const router = useRouter();
   const orderId = params?.id as string;
   const [order, setOrder] = useState<any>(null);
+  const [selectedBillId, setSelectedBillId] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedBill = params.get('bill') || '';
     fetch(`/api/customer/orders?id=${orderId}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
           setOrder(data.data);
+          const history = Array.isArray(data.data.billHistory) ? data.data.billHistory : [];
+          if (requestedBill && history.some((b: any) => b.id === requestedBill || b.billNumber === requestedBill)) {
+            const match = history.find((b: any) => b.id === requestedBill || b.billNumber === requestedBill);
+            setSelectedBillId(match.id);
+          } else if (history.length > 0) {
+            setSelectedBillId(history[history.length - 1].id);
+          }
         }
         setLoading(false);
       })
@@ -50,33 +60,33 @@ export default function OrderInvoicePage() {
   const shipping = order.shippingAddress || {};
   const cgst = Math.round(order.taxAmount / 2);
   const sgst = order.taxAmount - cgst;
-  const orderStatus = String(order.status || '').toUpperCase();
+  const billHistory: any[] = Array.isArray(order.billHistory) && order.billHistory.length > 0
+    ? order.billHistory
+    : [
+        {
+          id: 'bill-1',
+          version: 1,
+          billNumber: order.invoiceNumber || order.orderNumber.replace(/^(AGM|RNT|SRV)/i, 'INV'),
+          billType: 'ORDER_PLACED',
+          title: 'Order Placed Bill',
+          status: String(order.status || 'CONFIRMED').toUpperCase(),
+          paymentStatus: order.paymentStatus || 'PENDING',
+          totalAmount: order.totalAmount,
+          refundAmount: order.refundAmount,
+          refundId: order.refundId,
+          reason: order.cancellationReason || order.returnReason,
+          updatedBy: 'System',
+          generatedAt: order.createdAt,
+        },
+      ];
+  const activeBill = billHistory.find((b) => b.id === selectedBillId) || billHistory[billHistory.length - 1];
+  const orderStatus = String(activeBill?.status || order.status || '').toUpperCase();
+  const activePaymentStatus = activeBill?.paymentStatus || order.paymentStatus || 'PENDING';
+  const activeRefundId = activeBill?.refundId ?? (orderStatus === 'CANCELLED' || orderStatus.startsWith('RETURNED') ? order.refundId : undefined);
+  const activeRefundAmount = activeBill?.refundAmount ?? order.refundAmount ?? order.totalAmount;
+  const activeReason = activeBill?.reason ?? (orderStatus === 'CANCELLED' ? order.cancellationReason : order.returnReason);
   const isCancelled = orderStatus === 'CANCELLED';
   const isReturned = orderStatus.startsWith('RETURNED');
-  const isPendingApproval =
-    (order.orderType === 'RENTAL' || order.orderType === 'SERVICE') &&
-    !order.invoiceGenerated &&
-    ['PENDING_APPROVAL', 'REQUESTED'].includes(orderStatus);
-
-  if (isPendingApproval) {
-    return (
-      <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto font-bold text-lg">
-          ⏳
-        </div>
-        <h2 className="text-xl font-bold text-slate-900">Invoice Pending Admin Approval</h2>
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Your booking <strong>#{order.orderNumber}</strong> is currently awaiting warehouse stock verification and admin approval. Once approved, your booking confirmation invoice will unlock here automatically.
-        </p>
-        <button
-          onClick={() => router.back()}
-          className="px-4 py-2 rounded-xl bg-agri-green text-white text-xs font-bold cursor-pointer"
-        >
-          &larr; Back to My Orders
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 text-slate-800">
@@ -93,8 +103,47 @@ export default function OrderInvoicePage() {
           onClick={() => window.print()}
           className="bg-agri-green hover:bg-agri-green-dark text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition"
         >
-          <Printer className="w-4 h-4" /> Print / Save Tax Invoice PDF
+          <Printer className="w-4 h-4" /> Print / Save This Bill PDF
         </button>
+      </div>
+
+      {/* Distinct Generated Bills Selector (hidden when printing) */}
+      <div className="print:hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+            Generated Bills for Order #{order.orderNumber} ({billHistory.length} {billHistory.length === 1 ? 'Bill' : 'Distinct Bills'})
+          </div>
+          <span className="text-[11px] text-slate-500">Select any bill revision to view or print separately</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {billHistory.map((b: any) => {
+            const isActive = b.id === activeBill.id;
+            const bStatus = String(b.status || '').toUpperCase();
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setSelectedBillId(b.id)}
+                className={`text-left px-3 py-2 rounded-xl border text-[11px] transition cursor-pointer ${
+                  isActive
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                    : bStatus === 'CANCELLED'
+                    ? 'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100'
+                    : bStatus.startsWith('RETURNED')
+                    ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                    : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="font-extrabold">
+                  #{b.version} &bull; {b.title}
+                </div>
+                <div className={`font-mono text-[10px] ${isActive ? 'text-emerald-100' : 'text-slate-500'}`}>
+                  {b.billNumber} &bull; {bStatus.replace(/_/g, ' ')} &bull; {b.paymentStatus}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Invoice Printable Sheet */}
@@ -123,12 +172,17 @@ export default function OrderInvoicePage() {
           </div>
 
           <div className="text-right space-y-1">
-            <div className="text-sm font-black text-slate-950 uppercase tracking-wider">TAX INVOICE</div>
+            <div className="text-sm font-black text-slate-950 uppercase tracking-wider">
+              {isCancelled ? 'CANCELLATION & REFUND BILL' : isReturned ? 'RETURN & REFUND BILL' : 'TAX INVOICE'}
+            </div>
+            <div className="text-[11px] font-bold text-slate-700">
+              Bill #{activeBill.version}: {activeBill.title}
+            </div>
             <div className="font-mono text-xs font-bold text-agri-green-dark">
-              Invoice #{order.invoiceNumber || order.orderNumber.replace(/^(AGM|RNT|SRV)/i, 'INV')}
+              Bill No: {activeBill.billNumber}
             </div>
             <div className="text-[11px] text-slate-500">
-              Order Date: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+              Bill Generated: {new Date(activeBill.generatedAt || order.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </div>
             <div className="text-[11px] text-slate-500">
               Order Status:{' '}
@@ -138,8 +192,8 @@ export default function OrderInvoicePage() {
             </div>
             <div className="text-[11px] text-slate-500">
               Payment Status:{' '}
-              <strong className={order.paymentStatus === 'REFUNDED' || order.paymentStatus === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}>
-                {order.paymentStatus || (isCancelled || isReturned ? 'REFUNDED' : 'PENDING')}
+              <strong className={activePaymentStatus === 'REFUNDED' || activePaymentStatus === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}>
+                {activePaymentStatus}
               </strong>{' '}
               ({order.paymentMethod})
             </div>
@@ -152,8 +206,9 @@ export default function OrderInvoicePage() {
             <div className="flex items-center gap-2 font-bold text-xs">
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>
-                Booking Confirmed &amp; Approved — Your{' '}
-                {order.orderType === 'RENTAL' ? 'equipment rental' : 'farm service'} has been verified in stock and officially booked.
+                {['PENDING_APPROVAL', 'REQUESTED'].includes(orderStatus)
+                  ? `Order Placed Bill — Your ${order.orderType === 'RENTAL' ? 'equipment rental' : 'farm service'} request is logged and awaiting warehouse stock verification.`
+                  : `Booking Confirmed & Approved — Your ${order.orderType === 'RENTAL' ? 'equipment rental' : 'farm service'} has been verified in stock and officially booked.`}
               </span>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] uppercase">
@@ -175,28 +230,28 @@ export default function OrderInvoicePage() {
               <div className="font-extrabold text-xs uppercase tracking-wide">
                 {isCancelled
                   ? order.orderType === 'RENTAL' || order.orderType === 'SERVICE'
-                    ? 'Booking Denied / Cancelled — Official Statement'
-                    : 'Order Cancelled — Official Statement'
-                  : 'Return & Refund Initiated'}
+                    ? 'Booking Denied / Cancelled — Official Refund Bill'
+                    : 'Order Cancelled — Official Refund Bill'
+                  : 'Return & Refund Bill'}
               </div>
-              {order.paymentStatus === 'REFUNDED' || order.refundId ? (
+              {activePaymentStatus === 'REFUNDED' || activeRefundId ? (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px]">
-                  ₹{Number(order.refundAmount || order.totalAmount || 0).toLocaleString('en-IN')} Refunded
+                  ₹{Number(activeRefundAmount || 0).toLocaleString('en-IN')} Refunded
                 </span>
               ) : (
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-extrabold text-[11px]">
-                  Payment: {order.paymentStatus || 'UNPAID'}
+                  Payment: {activePaymentStatus || 'UNPAID'}
                 </span>
               )}
             </div>
-            {order.refundId && (
+            {activeRefundId && (
               <div className="text-[11px]">
-                Refund Reference: <strong className="font-mono">{order.refundId}</strong>
+                Refund Reference: <strong className="font-mono">{activeRefundId}</strong>
               </div>
             )}
-            {isCancelled && order.cancellationReason && (
+            {isCancelled && activeReason && (
               <div className="text-[11px] bg-white/70 border border-rose-200 rounded-lg px-3 py-2 mt-1">
-                Cancellation / Denial Reason Summary: <strong>{order.cancellationReason}</strong>
+                Cancellation / Denial Reason Summary: <strong>{activeReason}</strong>
               </div>
             )}
             {isReturned && (

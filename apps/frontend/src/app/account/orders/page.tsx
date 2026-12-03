@@ -591,6 +591,26 @@ export default function CustomerOrdersPage() {
                                 </span>
                               )
                             )}
+                            {Array.isArray(order.billHistory) && order.billHistory.length > 0 && (
+                              <div className="w-full flex flex-wrap items-center gap-1.5 pt-1">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">Bills:</span>
+                                {order.billHistory.map((b: any) => (
+                                  <Link
+                                    key={b.id}
+                                    href={`/account/orders/${order.id}/invoice?bill=${b.id}`}
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${
+                                      b.status === 'CANCELLED'
+                                        ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                                        : String(b.status || '').startsWith('RETURNED')
+                                        ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                        : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                    }`}
+                                  >
+                                    #{b.version} {b.title} ({b.billNumber})
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
                             {canCancel && (
                               <button
                                 type="button"

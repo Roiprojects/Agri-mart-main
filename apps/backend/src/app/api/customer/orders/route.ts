@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
           cancelledAt: rental.cancelledAt,
           invoiceGenerated: Boolean(rental.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st)),
           invoiceNumber: rental.invoiceNumber || (['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(st) ? `INV-${String(rental.bookingNumber || rental.bookingCode || rental.id).replace(/^(AGM|RNT|SRV)-?/i, '')}` : undefined),
+          billHistory: devDb.ensureBillHistory({ ...rental, orderType: 'RENTAL' }),
           shippingAddress: {
             fullName: rental.customerName || 'Customer',
             mobile: rental.customerMobile || '',
@@ -118,6 +119,7 @@ export async function GET(request: NextRequest) {
           cancelledAt: service.cancelledAt,
           invoiceGenerated: Boolean(service.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st)),
           invoiceNumber: service.invoiceNumber || (['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(st) ? `INV-${String(service.requestCode || service.id).replace(/^(AGM|RNT|SRV)-?/i, '')}` : undefined),
+          billHistory: devDb.ensureBillHistory({ ...service, orderType: 'SERVICE' }),
           shippingAddress: {
             fullName: service.customerName || 'Customer',
             mobile: service.customerMobile || '',
@@ -185,6 +187,7 @@ export async function GET(request: NextRequest) {
     totalAmount: Number(r.totalUpfront || r.rentalAmount || 0),
     invoiceGenerated: Boolean(r.invoiceGenerated || ['APPROVED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].includes(String(r.status || '').toUpperCase())),
     invoiceNumber: r.invoiceNumber,
+    billHistory: devDb.ensureBillHistory({ ...r, orderType: 'RENTAL' }),
     createdAt: r.createdAt,
     assignedWarehouseName: r.warehouseName || 'Regional Hub',
     cancellationReason: r.cancellationReason,
@@ -224,6 +227,7 @@ export async function GET(request: NextRequest) {
     totalAmount: Number(s.estimatedCost || s.advancePaid || 0),
     invoiceGenerated: Boolean(s.invoiceGenerated || ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(String(s.status || '').toUpperCase())),
     invoiceNumber: s.invoiceNumber,
+    billHistory: devDb.ensureBillHistory({ ...s, orderType: 'SERVICE' }),
     createdAt: s.createdAt,
     assignedWarehouseName: s.district || 'Field Dispatch Hub',
     cancellationReason: s.cancellationReason,
