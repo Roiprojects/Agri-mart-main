@@ -4643,13 +4643,13 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Crop Stage
                 </label>
-                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-9 bg-white p-2 relative min-w-0 ${cropStageDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for Crop Stage */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
                       type="text"
                       value={formData.cropStage || ''}
-                      onFocus={() => setCropStageDropdownOpen(true)}
+                      onFocus={() => { setMainReqDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setCropStageDropdownOpen(true); }}
                       onChange={(e) => { const val = e.target.value; setNewCropStageInput(val); setFormData((prev) => ({ ...prev, cropStage: val })); setCropStageDropdownOpen(true); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCropStageDropdownOpen(false); } }}
                       placeholder={'-- Select or Type Crop Stage --'}
@@ -4657,7 +4657,7 @@ export default function PackageOfPracticeForm() {
                     />
                     <button
                       type="button"
-                      onClick={() => setCropStageDropdownOpen((prev) => !prev)}
+                      onClick={() => { setMainReqDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setCropStageDropdownOpen((prev) => !prev); }}
                       className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
                       aria-label="Toggle CropStage options"
                     >
@@ -4677,6 +4677,7 @@ export default function PackageOfPracticeForm() {
                             <button
                               key={stageOption}
                               type="button"
+                              onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setNewCropStageInput('');
                                 setFormData((prev) => ({ ...prev, cropStage: stageOption }));
@@ -4703,13 +4704,13 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Main Requirement
                 </label>
-                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-9 bg-white p-2 relative min-w-0 ${mainReqDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for Main Requirement */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
                       type="text"
                       value={formData.mainRequirement || ''}
-                      onFocus={() => setMainReqDropdownOpen(true)}
+                      onFocus={() => { setCropStageDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setMainReqDropdownOpen(true); }}
                       onChange={(e) => { const val = e.target.value; setNewMainReqInput(val); setFormData((prev) => ({ ...prev, mainRequirement: val })); setMainReqDropdownOpen(true); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMainReqDropdownOpen(false); } }}
                       placeholder={'-- Select or Type Main Requirement --'}
@@ -4717,7 +4718,7 @@ export default function PackageOfPracticeForm() {
                     />
                     <button
                       type="button"
-                      onClick={() => setMainReqDropdownOpen((prev) => !prev)}
+                      onClick={() => { setCropStageDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setMainReqDropdownOpen((prev) => !prev); }}
                       className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
                       aria-label="Toggle MainReq options"
                     >
@@ -4737,6 +4738,7 @@ export default function PackageOfPracticeForm() {
                             <button
                               key={reqOption}
                               type="button"
+                              onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setNewMainReqInput('');
                                 setFormData((prev) => ({ ...prev, mainRequirement: reqOption }));
@@ -4763,21 +4765,21 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Problem Type
                 </label>
-                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-9 bg-white p-2 relative min-w-0 ${problemDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for Problem Type */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
                       type="text"
-                      value={formData.problemFaced || ''}
-                      onFocus={() => setProblemDropdownOpen(true)}
-                      onChange={(e) => { const val = e.target.value; setNewProblemInput(val); setFormData((prev) => ({ ...prev, problemFaced: val })); setProblemDropdownOpen(true); }}
+                      value={formData.problemType || formData.problemFaced || ''}
+                      onFocus={() => { setCropStageDropdownOpen(false); setMainReqDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setProblemDropdownOpen(true); }}
+                      onChange={(e) => { const val = e.target.value; setNewProblemInput(val); setFormData((prev) => ({ ...prev, problemType: val, problemFaced: val })); setProblemDropdownOpen(true); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setProblemDropdownOpen(false); } }}
                       placeholder={'-- Select or Type Problem Faced --'}
                       className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
                     />
                     <button
                       type="button"
-                      onClick={() => setProblemDropdownOpen((prev) => !prev)}
+                      onClick={() => { setCropStageDropdownOpen(false); setMainReqDropdownOpen(false); setServiceAvailabilityDropdownOpen(false); setProblemDropdownOpen((prev) => !prev); }}
                       className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
                       aria-label="Toggle Problem options"
                     >
@@ -4792,14 +4794,15 @@ export default function PackageOfPracticeForm() {
 
                         {/* Problem Type Options List */}
                         {BASE_PROBLEM_TYPES.filter((probOption) => !newProblemInput.trim() || probOption.toLowerCase().includes(newProblemInput.trim().toLowerCase())).map((probOption) => {
-                          const isSelected = formData.problemType === probOption;
+                          const isSelected = (formData.problemType || formData.problemFaced) === probOption;
                           return (
                             <button
                               key={probOption}
                               type="button"
+                              onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setNewProblemInput('');
-                                setFormData((prev) => ({ ...prev, problemType: probOption }));
+                                setFormData((prev) => ({ ...prev, problemType: probOption, problemFaced: probOption }));
                                 setProblemDropdownOpen(false);
                               }}
                               className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
@@ -4823,13 +4826,13 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Service Availability
                 </label>
-                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-9 bg-white p-2 relative min-w-0 ${serviceAvailabilityDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for Service Availability */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
                       type="text"
                       value={formData.serviceAvailability || ''}
-                      onFocus={() => setServiceAvailabilityDropdownOpen(true)}
+                      onFocus={() => { setCropStageDropdownOpen(false); setMainReqDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen(true); }}
                       onChange={(e) => { const val = e.target.value; setNewServiceAvailabilityInput(val); setFormData((prev) => ({ ...prev, serviceAvailability: val })); setServiceAvailabilityDropdownOpen(true); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setServiceAvailabilityDropdownOpen(false); } }}
                       placeholder={'-- Select or Type Service Activity --'}
@@ -4837,7 +4840,7 @@ export default function PackageOfPracticeForm() {
                     />
                     <button
                       type="button"
-                      onClick={() => setServiceAvailabilityDropdownOpen((prev) => !prev)}
+                      onClick={() => { setCropStageDropdownOpen(false); setMainReqDropdownOpen(false); setProblemDropdownOpen(false); setServiceAvailabilityDropdownOpen((prev) => !prev); }}
                       className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
                       aria-label="Toggle ServiceAvailability options"
                     >
@@ -4857,6 +4860,7 @@ export default function PackageOfPracticeForm() {
                             <button
                               key={servOption}
                               type="button"
+                              onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setNewServiceAvailabilityInput('');
                                 setFormData((prev) => ({ ...prev, serviceAvailability: servOption }));
