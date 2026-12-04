@@ -1284,6 +1284,42 @@ export default function PackageOfPracticeForm() {
   const [visitAppTypeDropdownOpen, setVisitAppTypeDropdownOpen] = useState(false);
   const [newVisitAppTypeInput, setNewVisitAppTypeInput] = useState('');
 
+  // Close any open custom dropdown when clicking anywhere outside a dropdown container
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('[data-pop-dropdown="true"]')) {
+        return;
+      }
+      setSoilDropdownOpen(false);
+      setIrrigationDropdownOpen(false);
+      setCropTypeDropdownOpen(false);
+      setCropDropdownOpen(false);
+      setVarietyDropdownOpen(false);
+      setStateDropdownOpen(false);
+      setDistrictDropdownOpen(false);
+      setProblemDropdownOpen(false);
+      setServiceAvailabilityDropdownOpen(false);
+      setSolutionDropdownOpen(false);
+      setMainReqDropdownOpen(false);
+      setCropStageDropdownOpen(false);
+      setMaterialsDropdownOpen(false);
+      setEquipmentDropdownOpen(false);
+      setVisitCropStageDropdownOpen(false);
+      setVisitAppTypeDropdownOpen(false);
+      setExtraCropTypeOpenId(null);
+      setExtraCropOpenId(null);
+      setExtraVarietyOpenId(null);
+      setExtraCurrentCropStageOpenId(null);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, []);
+
   // Dropdown states inside 2. Practice by Farmers by His Experience
   const [farmerPracticeDropdownOpen, setFarmerPracticeDropdownOpen] = useState(false);
   const [newFarmerPracticeInput, setNewFarmerPracticeInput] = useState('');
@@ -1390,6 +1426,61 @@ export default function PackageOfPracticeForm() {
         maximumAge: 0,
       }
     );
+  };
+
+  const handleUsePreviousCropLocation = (cropBlockId: string, blockIndex: number) => {
+    setFormData((prev) => {
+      const list = prev.additionalCrops || [];
+      let sourceLoc = '';
+      let sourceLat: any = '';
+      let sourceLng: any = '';
+      let sourceAcc: any = '';
+      let sourceSurvey = '';
+
+      for (let i = blockIndex - 1; i >= 0; i--) {
+        if (list[i]?.gpsLocation) {
+          sourceLoc = list[i].gpsLocation || '';
+          sourceLat = list[i].gpsLatitude ?? '';
+          sourceLng = list[i].gpsLongitude ?? '';
+          sourceAcc = list[i].gpsAccuracy ?? '';
+          sourceSurvey = list[i].surveyNumber || '';
+          break;
+        }
+      }
+
+      if (!sourceLoc) {
+        sourceLoc = prev.gpsLocation || '';
+        sourceLat = prev.gpsLatitude ?? '';
+        sourceLng = prev.gpsLongitude ?? '';
+        sourceAcc = prev.gpsAccuracy ?? '';
+        sourceSurvey = prev.surveyNumber || '';
+      }
+
+      if (!sourceLoc && !sourceSurvey) {
+        setGpsError((errPrev) => ({
+          ...errPrev,
+          [cropBlockId]: 'No previous crop GPS location or Survey Number found yet. Please capture or enter it on Crop #1 first.',
+        }));
+        return prev;
+      }
+
+      setGpsError((errPrev) => ({ ...errPrev, [cropBlockId]: null }));
+      return {
+        ...prev,
+        additionalCrops: list.map((item) =>
+          item.id === cropBlockId
+            ? {
+                ...item,
+                gpsLocation: sourceLoc || item.gpsLocation,
+                gpsLatitude: sourceLat !== '' ? sourceLat : item.gpsLatitude,
+                gpsLongitude: sourceLng !== '' ? sourceLng : item.gpsLongitude,
+                gpsAccuracy: sourceAcc !== '' ? sourceAcc : item.gpsAccuracy,
+                surveyNumber: item.surveyNumber || sourceSurvey,
+              }
+            : item
+        ),
+      };
+    });
   };
 
   // Field Camera Modal State for photographing crops and saving to DB
@@ -2755,15 +2846,15 @@ export default function PackageOfPracticeForm() {
           <div className="max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 bg-agri-yellow text-agri-dark text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
               <ClipboardList className="w-3.5 h-3.5" />
-              Agronomic Science & Crop Management
+              Step-by-Step Crop Guide for Farmers
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-              Package of Practice (POP)
+              Step-by-Step Crop Guide (POP)
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              A comprehensive, university-tested agronomic roadmap providing farmers with verified step-by-step guidance across all phenological stages — from land preparation and seed treatment to precision harvesting.
+              Follow these simple steps for your crop — from land preparation and sowing to watering, fertilizer, pest care, and harvest.
             </p>
           </div>
 
@@ -2954,7 +3045,13 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 1. FARM PROFILE (Emerald Theme)                       */}
           {/* ===================================================== */}
-          <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 shadow-sm overflow-hidden">
+          <div
+            className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 shadow-sm relative ${
+              stateDropdownOpen || districtDropdownOpen || soilDropdownOpen || irrigationDropdownOpen
+                ? 'z-40'
+                : 'z-10'
+            }`}
+          >
             <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3 rounded-t-[14px] flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-amber-400 text-emerald-950 font-black text-sm flex items-center justify-center shadow-xs">
@@ -2967,7 +3064,7 @@ export default function PackageOfPracticeForm() {
               </span>
             </div>
 
-            <div className="bg-white text-black">
+            <div className="bg-white text-black rounded-b-[14px]">
               <div className="grid grid-cols-1 md:grid-cols-12 border-b border-emerald-200">
                 {/* Farmer Name */}
                 <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
@@ -3118,7 +3215,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   District
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-4 bg-white p-2 relative min-w-0 ${districtDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for District */}
                   <button
                     type="button"
@@ -3138,7 +3235,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other District" + Text Box on 1st Row & ONLY Selected State's Districts */}
                   {districtDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
                         {/* 1st Row at the Top of the Column: "Other District" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
@@ -3205,7 +3302,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   State
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
+                <div data-pop-dropdown="true" className={`md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0 ${stateDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for State */}
                   <button
                     type="button"
@@ -3222,7 +3319,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other State" + Text Box on 1st Row & All Indian States */}
                   {stateDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
                         {/* 1st Row at the Top of the Column: "Other State" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
@@ -3342,7 +3439,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Soil Type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button */}
                   <button
                     type="button"
@@ -3359,7 +3456,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Soil" + Text Box on the 1st Row at the Top of the Column */}
                   {soilDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
                         {/* 1st Row at the Top of the Column: "Other Soil" + Text Box next to it (No Save button, does not add to scroll list) */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
@@ -3418,7 +3515,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-950 flex items-center border-b md:border-b-0 md:border-r border-emerald-200 min-w-0">
                   Irrigation Type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Irrigation Type */}
                   <button
                     type="button"
@@ -3435,7 +3532,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Irrigation" + Text Box on the 1st Row at the Top of the Column */}
                   {irrigationDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
                         {/* 1st Row at the Top of the Column: "Other Irrigation" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
@@ -3508,7 +3605,7 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 2. CROP SELECTION (Amber / Golden Theme)              */}
           {/* ===================================================== */}
-          <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm overflow-hidden">
+          <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-40' : 'z-10'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
@@ -3543,7 +3640,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop type
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Type */}
                   <button
                     type="button"
@@ -3560,7 +3657,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Crop Type" + Text Box on the 1st Row at the Top of the Column */}
                   {cropTypeDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
                         {/* 1st Row at the Top of the Column: "Other Crop Type" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
@@ -3616,7 +3713,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Crop
                 </label>
-                <div className="md:col-span-4 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop */}
                   <button
                     type="button"
@@ -3633,7 +3730,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Crop" + Text Box on the 1st Row at the Top of the Column */}
                   {cropDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
                         {/* 1st Row at the Top of the Column: "Other Crop" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
@@ -3698,7 +3795,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Variety
                 </label>
-                <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Variety */}
                   <button
                     type="button"
@@ -3715,7 +3812,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Variety" on the 1st Row at the Top */}
                   {varietyDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
                         {/* 1st Row at the Top: "Other Variety" + Text Box */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
@@ -4008,7 +4105,7 @@ export default function PackageOfPracticeForm() {
                     <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop type
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4025,7 +4122,7 @@ export default function PackageOfPracticeForm() {
                       </button>
 
                       {isExtraTypeOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
                             <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
                               <span className="text-xs font-bold text-black shrink-0">
@@ -4079,7 +4176,7 @@ export default function PackageOfPracticeForm() {
                     <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Crop
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 relative min-w-0">
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4096,7 +4193,7 @@ export default function PackageOfPracticeForm() {
                       </button>
 
                       {isExtraCropOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
                             <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
                               <span className="text-xs font-bold text-black shrink-0">
@@ -4153,7 +4250,7 @@ export default function PackageOfPracticeForm() {
                     <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Variety
                     </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -4170,7 +4267,7 @@ export default function PackageOfPracticeForm() {
                       </button>
 
                       {isExtraVarietyOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
                             {/* 1st Row at the Top: "Other Variety" + Text Box */}
                             <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
@@ -4325,8 +4422,8 @@ export default function PackageOfPracticeForm() {
                             type="button"
                             onClick={() => handleCaptureExactGps(cropBlock.id)}
                             disabled={isCapturingGps[cropBlock.id]}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
-                            title="Click to take exact GPS coordinates of this crop location"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shrink-0 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
+                            title="Take current GPS coordinates for this new crop"
                           >
                             {isCapturingGps[cropBlock.id] ? (
                               <>
@@ -4336,9 +4433,18 @@ export default function PackageOfPracticeForm() {
                             ) : (
                               <>
                                 <Navigation className="w-3.5 h-3.5 text-amber-300" />
-                                <span>Capture GPS</span>
+                                <span>Current GPS</span>
                               </>
                             )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUsePreviousCropLocation(cropBlock.id, idx)}
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs flex items-center gap-1 shrink-0 shadow-xs transition active:scale-95 cursor-pointer"
+                            title="Auto-fill GPS location & Survey Number from the previous/first crop"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                            <span>Use Old Location</span>
                           </button>
                         </div>
 
@@ -4359,7 +4465,7 @@ export default function PackageOfPracticeForm() {
                               </a>
                             </div>
                           ) : (
-                            <span className="text-slate-400 italic">Click "Capture GPS" to detect exact plot coordinates</span>
+                            <span className="text-slate-400 italic">Choose &ldquo;Current GPS&rdquo; for a new location or &ldquo;Use Old Location&rdquo; to copy from previous crop</span>
                           )}
                         </div>
                         {gpsError[cropBlock.id] && (
@@ -4474,7 +4580,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Stage" + Text Box on the 1st Row at the Top of the Column */}
                   {cropStageDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                         {/* 1st Row at the Top of the Column: "Other Stage" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
@@ -4550,7 +4656,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Requirement" + Text Box on the 1st Row at the Top of the Column */}
                   {mainReqDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                         {/* 1st Row at the Top of the Column: "Other Requirement" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
@@ -4626,7 +4732,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Problem" + Text Box on the 1st Row at the Top of the Column */}
                   {problemDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                         {/* 1st Row at the Top of the Column: "Other Problem" + Text Box next to it */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
@@ -4702,7 +4808,7 @@ export default function PackageOfPracticeForm() {
 
                   {/* Dropdown Menu with "Other Service" + Text Box on the 1st Row at the Top of the Column */}
                   {serviceAvailabilityDropdownOpen && (
-                    <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                         {/* 1st Row: Other Service Activity */}
                         <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
@@ -4824,7 +4930,7 @@ export default function PackageOfPracticeForm() {
                         </button>
 
                         {materialsDropdownOpen && (
-                          <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                             <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                               <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
                                 <span className="text-xs font-bold text-black shrink-0">
@@ -4946,7 +5052,7 @@ export default function PackageOfPracticeForm() {
                         </button>
 
                         {equipmentDropdownOpen && (
-                          <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                             <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
                               <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
                                 <span className="text-xs font-bold text-black shrink-0">
