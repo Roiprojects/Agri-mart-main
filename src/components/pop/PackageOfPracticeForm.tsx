@@ -3439,52 +3439,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className={`md:col-span-4 bg-white p-2 relative min-w-0 ${districtDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for District */}
-                  <button
-                    type="button"
-                    onClick={() => setDistrictDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.district ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.district ||
-                        (formData.state
-                          ? `-- Select ${formData.state} District --`
-                          : '-- Select State First or Enter District --')}
-                    </span>
-                    <span className="text-emerald-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.district || ''}
+                      onFocus={() => setDistrictDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewDistrictInput(val); setFormData((prev) => ({ ...prev, district: val })); setDistrictDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setDistrictDropdownOpen(false); } }}
+                      placeholder={formData.state ? `-- Select or Type ${formData.state} District --` : '-- Select or Type District --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDistrictDropdownOpen((prev) => !prev)}
+                      className="text-emerald-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle District options"
+                    >
                       {districtDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other District" + Text Box on 1st Row & ONLY Selected State's Districts */}
                   {districtDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
-                        {/* 1st Row at the Top of the Column: "Other District" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other District
-                          </span>
-                          <input
-                            type="text"
-                            value={newDistrictInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewDistrictInput(val);
-                              setFormData((prev) => ({ ...prev, district: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setDistrictDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the district name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
 
                         {/* District Options List — Strictly Only the Selected State's Districts */}
                         {availableStateDistricts.length > 0 ? (
@@ -3529,56 +3507,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className={`md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0 ${stateDropdownOpen ? 'z-[80]' : ''}`}>
                   {/* Custom Dropdown Trigger Button for State */}
-                  <button
-                    type="button"
-                    onClick={() => setStateDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.state ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.state || '-- Select or Enter State --'}
-                    </span>
-                    <span className="text-emerald-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.state || ''}
+                      onFocus={() => setStateDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewStateInput(val); setFormData((prev) => ({ ...prev, state: val, district: STATE_DISTRICTS_MAP[val]?.includes(prev.district) ? prev.district : '' })); setStateDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setStateDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type State --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setStateDropdownOpen((prev) => !prev)}
+                      className="text-emerald-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle State options"
+                    >
                       {stateDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other State" + Text Box on 1st Row & All Indian States */}
                   {stateDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
-                        {/* 1st Row at the Top of the Column: "Other State" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other State
-                          </span>
-                          <input
-                            type="text"
-                            value={newStateInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewStateInput(val);
-                              setFormData((prev) => ({
-                                ...prev,
-                                state: val,
-                                district:
-                                  STATE_DISTRICTS_MAP[val]?.includes(prev.district)
-                                    ? prev.district
-                                    : '',
-                              }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setStateDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the state name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
 
                         {/* All Indian States Options List */}
                         {INDIAN_STATES.filter((st) => !newStateInput.trim() || st.toLowerCase().includes(newStateInput.trim().toLowerCase())).map((st) => {
@@ -3669,49 +3621,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button */}
-                  <button
-                    type="button"
-                    onClick={() => setSoilDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.soilType ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.soilType || '-- Select or Enter Soil Type --'}
-                    </span>
-                    <span className="text-emerald-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.soilType || ''}
+                      onFocus={() => setSoilDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewSoilInput(val); setFormData((prev) => ({ ...prev, soilType: val })); setSoilDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setSoilDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Soil Type --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSoilDropdownOpen((prev) => !prev)}
+                      className="text-emerald-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle Soil options"
+                    >
                       {soilDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Soil" + Text Box on the 1st Row at the Top of the Column */}
                   {soilDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
-                        {/* 1st Row at the Top of the Column: "Other Soil" + Text Box next to it (No Save button, does not add to scroll list) */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Soil
-                          </span>
-                          <input
-                            type="text"
-                            value={newSoilInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewSoilInput(val);
-                              setFormData((prev) => ({ ...prev, soilType: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setSoilDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the soil name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
 
                         {/* Soil Type Options List (Only standard soil options in scroll) */}
                         {BASE_SOIL_TYPES.filter((soilOption) => !newSoilInput.trim() || soilOption.toLowerCase().includes(newSoilInput.trim().toLowerCase())).map((soilOption) => {
@@ -3748,49 +3681,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-emerald-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Irrigation Type */}
-                  <button
-                    type="button"
-                    onClick={() => setIrrigationDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.irrigationType ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.irrigationType || '-- Select or Enter Irrigation Type --'}
-                    </span>
-                    <span className="text-emerald-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.irrigationType || ''}
+                      onFocus={() => setIrrigationDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewIrrigationInput(val); setFormData((prev) => ({ ...prev, irrigationType: val })); setIrrigationDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setIrrigationDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Irrigation Type --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIrrigationDropdownOpen((prev) => !prev)}
+                      className="text-emerald-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle Irrigation options"
+                    >
                       {irrigationDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Irrigation" + Text Box on the 1st Row at the Top of the Column */}
                   {irrigationDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-emerald-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-emerald-100">
-                        {/* 1st Row at the Top of the Column: "Other Irrigation" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-emerald-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Irrigation
-                          </span>
-                          <input
-                            type="text"
-                            value={newIrrigationInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewIrrigationInput(val);
-                              setFormData((prev) => ({ ...prev, irrigationType: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setIrrigationDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the irrigation name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
 
                         {/* Irrigation Type Options List */}
                         {BASE_IRRIGATION_TYPES.filter((irrOption) => !newIrrigationInput.trim() || irrOption.toLowerCase().includes(newIrrigationInput.trim().toLowerCase())).map((irrOption) => {
@@ -3876,49 +3790,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Type */}
-                  <button
-                    type="button"
-                    onClick={() => setCropTypeDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.cropType ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.cropType || '-- Select or Enter Crop Type --'}
-                    </span>
-                    <span className="text-amber-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.cropType || ''}
+                      onFocus={() => setCropTypeDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewCropTypeInput(val); setFormData((prev) => ({ ...prev, cropType: val })); setCropTypeDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCropTypeDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Crop Type --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCropTypeDropdownOpen((prev) => !prev)}
+                      className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle CropType options"
+                    >
                       {cropTypeDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Crop Type" + Text Box on the 1st Row at the Top of the Column */}
                   {cropTypeDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-                        {/* 1st Row at the Top of the Column: "Other Crop Type" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Crop Type
-                          </span>
-                          <input
-                            type="text"
-                            value={newCropTypeInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewCropTypeInput(val);
-                              setFormData((prev) => ({ ...prev, cropType: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setCropTypeDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the crop type"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                          />
-                        </div>
 
                         {/* Crop Type Options List */}
                         {BASE_CROP_TYPES.filter((cropTypeOption) => !newCropTypeInput.trim() || cropTypeOption.toLowerCase().includes(newCropTypeInput.trim().toLowerCase())).map((cropTypeOption) => {
@@ -3952,52 +3847,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop */}
-                  <button
-                    type="button"
-                    onClick={() => setCropDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.crop ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.crop || '-- Select or Enter Crop --'}
-                    </span>
-                    <span className="text-amber-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.crop || ''}
+                      onFocus={() => setCropDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewCropInput(val); setFormData((prev) => ({ ...prev, crop: val })); setCropDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCropDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Crop --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCropDropdownOpen((prev) => !prev)}
+                      className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle Crop options"
+                    >
                       {cropDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Crop" + Text Box on the 1st Row at the Top of the Column */}
                   {cropDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-                        {/* 1st Row at the Top of the Column: "Other Crop" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Crop
-                          </span>
-                          <input
-                            type="text"
-                            value={newCropInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewCropInput(val);
-                              setFormData((prev) => ({ ...prev, crop: val }));
-                              if (val && POP_PRESETS[val]) {
-                                setSchedule(POP_PRESETS[val].schedule);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setCropDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the crop name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                          />
-                        </div>
 
                         {/* Crop Options List */}
                         {BASE_CROPS.filter((cropOption) => !newCropInput.trim() || cropOption.toLowerCase().includes(newCropInput.trim().toLowerCase())).map((cropOption) => {
@@ -4037,89 +3910,66 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Variety */}
-                  <button
-                    type="button"
-                    onClick={() => setVarietyDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.variety ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.variety || '-- Select or Enter Variety --'}
-                    </span>
-                    <span className="text-amber-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.variety || ''}
+                      onFocus={() => setVarietyDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewVarietyInput(val); setFormData((prev) => ({ ...prev, variety: val })); setVarietyDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setVarietyDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Variety --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setVarietyDropdownOpen((prev) => !prev)}
+                      className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle Variety options"
+                    >
                       {varietyDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
-                  {/* Dropdown Menu with "Other Variety" on the 1st Row at the Top */}
+                  {/* Dropdown Menu with Variety Options */}
                   {varietyDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
-                        {/* 1st Row at the Top: "Other Variety" + Text Box */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Variety
-                          </span>
-                          <input
-                            type="text"
-                            value={newVarietyInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewVarietyInput(val);
-                              setFormData((prev) => ({ ...prev, variety: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setVarietyDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the variety"
-                            className="flex-1 bg-white px-3 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-400 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-500"
-                          />
-                          {newVarietyInput.trim() && (
-                            <button
-                              type="button"
-                              onClick={() => setVarietyDropdownOpen(false)}
-                              className="text-[11px] font-bold px-2 py-0.5 bg-amber-600 text-white rounded hover:bg-amber-700 cursor-pointer"
-                            >
-                              Done
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Variety Options Grouped by Category */}
-                        {CROP_VARIETIES_BY_CATEGORY.map((group) => (
-                          <div key={group.category} className="py-1">
-                            <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
-                              {group.category}
+                        {CROP_VARIETIES_BY_CATEGORY.map((group) => {
+                          const q = newVarietyInput.trim().toLowerCase();
+                          const filteredVarieties = q
+                            ? group.varieties.filter((v) => v.toLowerCase().includes(q))
+                            : group.varieties;
+                          if (filteredVarieties.length === 0) return null;
+                          return (
+                            <div key={group.category} className="py-1">
+                              <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
+                                {group.category}
+                              </div>
+                              {filteredVarieties.map((varOption) => {
+                                const isSelected = formData.variety === varOption;
+                                return (
+                                  <button
+                                    key={varOption}
+                                    type="button"
+                                    onClick={() => {
+                                      setNewVarietyInput('');
+                                      setFormData((prev) => ({ ...prev, variety: varOption }));
+                                      setVarietyDropdownOpen(false);
+                                    }}
+                                    className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                      isSelected
+                                        ? 'bg-amber-500 text-slate-950 font-bold'
+                                        : 'bg-white hover:bg-amber-50 text-black'
+                                    }`}
+                                  >
+                                    <span>{varOption}</span>
+                                    {isSelected && <span className="text-xs font-black">✓</span>}
+                                  </button>
+                                );
+                              })}
                             </div>
-                            {group.varieties.map((varOption) => {
-                              const isSelected = formData.variety === varOption;
-                              return (
-                                <button
-                                  key={varOption}
-                                  type="button"
-                                  onClick={() => {
-                                    setNewVarietyInput('');
-                                    setFormData((prev) => ({ ...prev, variety: varOption }));
-                                    setVarietyDropdownOpen(false);
-                                  }}
-                                  className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-amber-500 text-slate-950 font-bold'
-                                      : 'bg-white hover:bg-amber-50 text-black'
-                                  }`}
-                                >
-                                  <span>{varOption}</span>
-                                  {isSelected && <span className="text-xs font-black">✓</span>}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -4349,49 +4199,26 @@ export default function PackageOfPracticeForm() {
                       Crop type
                     </label>
                     <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExtraCropTypeOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))
-                        }
-                        className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                      >
-                        <span className={cropBlock.cropType ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                          {cropBlock.cropType || '-- Select or Enter Crop Type --'}
-                        </span>
-                        <span className="text-amber-700 text-xs font-black">
-                          {isExtraTypeOpen ? '▲' : '▼'}
-                        </span>
-                      </button>
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.cropType || ''}
+                          onFocus={() => setExtraCropTypeOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'cropType', val);
+                            setExtraCropTypeOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Crop Type --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraCropTypeOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraTypeOpen ? '▲' : '▼'}</button>
+                      </div>
 
                       {isExtraTypeOpen && (
                         <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-                            <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                              <span className="text-xs font-bold text-black shrink-0">
-                                Other Crop Type
-                              </span>
-                              <input
-                                type="text"
-                                value={customTypeVal}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                                  handleUpdateAdditionalCrop(cropBlock.id, 'cropType', val);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    setExtraCropTypeOpenId(null);
-                                  }
-                                }}
-                                placeholder="Enter the crop type"
-                                className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                              />
-                            </div>
 
                             {BASE_CROP_TYPES.map((cropTypeOption) => {
                               const isSelected = cropBlock.cropType === cropTypeOption;
@@ -4423,49 +4250,26 @@ export default function PackageOfPracticeForm() {
                       Crop
                     </label>
                     <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExtraCropOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))
-                        }
-                        className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                      >
-                        <span className={cropBlock.crop ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                          {cropBlock.crop || '-- Select or Enter Crop --'}
-                        </span>
-                        <span className="text-amber-700 text-xs font-black">
-                          {isExtraCropOpen ? '▲' : '▼'}
-                        </span>
-                      </button>
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.crop || ''}
+                          onFocus={() => setExtraCropOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'crop', val);
+                            setExtraCropOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Crop --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraCropOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraCropOpen ? '▲' : '▼'}</button>
+                      </div>
 
                       {isExtraCropOpen && (
                         <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-                            <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                              <span className="text-xs font-bold text-black shrink-0">
-                                Other Crop
-                              </span>
-                              <input
-                                type="text"
-                                value={customCropVal}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                                  handleUpdateAdditionalCrop(cropBlock.id, 'crop', val);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    setExtraCropOpenId(null);
-                                  }
-                                }}
-                                placeholder="Enter the crop name"
-                                className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                              />
-                            </div>
 
                             {BASE_CROPS.map((cropOption) => {
                               const isSelected = cropBlock.crop === cropOption;
@@ -4500,90 +4304,62 @@ export default function PackageOfPracticeForm() {
                       Variety
                     </label>
                     <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExtraVarietyOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))
-                        }
-                        className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                      >
-                        <span className={cropBlock.variety ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                          {cropBlock.variety || '-- Select or Enter Variety --'}
-                        </span>
-                        <span className="text-amber-700 text-xs font-black">
-                          {isExtraVarietyOpen ? '▲' : '▼'}
-                        </span>
-                      </button>
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.variety || ''}
+                          onFocus={() => setExtraVarietyOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'variety', val);
+                            setExtraVarietyOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Variety --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraVarietyOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraVarietyOpen ? '▲' : '▼'}</button>
+                      </div>
 
                       {isExtraVarietyOpen && (
                         <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
                           <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
-                            {/* 1st Row at the Top: "Other Variety" + Text Box */}
-                            <div className="w-full px-3.5 py-2 bg-white hover:bg-amber-50/50 flex items-center gap-2.5">
-                              <span className="text-xs font-bold text-black shrink-0">
-                                Other Variety
-                              </span>
-                              <input
-                                type="text"
-                                value={customVarietyVal}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                                  handleUpdateAdditionalCrop(cropBlock.id, 'variety', val);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    setExtraVarietyOpenId(null);
-                                  }
-                                }}
-                                placeholder="Enter the variety"
-                                className="flex-1 bg-white px-3 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-amber-400 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-500"
-                              />
-                              {customVarietyVal.trim() && (
-                                <button
-                                  type="button"
-                                  onClick={() => setExtraVarietyOpenId(null)}
-                                  className="text-[11px] font-bold px-2 py-0.5 bg-amber-600 text-white rounded hover:bg-amber-700 cursor-pointer"
-                                >
-                                  Done
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Variety Options Grouped by Category */}
-                            {CROP_VARIETIES_BY_CATEGORY.map((group) => (
-                              <div key={group.category} className="py-1">
-                                <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
-                                  {group.category}
+                            {CROP_VARIETIES_BY_CATEGORY.map((group) => {
+                              const q = customVarietyVal.trim().toLowerCase();
+                              const filteredVarieties = q
+                                ? group.varieties.filter((v) => v.toLowerCase().includes(q))
+                                : group.varieties;
+                              if (filteredVarieties.length === 0) return null;
+                              return (
+                                <div key={group.category} className="py-1">
+                                  <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
+                                    {group.category}
+                                  </div>
+                                  {filteredVarieties.map((varOption) => {
+                                    const isSelected = cropBlock.variety === varOption;
+                                    return (
+                                      <button
+                                        key={varOption}
+                                        type="button"
+                                        onClick={() => {
+                                          setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
+                                          handleUpdateAdditionalCrop(cropBlock.id, 'variety', varOption);
+                                          setExtraVarietyOpenId(null);
+                                        }}
+                                        className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                          isSelected
+                                            ? 'bg-amber-500 text-slate-950 font-bold'
+                                            : 'bg-white hover:bg-amber-50 text-black'
+                                        }`}
+                                      >
+                                        <span>{varOption}</span>
+                                        {isSelected && <span className="text-xs font-black">✓</span>}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
-                                {group.varieties.map((varOption) => {
-                                  const isSelected = cropBlock.variety === varOption;
-                                  return (
-                                    <button
-                                      key={varOption}
-                                      type="button"
-                                      onClick={() => {
-                                        setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
-                                        handleUpdateAdditionalCrop(cropBlock.id, 'variety', varOption);
-                                        setExtraVarietyOpenId(null);
-                                      }}
-                                      className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
-                                        isSelected
-                                          ? 'bg-amber-500 text-slate-950 font-bold'
-                                          : 'bg-white hover:bg-amber-50 text-black'
-                                      }`}
-                                    >
-                                      <span>{varOption}</span>
-                                      {isSelected && <span className="text-xs font-black">✓</span>}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       )}
@@ -4869,49 +4645,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Stage */}
-                  <button
-                    type="button"
-                    onClick={() => setCropStageDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.cropStage ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.cropStage || '-- Select or Enter Crop Stage --'}
-                    </span>
-                    <span className="text-sky-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.cropStage || ''}
+                      onFocus={() => setCropStageDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewCropStageInput(val); setFormData((prev) => ({ ...prev, cropStage: val })); setCropStageDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCropStageDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Crop Stage --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCropStageDropdownOpen((prev) => !prev)}
+                      className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle CropStage options"
+                    >
                       {cropStageDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Stage" + Text Box on the 1st Row at the Top of the Column */}
                   {cropStageDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
-                        {/* 1st Row at the Top of the Column: "Other Stage" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Stage
-                          </span>
-                          <input
-                            type="text"
-                            value={newCropStageInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewCropStageInput(val);
-                              setFormData((prev) => ({ ...prev, cropStage: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setCropStageDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the crop stage"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                          />
-                        </div>
 
                         {/* Crop Stage Options List */}
                         {BASE_CROP_STAGES.filter((stageOption) => !newCropStageInput.trim() || stageOption.toLowerCase().includes(newCropStageInput.trim().toLowerCase())).map((stageOption) => {
@@ -4948,49 +4705,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Main Requirement */}
-                  <button
-                    type="button"
-                    onClick={() => setMainReqDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.mainRequirement ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.mainRequirement || '-- Select or Enter Main Requirement --'}
-                    </span>
-                    <span className="text-sky-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.mainRequirement || ''}
+                      onFocus={() => setMainReqDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewMainReqInput(val); setFormData((prev) => ({ ...prev, mainRequirement: val })); setMainReqDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMainReqDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Main Requirement --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMainReqDropdownOpen((prev) => !prev)}
+                      className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle MainReq options"
+                    >
                       {mainReqDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Requirement" + Text Box on the 1st Row at the Top of the Column */}
                   {mainReqDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
-                        {/* 1st Row at the Top of the Column: "Other Requirement" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Requirement
-                          </span>
-                          <input
-                            type="text"
-                            value={newMainReqInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewMainReqInput(val);
-                              setFormData((prev) => ({ ...prev, mainRequirement: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setMainReqDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the requirement name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                          />
-                        </div>
 
                         {/* Main Requirement Options List */}
                         {BASE_MAIN_REQUIREMENTS.filter((reqOption) => !newMainReqInput.trim() || reqOption.toLowerCase().includes(newMainReqInput.trim().toLowerCase())).map((reqOption) => {
@@ -5027,49 +4765,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Problem Type */}
-                  <button
-                    type="button"
-                    onClick={() => setProblemDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.problemType ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.problemType || '-- Select or Enter Problem Type --'}
-                    </span>
-                    <span className="text-sky-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.problemFaced || ''}
+                      onFocus={() => setProblemDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewProblemInput(val); setFormData((prev) => ({ ...prev, problemFaced: val })); setProblemDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setProblemDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Problem Faced --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setProblemDropdownOpen((prev) => !prev)}
+                      className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle Problem options"
+                    >
                       {problemDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Problem" + Text Box on the 1st Row at the Top of the Column */}
                   {problemDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
-                        {/* 1st Row at the Top of the Column: "Other Problem" + Text Box next to it */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Problem
-                          </span>
-                          <input
-                            type="text"
-                            value={newProblemInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewProblemInput(val);
-                              setFormData((prev) => ({ ...prev, problemType: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setProblemDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter the problem name"
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                          />
-                        </div>
 
                         {/* Problem Type Options List */}
                         {BASE_PROBLEM_TYPES.filter((probOption) => !newProblemInput.trim() || probOption.toLowerCase().includes(newProblemInput.trim().toLowerCase())).map((probOption) => {
@@ -5106,49 +4825,30 @@ export default function PackageOfPracticeForm() {
                 </label>
                 <div className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Service Availability */}
-                  <button
-                    type="button"
-                    onClick={() => setServiceAvailabilityDropdownOpen((prev) => !prev)}
-                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className={formData.serviceAvailability ? 'text-black font-semibold' : 'text-neutral-400 font-normal'}>
-                      {formData.serviceAvailability || '-- Select or Enter Service Availability --'}
-                    </span>
-                    <span className="text-sky-700 text-xs font-black">
+                  <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={formData.serviceAvailability || ''}
+                      onFocus={() => setServiceAvailabilityDropdownOpen(true)}
+                      onChange={(e) => { const val = e.target.value; setNewServiceAvailabilityInput(val); setFormData((prev) => ({ ...prev, serviceAvailability: val })); setServiceAvailabilityDropdownOpen(true); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setServiceAvailabilityDropdownOpen(false); } }}
+                      placeholder={'-- Select or Type Service Activity --'}
+                      className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setServiceAvailabilityDropdownOpen((prev) => !prev)}
+                      className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                      aria-label="Toggle ServiceAvailability options"
+                    >
                       {serviceAvailabilityDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {/* Dropdown Menu with "Other Service" + Text Box on the 1st Row at the Top of the Column */}
                   {serviceAvailabilityDropdownOpen && (
                     <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                       <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
-                        {/* 1st Row: Other Service Activity */}
-                        <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-black shrink-0">
-                            Other Service
-                          </span>
-                          <input
-                            type="text"
-                            value={newServiceAvailabilityInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setNewServiceAvailabilityInput(val);
-                              setFormData((prev) => ({ ...prev, serviceAvailability: val }));
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                setServiceAvailabilityDropdownOpen(false);
-                              }
-                            }}
-                            placeholder="Enter service activity..."
-                            className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                          />
-                        </div>
 
                         {/* Service Availability Options List */}
                         {BASE_SERVICE_AVAILABILITIES.filter((servOption) => !newServiceAvailabilityInput.trim() || servOption.toLowerCase().includes(newServiceAvailabilityInput.trim().toLowerCase())).map((servOption) => {
@@ -5221,71 +4921,42 @@ export default function PackageOfPracticeForm() {
                       (formData.farmMaterial && formData.farmMaterial !== 'No')) && (
                       <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
                         <div data-pop-dropdown="true" className="flex-1 min-w-[180px] relative">
-                        <button
-                          type="button"
-                          onClick={() => setMaterialsDropdownOpen((prev) => !prev)}
-                          className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                        >
-                          <span
-                            className={
-                              formData.farmMaterial && formData.farmMaterial !== 'No'
-                                ? 'text-black font-semibold'
-                                : 'text-neutral-400 font-normal'
-                            }
+                        <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={formData.farmMaterial && formData.farmMaterial !== 'No' ? formData.farmMaterial : ''}
+                            onFocus={() => setMaterialsDropdownOpen(true)}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setNewMaterialInput(val);
+                              setMaterialSearch(val);
+                              setFormData((prev) => ({ ...prev, farmMaterial: val }));
+                              setMaterialsDropdownOpen(true);
+                            }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMaterialsDropdownOpen(false); } }}
+                            placeholder="-- Select or Type Product / Material --"
+                            className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setMaterialsDropdownOpen((prev) => !prev)}
+                            className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                            aria-label="Toggle Materials options"
                           >
-                            {formData.farmMaterial && formData.farmMaterial !== 'No'
-                              ? formData.farmMaterial
-                              : '-- Select Product or Material --'}
-                          </span>
-                          <span className="text-sky-700 text-xs font-black">
                             {materialsDropdownOpen ? '▲' : '▼'}
-                          </span>
-                        </button>
+                          </button>
+                        </div>
 
                         {materialsDropdownOpen && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
-                            <div className="p-2 border-b border-sky-100 bg-sky-50/50 flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={materialSearch}
-                                onChange={(e) => setMaterialSearch(e.target.value)}
-                                placeholder="Search all Agri-Mart products..."
-                                className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                              />
-                              <button
+                            <div className="p-2 border-b border-sky-100 bg-sky-50/50 flex items-center justify-between gap-2"><span className="text-[11px] font-bold text-sky-900">Select Products (Multi-Select)</span><button
                                 type="button"
                                 onClick={() => setMaterialsDropdownOpen(false)}
                                 className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
                               >
                                 Done ({selectedMaterialItems.length})
-                              </button>
-                            </div>
+                              </button></div>
                             <div className="max-h-64 overflow-y-auto divide-y divide-sky-100">
-                              <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                                <span className="text-xs font-bold text-black shrink-0">
-                                  Other Material
-                                </span>
-                                <input
-                                  type="text"
-                                  value={newMaterialInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setNewMaterialInput(val);
-                                    setFormData((prev) => ({ ...prev, farmMaterial: val }));
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      setMaterialsDropdownOpen(false);
-                                    }
-                                  }}
-                                  placeholder="Enter custom material name"
-                                  className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                                />
-                              </div>
 
                               {catalogProducts
                                 .filter((p) => {
@@ -5413,55 +5084,34 @@ export default function PackageOfPracticeForm() {
                       (formData.equipment && formData.equipment !== 'No')) && (
                       <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
                         <div data-pop-dropdown="true" className="flex-1 min-w-[180px] relative">
-                        <button
-                          type="button"
-                          onClick={() => setEquipmentDropdownOpen((prev) => !prev)}
-                          className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-left text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg flex items-center justify-between gap-2 cursor-pointer"
-                        >
-                          <span
-                            className={
-                              formData.equipment && formData.equipment !== 'No'
-                                ? 'text-black font-semibold'
-                                : 'text-neutral-400 font-normal'
-                            }
+                        <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={formData.equipment && formData.equipment !== 'No' ? formData.equipment : ''}
+                            onFocus={() => setEquipmentDropdownOpen(true)}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setNewEquipmentInput(val);
+                              setFormData((prev) => ({ ...prev, equipment: val }));
+                              setEquipmentDropdownOpen(true);
+                            }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setEquipmentDropdownOpen(false); } }}
+                            placeholder="-- Select or Type Equipment --"
+                            className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setEquipmentDropdownOpen((prev) => !prev)}
+                            className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                            aria-label="Toggle Equipment options"
                           >
-                            {formData.equipment && formData.equipment !== 'No'
-                              ? formData.equipment
-                              : '-- Select or Enter Equipment --'}
-                          </span>
-                          <span className="text-sky-700 text-xs font-black">
                             {equipmentDropdownOpen ? '▲' : '▼'}
-                          </span>
-                        </button>
+                          </button>
+                        </div>
 
                         {equipmentDropdownOpen && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
                             <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
-                              <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
-                                <span className="text-xs font-bold text-black shrink-0">
-                                  Other Equipment
-                                </span>
-                                <input
-                                  type="text"
-                                  value={newEquipmentInput}
-                            autoFocus
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setNewEquipmentInput(val);
-                                    setFormData((prev) => ({ ...prev, equipment: val }));
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      setEquipmentDropdownOpen(false);
-                                    }
-                                  }}
-                                  placeholder="Enter the equipment name"
-                                  className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                                />
-                              </div>
 
                               {catalogRentals.map((eq) => {
                                 const daily = Number(eq.dailyRate || eq.pricePerDay || 500);
