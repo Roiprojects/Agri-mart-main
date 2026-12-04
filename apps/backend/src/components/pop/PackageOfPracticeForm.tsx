@@ -161,6 +161,10 @@ export interface CropSelectionItem {
   surveyNumber?: string;
   soilReportFileName?: string;
   soilReportFileData?: string;
+  problemFaced?: string;
+  mainRequirement?: string;
+  farmMaterial?: string;
+  equipment?: string;
   lifecycleData?: Partial<CropLifecycleData>;
 }
 
@@ -1283,6 +1287,204 @@ export default function PackageOfPracticeForm() {
   const [newVisitCropStageInput, setNewVisitCropStageInput] = useState('');
   const [visitAppTypeDropdownOpen, setVisitAppTypeDropdownOpen] = useState(false);
   const [newVisitAppTypeInput, setNewVisitAppTypeInput] = useState('');
+
+  // Catalog Products & Rental Equipment + Direct POP Checkout State
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [catalogRentals, setCatalogRentals] = useState<any[]>([]);
+  const [materialSearch, setMaterialSearch] = useState('');
+  const [selectedMaterialItems, setSelectedMaterialItems] = useState<
+    { productId: string; title: string; price: number; quantity: number }[]
+  >([]);
+  const [selectedRentalItems, setSelectedRentalItems] = useState<
+    { rentalProductId: string; title: string; dailyRate: number; securityDeposit: number; days: number }[]
+  >([]);
+  const [showPaymentSection, setShowPaymentSection] = useState(false);
+  const [popPaymentMethod, setPopPaymentMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
+  const [popCheckoutLoading, setPopCheckoutLoading] = useState(false);
+  const [popCheckoutError, setPopCheckoutError] = useState<string | null>(null);
+  const [popCheckoutOrders, setPopCheckoutOrders] = useState<
+    { id: string; orderNumber: string; type: 'PRODUCT' | 'RENTAL'; totalAmount: number }[]
+  >([]);
+
+  useEffect(() => {
+    fetch('/api/products?limit=200')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.data)) {
+          setCatalogProducts(d.data);
+        }
+      })
+      .catch(() => {});
+    fetch('/api/rentals')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.data)) {
+          setCatalogRentals(d.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleAddMaterialProduct = (prod: any) => {
+    const price = Number(prod.price || prod.defaultVariant?.price || 0);
+    setSelectedMaterialItems((prev) => {
+      const existing = prev.find((i) => i.productId === prod.id);
+      if (existing) {
+        return prev.map((i) => (i.productId === prod.id ? { ...i, quantity: i.quantity + 1 } : i));
+      }
+      return [...prev, { productId: prod.id, title: prod.title || prod.name, price, quantity: 1 }];
+    });
+    setFormData((prev) => ({
+      ...prev,
+      farmMaterial: prod.title || prod.name || prev.farmMaterial,
+    }));
+    setMaterialsRequiredChoice('YES');
+  };
+
+  const handleAddRentalEquipment = (eq: any) => {
+    const dailyRate = Number(eq.dailyRate || eq.pricePerDay || 500);
+    const securityDeposit = Number(eq.securityDeposit || 1000);
+    setSelectedRentalItems((prev) => {
+      const existing = prev.find((i) => i.rentalProductId === eq.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.rentalProductId === eq.id ? { ...i, days: i.days + 1 } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          rentalProductId: eq.id,
+          title: eq.title || eq.name,
+          dailyRate,
+          securityDeposit,
+          days: 1,
+        },
+      ];
+    });
+    setFormData((prev) => ({
+      ...prev,
+      equipment: eq.title || eq.name || prev.equipment,
+    }));
+    setEquipmentRequiredChoice('YES');
+  };
+
+  const handleDeclineMaterials = () => {
+    setMaterialsRequiredChoice('NO');
+    setMaterialsDropdownOpen(false);
+    setSelectedMaterialItems([]);
+    setFormData((prev) => ({ ...prev, farmMaterial: 'No' }));
+  };
+
+  const handleDeclineEquipment = () => {
+    setEquipmentRequiredChoice('NO');
+    setEquipmentDropdownOpen(false);
+    setSelectedRentalItems([]);
+    setFormData((prev) => ({ ...prev, equipment: 'No' }));
+  };
+
+  const handlePopDirectCheckout = async () => {
+    setPopCheckoutError(null);
+    if (selectedMaterialItems.length === 0 && selectedRentalItems.length === 0) {
+      setPopCheckoutError('Please select at least one product or rental equipment item to pay.');
+      return;
+    }
+    const cleanMobile = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
+    if (cleanMobile.length !== 10) {
+      setPopCheckoutError('Please enter a valid 10-digit Mobile Number in Section 1 (Farm Profile) before placing the order.');
+      return;
+    }
+    const cleanPin = String(formData.pincode || '580001').replace(/\D/g, '').slice(0, 6).padEnd(6, '0');
+    const customerName = (formData.farmerName || user?.name || 'Registered Farmer').trim();
+    const deliveryAddr = [formData.village, formData.taluk, formData.district, formData.state]
+      .filter(Boolean)
+      .join(', ') || 'Farm Gate Delivery';
+
+    setPopCheckoutLoading(true);
+    const placed: { id: string; orderNumber: string; type: 'PRODUCT' | 'RENTAL'; totalAmount: number }[] = [];
+
+    try {
+      if (selectedMaterialItems.length > 0) {
+        const res = await fetch('/api/checkout/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user?.id || `usr-customer-${cleanMobile}`,
+            items: selectedMaterialItems.map((m) => ({
+              productId: m.productId,
+              quantity: m.quantity,
+              name: m.title,
+              price: m.price,
+            })),
+            shippingAddress: {
+              fullName: customerName,
+              mobile: cleanMobile,
+              addressLine: deliveryAddr,
+              village: formData.village || '',
+              taluk: formData.taluk || '',
+              district: formData.district || 'Karnataka',
+              state: formData.state || 'Karnataka',
+              pincode: cleanPin,
+            },
+            paymentMethod: popPaymentMethod,
+            notes: `Ordered from Package of Practice (${formData.crop || 'Crop'})`,
+          }),
+        });
+        const json = await res.json();
+        if (!json.success) {
+          throw new Error(json.message || json.error || 'Failed to place material product order');
+        }
+        placed.push({
+          id: json.order.id,
+          orderNumber: json.order.orderNumber,
+          type: 'PRODUCT',
+          totalAmount: Number(json.order.totalAmount || 0),
+        });
+      }
+
+      if (selectedRentalItems.length > 0) {
+        const today = new Date();
+        for (const r of selectedRentalItems) {
+          const end = new Date(today.getTime() + r.days * 86400000);
+          const startDate = today.toISOString().split('T')[0];
+          const endDate = end.toISOString().split('T')[0];
+          const res = await fetch('/api/rentals/book', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              rentalProductId: r.rentalProductId,
+              rentalBasis: 'DAILY',
+              startDate,
+              endDate,
+              customerName,
+              customerMobile: cleanMobile,
+              deliveryAddress: deliveryAddr,
+              pincode: cleanPin,
+              paymentMethod: popPaymentMethod === 'COD' ? 'COD' : 'ONLINE_UPI',
+            }),
+          });
+          const json = await res.json();
+          if (!json.success) {
+            throw new Error(json.error || json.message || 'Failed to place rental equipment booking');
+          }
+          placed.push({
+            id: json.data.id,
+            orderNumber: json.data.bookingNumber || json.data.id,
+            type: 'RENTAL',
+            totalAmount: Number(json.data.totalPaid || r.dailyRate * r.days + r.securityDeposit),
+          });
+        }
+      }
+
+      setPopCheckoutOrders((prev) => [...placed, ...prev]);
+      setSelectedMaterialItems([]);
+      setSelectedRentalItems([]);
+    } catch (err: any) {
+      setPopCheckoutError(err?.message || 'Payment / order submission failed');
+    } finally {
+      setPopCheckoutLoading(false);
+    }
+  };
 
   // Close any open custom dropdown when clicking anywhere outside a dropdown container
   useEffect(() => {
@@ -3048,8 +3250,8 @@ export default function PackageOfPracticeForm() {
           <div
             className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 shadow-sm relative ${
               stateDropdownOpen || districtDropdownOpen || soilDropdownOpen || irrigationDropdownOpen
-                ? 'z-40'
-                : 'z-10'
+                ? 'z-30'
+                : 'z-0'
             }`}
           >
             <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3 rounded-t-[14px] flex items-center justify-between">
@@ -3605,7 +3807,7 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 2. CROP SELECTION (Amber / Golden Theme)              */}
           {/* ===================================================== */}
-          <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-40' : 'z-10'}`}>
+          <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-30' : 'z-0'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
@@ -4516,11 +4718,11 @@ export default function PackageOfPracticeForm() {
                   </div>
 
                   {/* Row 6: Survey Number */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px] min-w-0">
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                       Survey Number
                     </label>
-                    <div className="md:col-span-10 bg-white p-2 rounded-br-[14px] min-w-0">
+                    <div className="md:col-span-10 bg-white p-2 min-w-0">
                       <input
                         type="text"
                         value={cropBlock.surveyNumber || ''}
@@ -4533,6 +4735,44 @@ export default function PackageOfPracticeForm() {
                         }
                         placeholder="Enter Survey Number"
                         className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Optional Per-Crop Requirements & Services (Vary crop to crop; can be left empty) */}
+                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2">
+                    <div className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wide flex items-center justify-between">
+                      <span>Crop #{idx + 2} Requirements &amp; Services (Optional)</span>
+                      <span className="text-[10px] font-normal text-slate-500">Leave empty if not required for this crop</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                      <input
+                        type="text"
+                        value={cropBlock.problemFaced || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'problemFaced', e.target.value)}
+                        placeholder="Problem Faced (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.mainRequirement || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'mainRequirement', e.target.value)}
+                        placeholder="Main Requirement (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.farmMaterial || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'farmMaterial', e.target.value)}
+                        placeholder="Materials Needed (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.equipment || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'equipment', e.target.value)}
+                        placeholder="Equipment Needed (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
                   </div>
@@ -4907,7 +5147,8 @@ export default function PackageOfPracticeForm() {
 
                     {(materialsRequiredChoice === 'YES' ||
                       (formData.farmMaterial && formData.farmMaterial !== 'No')) && (
-                      <div className="flex-1 min-w-[220px] relative">
+                      <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
+                        <div className="flex-1 min-w-[180px] relative">
                         <button
                           type="button"
                           onClick={() => setMaterialsDropdownOpen((prev) => !prev)}
@@ -4922,7 +5163,7 @@ export default function PackageOfPracticeForm() {
                           >
                             {formData.farmMaterial && formData.farmMaterial !== 'No'
                               ? formData.farmMaterial
-                              : '-- Select or Enter Material --'}
+                              : '-- Select Product or Material --'}
                           </span>
                           <span className="text-sky-700 text-xs font-black">
                             {materialsDropdownOpen ? '▲' : '▼'}
@@ -4931,7 +5172,16 @@ export default function PackageOfPracticeForm() {
 
                         {materialsDropdownOpen && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
-                            <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
+                            <div className="p-2 border-b border-sky-100 bg-sky-50/50">
+                              <input
+                                type="text"
+                                value={materialSearch}
+                                onChange={(e) => setMaterialSearch(e.target.value)}
+                                placeholder="Search all Agri-Mart products..."
+                                className="w-full bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                              />
+                            </div>
+                            <div className="max-h-64 overflow-y-auto divide-y divide-sky-100">
                               <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
                                 <span className="text-xs font-bold text-black shrink-0">
                                   Other Material
@@ -4950,10 +5200,42 @@ export default function PackageOfPracticeForm() {
                                       setMaterialsDropdownOpen(false);
                                     }
                                   }}
-                                  placeholder="Enter the material name"
+                                  placeholder="Enter custom material name"
                                   className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                                 />
                               </div>
+
+                              {catalogProducts
+                                .filter((p) => {
+                                  if (!materialSearch.trim()) return true;
+                                  const q = materialSearch.trim().toLowerCase();
+                                  return (
+                                    String(p.title || p.name || '').toLowerCase().includes(q) ||
+                                    String(p.categoryName || '').toLowerCase().includes(q)
+                                  );
+                                })
+                                .map((prod) => {
+                                  const price = Number(prod.price || prod.defaultVariant?.price || 0);
+                                  const inCart = selectedMaterialItems.find((i) => i.productId === prod.id);
+                                  return (
+                                    <button
+                                      key={prod.id}
+                                      type="button"
+                                      onClick={() => {
+                                        handleAddMaterialProduct(prod);
+                                        setMaterialsDropdownOpen(false);
+                                      }}
+                                      className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+                                        inCart ? 'bg-emerald-50 text-emerald-950' : 'bg-white hover:bg-sky-50 text-black'
+                                      }`}
+                                    >
+                                      <span className="truncate">{prod.title || prod.name}</span>
+                                      <span className="shrink-0 font-mono text-emerald-700 font-bold">
+                                        ₹{price.toLocaleString('en-IN')} {inCart ? `(×${inCart.quantity})` : '+ Add'}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
 
                               {BASE_MATERIAL_OPTIONS.map((matOption) => {
                                 const isSelected = formData.farmMaterial === matOption;
@@ -4979,6 +5261,24 @@ export default function PackageOfPracticeForm() {
                             </div>
                           </div>
                         )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowPaymentSection(true);
+                            document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition"
+                        >
+                          Pay
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDeclineMaterials}
+                          className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer transition"
+                        >
+                          Decline
+                        </button>
                       </div>
                     )}
                   </div>
@@ -5029,7 +5329,8 @@ export default function PackageOfPracticeForm() {
 
                     {(equipmentRequiredChoice === 'YES' ||
                       (formData.equipment && formData.equipment !== 'No')) && (
-                      <div className="flex-1 min-w-[220px] relative">
+                      <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
+                        <div className="flex-1 min-w-[180px] relative">
                         <button
                           type="button"
                           onClick={() => setEquipmentDropdownOpen((prev) => !prev)}
@@ -5077,6 +5378,29 @@ export default function PackageOfPracticeForm() {
                                 />
                               </div>
 
+                              {catalogRentals.map((eq) => {
+                                const daily = Number(eq.dailyRate || eq.pricePerDay || 500);
+                                const inCart = selectedRentalItems.find((i) => i.rentalProductId === eq.id);
+                                return (
+                                  <button
+                                    key={eq.id}
+                                    type="button"
+                                    onClick={() => {
+                                      handleAddRentalEquipment(eq);
+                                      setEquipmentDropdownOpen(false);
+                                    }}
+                                    className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+                                      inCart ? 'bg-emerald-50 text-emerald-950' : 'bg-white hover:bg-sky-50 text-black'
+                                    }`}
+                                  >
+                                    <span className="truncate">{eq.title || eq.name}</span>
+                                    <span className="shrink-0 font-mono text-emerald-700 font-bold">
+                                      ₹{daily.toLocaleString('en-IN')}/day {inCart ? `(${inCart.days}d)` : '+ Add'}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+
                               {BASE_EQUIPMENT_OPTIONS.map((eqOption) => {
                                 const isSelected = formData.equipment === eqOption;
                                 return (
@@ -5101,6 +5425,24 @@ export default function PackageOfPracticeForm() {
                             </div>
                           </div>
                         )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowPaymentSection(true);
+                            document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition"
+                        >
+                          Pay
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDeclineEquipment}
+                          className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer transition"
+                        >
+                          Decline
+                        </button>
                       </div>
                     )}
                   </div>
@@ -5144,6 +5486,251 @@ export default function PackageOfPracticeForm() {
           </div>
           </div>
         </div>
+
+        {/* Dedicated Section 4: Direct Payment & Order Checkout (Conditional on Material / Equipment selection) */}
+        {(showPaymentSection ||
+          selectedMaterialItems.length > 0 ||
+          selectedRentalItems.length > 0 ||
+          popCheckoutOrders.length > 0) && (
+          <div
+            id="pop-payment-section"
+            className="rounded-2xl border-2 border-emerald-600 bg-white shadow-md overflow-hidden print:hidden"
+          >
+            <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-amber-300 text-emerald-950 font-black text-sm flex items-center justify-center shadow-xs">
+                  4
+                </span>
+                <span>Payment &amp; Direct Order Checkout</span>
+              </h3>
+              <span className="text-[11px] font-bold bg-white/15 px-3 py-1 rounded-full text-emerald-50">
+                Routes to My Account &rarr; Orders &amp; Bills
+              </span>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs text-slate-800">
+              {selectedMaterialItems.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-extrabold text-slate-900 uppercase tracking-wide text-[11px]">
+                    Selected Raw Material Products
+                  </div>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    {selectedMaterialItems.map((m) => (
+                      <div key={m.productId} className="p-3 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        <div>
+                          <div className="font-bold text-slate-900">{m.title}</div>
+                          <div className="text-[11px] text-slate-500">₹{m.price.toLocaleString('en-IN')} / unit</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedMaterialItems((prev) =>
+                                prev
+                                  .map((i) => (i.productId === m.productId ? { ...i, quantity: i.quantity - 1 } : i))
+                                  .filter((i) => i.quantity > 0)
+                              )
+                            }
+                            className="w-6 h-6 rounded border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <span className="font-mono font-bold px-1">{m.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedMaterialItems((prev) =>
+                                prev.map((i) => (i.productId === m.productId ? { ...i, quantity: i.quantity + 1 } : i))
+                              )
+                            }
+                            className="w-6 h-6 rounded border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
+                          >
+                            +
+                          </button>
+                          <span className="font-mono font-bold text-emerald-700 ml-2">
+                            ₹{(m.price * m.quantity).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedRentalItems.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-extrabold text-slate-900 uppercase tracking-wide text-[11px]">
+                    Selected Rental Equipment
+                  </div>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    {selectedRentalItems.map((r) => (
+                      <div key={r.rentalProductId} className="p-3 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        <div>
+                          <div className="font-bold text-slate-900">{r.title}</div>
+                          <div className="text-[11px] text-slate-500">
+                            ₹{r.dailyRate.toLocaleString('en-IN')}/day + ₹{r.securityDeposit.toLocaleString('en-IN')} refundable deposit
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedRentalItems((prev) =>
+                                prev
+                                  .map((i) => (i.rentalProductId === r.rentalProductId ? { ...i, days: i.days - 1 } : i))
+                                  .filter((i) => i.days > 0)
+                              )
+                            }
+                            className="w-6 h-6 rounded border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <span className="font-mono font-bold px-1">{r.days}d</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedRentalItems((prev) =>
+                                prev.map((i) => (i.rentalProductId === r.rentalProductId ? { ...i, days: i.days + 1 } : i))
+                              )
+                            }
+                            className="w-6 h-6 rounded border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
+                          >
+                            +
+                          </button>
+                          <span className="font-mono font-bold text-emerald-700 ml-2">
+                            ₹{(r.dailyRate * r.days + r.securityDeposit).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(selectedMaterialItems.length > 0 || selectedRentalItems.length > 0) && (() => {
+                const matSubtotal = selectedMaterialItems.reduce((s, m) => s + m.price * m.quantity, 0);
+                const matTax = Math.round(matSubtotal * 0.05);
+                const rentSubtotal = selectedRentalItems.reduce(
+                  (s, r) => s + r.dailyRate * r.days + r.securityDeposit,
+                  0
+                );
+                const grandTotal = matSubtotal + matTax + rentSubtotal;
+                return (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-700">Payment Method</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPopPaymentMethod('RAZORPAY')}
+                          className={`px-3 py-1.5 rounded-lg font-bold border cursor-pointer ${
+                            popPaymentMethod === 'RAZORPAY'
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          UPI / Online
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPopPaymentMethod('COD')}
+                          className={`px-3 py-1.5 rounded-lg font-bold border cursor-pointer ${
+                            popPaymentMethod === 'COD'
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          Cash on Delivery
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200 pt-2 space-y-1">
+                      {matSubtotal > 0 && (
+                        <>
+                          <div className="flex justify-between">
+                            <span>Materials Subtotal</span>
+                            <span className="font-mono font-semibold">₹{matSubtotal.toLocaleString('en-IN')}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Agri GST (5%)</span>
+                            <span className="font-mono font-semibold">₹{matTax.toLocaleString('en-IN')}</span>
+                          </div>
+                        </>
+                      )}
+                      {rentSubtotal > 0 && (
+                        <div className="flex justify-between">
+                          <span>Rental &amp; Refundable Deposit</span>
+                          <span className="font-mono font-semibold">₹{rentSubtotal.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-sm font-extrabold text-slate-950 pt-1 border-t border-slate-200">
+                        <span>Total Payable</span>
+                        <span className="font-mono text-emerald-700">₹{grandTotal.toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={popCheckoutLoading}
+                        onClick={handlePopDirectCheckout}
+                        className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm cursor-pointer disabled:opacity-50 transition"
+                      >
+                        {popCheckoutLoading ? 'Processing Payment...' : `Pay ₹${grandTotal.toLocaleString('en-IN')} & Place Order`}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {popCheckoutError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+                  {popCheckoutError}
+                </div>
+              )}
+
+              {popCheckoutOrders.length > 0 && (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                  <div className="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                    Payment &amp; Order Placed Successfully!
+                  </div>
+                  <div className="space-y-1.5">
+                    {popCheckoutOrders.map((o) => (
+                      <div
+                        key={o.id}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-emerald-200"
+                      >
+                        <div>
+                          <span className="font-mono font-bold text-slate-900">#{o.orderNumber}</span>{' '}
+                          <span className="text-slate-500">({o.type})</span> &bull;{' '}
+                          <span className="font-bold text-emerald-700">
+                            ₹{o.totalAmount.toLocaleString('en-IN')} ({popPaymentMethod === 'COD' ? 'COD Pending' : 'Paid'})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/account/orders/${o.id}/invoice`}
+                            className="px-2.5 py-1 rounded bg-emerald-700 text-white font-bold hover:bg-emerald-800"
+                          >
+                            View Invoice / Bill
+                          </Link>
+                          <Link
+                            href="/account/orders"
+                            className="px-2.5 py-1 rounded border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100"
+                          >
+                            My Orders &rarr;
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Submit Actions — Placed Above Package of Practice (POP) Activity Schedule Table */}
         <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-950 rounded-2xl border-2 border-emerald-500/40 p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg print:hidden">
