@@ -3467,6 +3467,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newDistrictInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewDistrictInput(val);
@@ -3485,7 +3488,7 @@ export default function PackageOfPracticeForm() {
 
                         {/* District Options List — Strictly Only the Selected State's Districts */}
                         {availableStateDistricts.length > 0 ? (
-                          availableStateDistricts.map((dist) => {
+                          availableStateDistricts.filter((dist) => !newDistrictInput.trim() || dist.toLowerCase().includes(newDistrictInput.trim().toLowerCase())).map((dist) => {
                             const isSelected = formData.district === dist;
                             return (
                               <button
@@ -3551,6 +3554,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newStateInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewStateInput(val);
@@ -3575,7 +3581,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* All Indian States Options List */}
-                        {INDIAN_STATES.map((st) => {
+                        {INDIAN_STATES.filter((st) => !newStateInput.trim() || st.toLowerCase().includes(newStateInput.trim().toLowerCase())).map((st) => {
                           const isSelected = formData.state === st;
                           return (
                             <button
@@ -3688,6 +3694,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newSoilInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewSoilInput(val);
@@ -3705,7 +3714,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Soil Type Options List (Only standard soil options in scroll) */}
-                        {BASE_SOIL_TYPES.map((soilOption) => {
+                        {BASE_SOIL_TYPES.filter((soilOption) => !newSoilInput.trim() || soilOption.toLowerCase().includes(newSoilInput.trim().toLowerCase())).map((soilOption) => {
                           const isSelected = formData.soilType === soilOption;
                           return (
                             <button
@@ -3764,6 +3773,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newIrrigationInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewIrrigationInput(val);
@@ -3781,7 +3793,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Irrigation Type Options List */}
-                        {BASE_IRRIGATION_TYPES.map((irrOption) => {
+                        {BASE_IRRIGATION_TYPES.filter((irrOption) => !newIrrigationInput.trim() || irrOption.toLowerCase().includes(newIrrigationInput.trim().toLowerCase())).map((irrOption) => {
                           const isSelected = formData.irrigationType === irrOption;
                           return (
                             <button
@@ -3889,6 +3901,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newCropTypeInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewCropTypeInput(val);
@@ -3906,7 +3921,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Crop Type Options List */}
-                        {BASE_CROP_TYPES.map((cropTypeOption) => {
+                        {BASE_CROP_TYPES.filter((cropTypeOption) => !newCropTypeInput.trim() || cropTypeOption.toLowerCase().includes(newCropTypeInput.trim().toLowerCase())).map((cropTypeOption) => {
                           const isSelected = formData.cropType === cropTypeOption;
                           return (
                             <button
@@ -3962,6 +3977,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newCropInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewCropInput(val);
@@ -3982,7 +4000,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Crop Options List */}
-                        {BASE_CROPS.map((cropOption) => {
+                        {BASE_CROPS.filter((cropOption) => !newCropInput.trim() || cropOption.toLowerCase().includes(newCropInput.trim().toLowerCase())).map((cropOption) => {
                           const isSelected = formData.crop === cropOption;
                           return (
                             <button
@@ -4044,6 +4062,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newVarietyInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewVarietyInput(val);
@@ -4353,6 +4374,9 @@ export default function PackageOfPracticeForm() {
                               <input
                                 type="text"
                                 value={customTypeVal}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
@@ -4424,6 +4448,9 @@ export default function PackageOfPracticeForm() {
                               <input
                                 type="text"
                                 value={customCropVal}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
@@ -4499,6 +4526,9 @@ export default function PackageOfPracticeForm() {
                               <input
                                 type="text"
                                 value={customVarietyVal}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
@@ -4864,6 +4894,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newCropStageInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewCropStageInput(val);
@@ -4881,7 +4914,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Crop Stage Options List */}
-                        {BASE_CROP_STAGES.map((stageOption) => {
+                        {BASE_CROP_STAGES.filter((stageOption) => !newCropStageInput.trim() || stageOption.toLowerCase().includes(newCropStageInput.trim().toLowerCase())).map((stageOption) => {
                           const isSelected = formData.cropStage === stageOption;
                           return (
                             <button
@@ -4940,6 +4973,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newMainReqInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewMainReqInput(val);
@@ -4957,7 +4993,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Main Requirement Options List */}
-                        {BASE_MAIN_REQUIREMENTS.map((reqOption) => {
+                        {BASE_MAIN_REQUIREMENTS.filter((reqOption) => !newMainReqInput.trim() || reqOption.toLowerCase().includes(newMainReqInput.trim().toLowerCase())).map((reqOption) => {
                           const isSelected = formData.mainRequirement === reqOption;
                           return (
                             <button
@@ -5016,6 +5052,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newProblemInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewProblemInput(val);
@@ -5033,7 +5072,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Problem Type Options List */}
-                        {BASE_PROBLEM_TYPES.map((probOption) => {
+                        {BASE_PROBLEM_TYPES.filter((probOption) => !newProblemInput.trim() || probOption.toLowerCase().includes(newProblemInput.trim().toLowerCase())).map((probOption) => {
                           const isSelected = formData.problemType === probOption;
                           return (
                             <button
@@ -5092,6 +5131,9 @@ export default function PackageOfPracticeForm() {
                           <input
                             type="text"
                             value={newServiceAvailabilityInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNewServiceAvailabilityInput(val);
@@ -5109,7 +5151,7 @@ export default function PackageOfPracticeForm() {
                         </div>
 
                         {/* Service Availability Options List */}
-                        {BASE_SERVICE_AVAILABILITIES.map((servOption) => {
+                        {BASE_SERVICE_AVAILABILITIES.filter((servOption) => !newServiceAvailabilityInput.trim() || servOption.toLowerCase().includes(newServiceAvailabilityInput.trim().toLowerCase())).map((servOption) => {
                           const isSelected = formData.serviceAvailability === servOption;
                           return (
                             <button
@@ -5226,6 +5268,9 @@ export default function PackageOfPracticeForm() {
                                 <input
                                   type="text"
                                   value={newMaterialInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                                   onChange={(e) => {
                                     const val = e.target.value;
                                     setNewMaterialInput(val);
@@ -5271,7 +5316,7 @@ export default function PackageOfPracticeForm() {
                                   );
                                 })}
 
-                              {BASE_MATERIAL_OPTIONS.map((matOption) => {
+                              {BASE_MATERIAL_OPTIONS.filter((matOption) => !(newMaterialInput || materialSearch).trim() || matOption.toLowerCase().includes((newMaterialInput || materialSearch).trim().toLowerCase())).map((matOption) => {
                                 const isSelected = formData.farmMaterial === matOption;
                                 return (
                                   <button
@@ -5399,6 +5444,9 @@ export default function PackageOfPracticeForm() {
                                 <input
                                   type="text"
                                   value={newEquipmentInput}
+                            autoFocus
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
                                   onChange={(e) => {
                                     const val = e.target.value;
                                     setNewEquipmentInput(val);
@@ -5435,7 +5483,7 @@ export default function PackageOfPracticeForm() {
                                 );
                               })}
 
-                              {BASE_EQUIPMENT_OPTIONS.map((eqOption) => {
+                              {BASE_EQUIPMENT_OPTIONS.filter((eqOption) => !newEquipmentInput.trim() || eqOption.toLowerCase().includes(newEquipmentInput.trim().toLowerCase())).map((eqOption) => {
                                 const isSelected = formData.equipment === eqOption;
                                 return (
                                   <button
