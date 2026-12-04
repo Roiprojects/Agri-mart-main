@@ -1383,17 +1383,35 @@ export default function PackageOfPracticeForm() {
     setFormData((prev) => ({ ...prev, equipment: 'No' }));
   };
 
+  const getMissingPopPaymentFields = () => {
+    const missing: string[] = [];
+    if (!String(formData.farmerName || '').trim()) missing.push('Farmer Name');
+    const cleanMob = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
+    if (cleanMob.length !== 10) missing.push('10-digit Mobile Number');
+    if (!String(formData.state || '').trim()) missing.push('State');
+    if (!String(formData.district || '').trim()) missing.push('District');
+    const cleanPin = String(formData.pincode || '').replace(/\D/g, '');
+    if (cleanPin.length !== 6) missing.push('6-digit Pin Code');
+    if (!String(formData.cropType || '').trim()) missing.push('Crop Type');
+    if (!String(formData.crop || '').trim()) missing.push('Crop');
+    return missing;
+  };
+
+  const missingPopPaymentFields = getMissingPopPaymentFields();
+  const isPopFormReadyForPayment = missingPopPaymentFields.length === 0;
+
   const handlePopDirectCheckout = async () => {
     setPopCheckoutError(null);
     if (selectedMaterialItems.length === 0 && selectedRentalItems.length === 0) {
       setPopCheckoutError('Please select at least one product or rental equipment item to pay.');
       return;
     }
-    const cleanMobile = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
-    if (cleanMobile.length !== 10) {
-      setPopCheckoutError('Please enter a valid 10-digit Mobile Number in Section 1 (Farm Profile) before placing the order.');
+    const missing = getMissingPopPaymentFields();
+    if (missing.length > 0) {
+      setPopCheckoutError(`Please complete all required form fields before paying: ${missing.join(', ')}.`);
       return;
     }
+    const cleanMobile = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
     const cleanPin = String(formData.pincode || '580001').replace(/\D/g, '').slice(0, 6).padEnd(6, '0');
     const customerName = (formData.farmerName || user?.name || 'Registered Farmer').trim();
     const deliveryAddr = [formData.village, formData.taluk, formData.district, formData.state]
@@ -5181,14 +5199,21 @@ export default function PackageOfPracticeForm() {
 
                         {materialsDropdownOpen && (
                           <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
-                            <div className="p-2 border-b border-sky-100 bg-sky-50/50">
+                            <div className="p-2 border-b border-sky-100 bg-sky-50/50 flex items-center gap-2">
                               <input
                                 type="text"
                                 value={materialSearch}
                                 onChange={(e) => setMaterialSearch(e.target.value)}
                                 placeholder="Search all Agri-Mart products..."
-                                className="w-full bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                className="flex-1 bg-white px-2.5 py-1 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                               />
+                              <button
+                                type="button"
+                                onClick={() => setMaterialsDropdownOpen(false)}
+                                className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                              >
+                                Done ({selectedMaterialItems.length})
+                              </button>
                             </div>
                             <div className="max-h-64 overflow-y-auto divide-y divide-sky-100">
                               <div className="w-full px-3.5 py-2 bg-white hover:bg-sky-50/50 flex items-center gap-2.5">
@@ -5230,17 +5255,14 @@ export default function PackageOfPracticeForm() {
                                     <button
                                       key={prod.id}
                                       type="button"
-                                      onClick={() => {
-                                        handleAddMaterialProduct(prod);
-                                        setMaterialsDropdownOpen(false);
-                                      }}
+                                      onClick={() => handleAddMaterialProduct(prod)}
                                       className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
                                         inCart ? 'bg-emerald-50 text-emerald-950' : 'bg-white hover:bg-sky-50 text-black'
                                       }`}
                                     >
                                       <span className="truncate">{prod.title || prod.name}</span>
                                       <span className="shrink-0 font-mono text-emerald-700 font-bold">
-                                        ₹{price.toLocaleString('en-IN')} {inCart ? `(×${inCart.quantity})` : '+ Add'}
+                                        ₹{price.toLocaleString('en-IN')} {inCart ? `(×${inCart.quantity} added)` : '+ Add'}
                                       </span>
                                     </button>
                                   );
@@ -5273,11 +5295,17 @@ export default function PackageOfPracticeForm() {
                         </div>
                         <button
                           type="button"
+                          disabled={!isPopFormReadyForPayment}
+                          title={
+                            isPopFormReadyForPayment
+                              ? 'Proceed to payment'
+                              : `Complete required fields first: ${missingPopPaymentFields.join(', ')}`
+                          }
                           onClick={() => {
                             setShowPaymentSection(true);
                             document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           Pay
                         </button>
@@ -5394,17 +5422,14 @@ export default function PackageOfPracticeForm() {
                                   <button
                                     key={eq.id}
                                     type="button"
-                                    onClick={() => {
-                                      handleAddRentalEquipment(eq);
-                                      setEquipmentDropdownOpen(false);
-                                    }}
+                                    onClick={() => handleAddRentalEquipment(eq)}
                                     className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
                                       inCart ? 'bg-emerald-50 text-emerald-950' : 'bg-white hover:bg-sky-50 text-black'
                                     }`}
                                   >
                                     <span className="truncate">{eq.title || eq.name}</span>
                                     <span className="shrink-0 font-mono text-emerald-700 font-bold">
-                                      ₹{daily.toLocaleString('en-IN')}/day {inCart ? `(${inCart.days}d)` : '+ Add'}
+                                      ₹{daily.toLocaleString('en-IN')}/day {inCart ? `(${inCart.days}d added)` : '+ Add'}
                                     </span>
                                   </button>
                                 );
@@ -5437,11 +5462,17 @@ export default function PackageOfPracticeForm() {
                         </div>
                         <button
                           type="button"
+                          disabled={!isPopFormReadyForPayment}
+                          title={
+                            isPopFormReadyForPayment
+                              ? 'Proceed to payment'
+                              : `Complete required fields first: ${missingPopPaymentFields.join(', ')}`
+                          }
                           onClick={() => {
                             setShowPaymentSection(true);
                             document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           Pay
                         </button>
@@ -5679,12 +5710,19 @@ export default function PackageOfPracticeForm() {
                       </div>
                     </div>
 
+                    {!isPopFormReadyForPayment && (
+                      <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
+                        You can keep adding multiple products and equipment above, but payment is locked until all required form fields are filled:{' '}
+                        <strong>{missingPopPaymentFields.join(', ')}</strong>.
+                      </div>
+                    )}
+
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        disabled={popCheckoutLoading}
+                        disabled={popCheckoutLoading || !isPopFormReadyForPayment}
                         onClick={handlePopDirectCheckout}
-                        className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm cursor-pointer disabled:opacity-50 transition"
+                        className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition"
                       >
                         {popCheckoutLoading ? 'Processing Payment...' : `Pay ₹${grandTotal.toLocaleString('en-IN')} & Place Order`}
                       </button>
