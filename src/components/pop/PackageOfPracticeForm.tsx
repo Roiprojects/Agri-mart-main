@@ -5442,9 +5442,19 @@ export default function PackageOfPracticeForm() {
 
               {popCheckoutOrders.length > 0 && (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-                  <div className="font-extrabold text-emerald-900 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    Payment &amp; Order Placed Successfully!
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                      Payment &amp; Order Placed Successfully!
+                    </div>
+                    {popCheckoutOrders.length > 1 && (
+                      <Link
+                        href={`/account/orders/${popCheckoutOrders[0].id}/invoice?ids=${popCheckoutOrders.map((o) => o.id).join(',')}`}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] shadow-xs"
+                      >
+                        View Consolidated Bill (All {popCheckoutOrders.length} Orders in One Sheet)
+                      </Link>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     {popCheckoutOrders.map((o) => (

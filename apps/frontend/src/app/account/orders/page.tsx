@@ -43,6 +43,7 @@ const RETURNED_STATUSES = new Set(['RETURNED', 'RETURNED_LATE', 'RETURNED_DAMAGE
 export default function CustomerOrdersPage() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
@@ -466,6 +467,37 @@ export default function CustomerOrdersPage() {
               </button>
             </form>
 
+            {filteredOrders.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filteredOrders.length > 0 && filteredOrders.every((o) => selectedOrderIds.includes(o.id))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedOrderIds(filteredOrders.map((o) => o.id));
+                        } else {
+                          setSelectedOrderIds([]);
+                        }
+                      }}
+                      className="rounded text-agri-green"
+                    />
+                    <span>Select All ({filteredOrders.length}) for Consolidated Bill</span>
+                  </label>
+                </div>
+                {selectedOrderIds.length > 0 && (
+                  <Link
+                    href={`/account/orders/${selectedOrderIds[0]}/invoice?ids=${selectedOrderIds.join(',')}`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Consolidated Bill / Invoice ({selectedOrderIds.length} Orders)
+                  </Link>
+                )}
+              </div>
+            )}
+
             {loading ? (
               <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-slate-500">
                 Loading your orders...
@@ -502,9 +534,22 @@ export default function CustomerOrdersPage() {
                       key={`${order.orderType}-${order.id}`}
                       className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden hover:border-slate-300 transition"
                     >
-                      {/* Top Heading: Origin + Order ID + Date */}
+                      {/* Top Heading: Checkbox + Origin + Order ID + Date */}
                       <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedOrderIds.includes(order.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedOrderIds((prev) => Array.from(new Set([...prev, order.id])));
+                              } else {
+                                setSelectedOrderIds((prev) => prev.filter((id) => id !== order.id));
+                              }
+                            }}
+                            aria-label={`Select order ${order.orderNumber || order.id} for consolidated bill`}
+                            className="rounded text-agri-green cursor-pointer"
+                          />
                           {getOriginBadge(order.originLabel || 'Shop Product')}
                           <span className="font-bold text-slate-700">#{order.orderNumber || order.id}</span>
                         </div>
@@ -542,6 +587,15 @@ export default function CustomerOrdersPage() {
                                 ? firstItem.variantTitle
                                 : `Qty: ${firstItem.quantity || 1} • ${order.paymentMethod || 'UPI'}`}
                             </div>
+                            {Array.isArray(order.items) && order.items.length > 1 && (
+                              <div className="mt-1 space-y-0.5 text-[10px] text-slate-500">
+                                {order.items.map((it: any, iIdx: number) => (
+                                  <div key={it.id || iIdx} className="truncate">
+                                    • {it.productName || it.name} {it.variantTitle ? `(${it.variantTitle})` : ''} ×{it.quantity || 1} — ₹{Number(it.totalPrice || 0).toLocaleString('en-IN')}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
 

@@ -10,18 +10,38 @@ export default function OrderInvoicePage() {
   const router = useRouter();
   const orderId = params?.id as string;
   const [order, setOrder] = useState<any>(null);
+  const [consolidatedOrders, setConsolidatedOrders] = useState<any[]>([]);
   const [selectedBillId, setSelectedBillId] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedBill = params.get('bill') || '';
-    fetch(`/api/customer/orders?id=${orderId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.data) {
-          setOrder(data.data);
-          const history = Array.isArray(data.data.billHistory) ? data.data.billHistory : [];
+    const searchParams = new URLSearchParams(window.location.search);
+    const requestedBill = searchParams.get('bill') || '';
+    const idsParam = searchParams.get('ids') || '';
+    const uniqueIds = Array.from(
+      new Set(
+        (idsParam ? idsParam.split(',') : [orderId])
+          .map((x) => x.trim())
+          .filter(Boolean)
+      )
+    );
+    if (uniqueIds.length === 0 && orderId) uniqueIds.push(orderId);
+
+    Promise.all(
+      uniqueIds.map((id) =>
+        fetch(`/api/customer/orders?id=${encodeURIComponent(id)}`)
+          .then((res) => res.json())
+          .then((d) => (d.success && d.data ? d.data : null))
+          .catch(() => null)
+      )
+    )
+      .then((results) => {
+        const valid = results.filter(Boolean);
+        if (valid.length > 0) {
+          setConsolidatedOrders(valid);
+          const primary = valid[0];
+          setOrder(primary);
+          const history = Array.isArray(primary.billHistory) ? primary.billHistory : [];
           if (requestedBill && history.some((b: any) => b.id === requestedBill || b.billNumber === requestedBill)) {
             const match = history.find((b: any) => b.id === requestedBill || b.billNumber === requestedBill);
             setSelectedBillId(match.id);
@@ -57,9 +77,28 @@ export default function OrderInvoicePage() {
     );
   }
 
+  const isConsolidated = consolidatedOrders.length > 1;
+  const activeOrders = isConsolidated ? consolidatedOrders : [order];
   const shipping = order.shippingAddress || {};
-  const cgst = Math.round(order.taxAmount / 2);
-  const sgst = order.taxAmount - cgst;
+  const combinedSubtotal = activeOrders.reduce((s, o) => s + Number(o.subtotalAmount || 0), 0);
+  const combinedDiscount = activeOrders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
+  const combinedTax = activeOrders.reduce((s, o) => s + Number(o.taxAmount || 0), 0);
+  const combinedDelivery = activeOrders.reduce((s, o) => s + Number(o.deliveryFee || 0), 0);
+  const combinedTotal = activeOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+  const combinedItems = activeOrders.flatMap((o) =>
+    (o.items || []).map((item: any) => ({
+      ...item,
+      _orderNumber: o.orderNumber || o.id,
+      _originLabel:
+        o.orderType === 'RENTAL'
+          ? 'Rent Equipment'
+          : o.orderType === 'SERVICE'
+          ? 'Rent Service'
+          : 'Shop Product',
+    }))
+  );
+  const cgst = Math.round(combinedTax / 2);
+  const sgst = combinedTax - cgst;
   const billHistory: any[] = Array.isArray(order.billHistory) && order.billHistory.length > 0
     ? order.billHistory
     : [
@@ -173,13 +212,21 @@ export default function OrderInvoicePage() {
 
           <div className="text-right space-y-1">
             <div className="text-sm font-black text-slate-950 uppercase tracking-wider">
-              {isCancelled ? 'CANCELLATION & REFUND BILL' : isReturned ? 'RETURN & REFUND BILL' : 'TAX INVOICE'}
+              {isConsolidated
+                ? 'CONSOLIDATED TAX INVOICE'
+                : isCancelled
+                ? 'CANCELLATION & REFUND BILL'
+                : isReturned
+                ? 'RETURN & REFUND BILL'
+                : 'TAX INVOICE'}
             </div>
             <div className="text-[11px] font-bold text-slate-700">
-              Bill #{activeBill.version}: {activeBill.title}
+              {isConsolidated
+                ? `Combined Bill (${consolidatedOrders.length} Orders: ${consolidatedOrders.map((o) => o.orderNumber || o.id).join(', ')})`
+                : `Bill #${activeBill.version}: ${activeBill.title}`}
             </div>
             <div className="font-mono text-xs font-bold text-agri-green-dark">
-              Bill No: {activeBill.billNumber}
+              Bill No: {isConsolidated ? `CON-${consolidatedOrders.map((o) => String(o.orderNumber || o.id).slice(-4)).join('-')}` : activeBill.billNumber}
             </div>
             <div className="text-[11px] text-slate-500">
               Bill Generated: {new Date(activeBill.generatedAt || order.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -312,20 +359,29 @@ export default function OrderInvoicePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[11px]">
-              {order.items?.map((item: any, idx: number) => (
-                <tr key={item.id}>
+              {combinedItems.map((item: any, idx: number) => (
+                <tr key={`${item._orderNumber}-${item.id}-${idx}`}>
                   <td className="py-2.5 px-3 text-slate-400 font-mono">{idx + 1}</td>
                   <td className="py-2.5 px-3">
-                    <div className="font-bold text-slate-900">{item.productName}</div>
-                    <div className="text-[10px] text-slate-500">Variant: {item.variantTitle} &bull; SKU: {item.sku}</div>
+                    <div className="font-bold text-slate-900">
+                      {item.productName}{' '}
+                      {isConsolidated && (
+                        <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-extrabold uppercase">
+                          {item._originLabel} #{item._orderNumber}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Specs: {item.variantTitle || 'Standard'} &bull; SKU: {item.sku || 'AGRI-ITEM'}
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 text-slate-500 font-mono">8432.29</td>
                   <td className="py-2.5 px-3 text-center font-bold">{item.quantity}</td>
-                  <td className="py-2.5 px-3 text-right">₹{item.unitPrice.toLocaleString('en-IN')}</td>
-                  <td className="py-2.5 px-3 text-right">₹{(item.unitPrice * item.quantity).toLocaleString('en-IN')}</td>
+                  <td className="py-2.5 px-3 text-right">₹{Number(item.unitPrice || 0).toLocaleString('en-IN')}</td>
+                  <td className="py-2.5 px-3 text-right">₹{(Number(item.unitPrice || 0) * Number(item.quantity || 1)).toLocaleString('en-IN')}</td>
                   <td className="py-2.5 px-3 text-right">5%</td>
                   <td className="py-2.5 px-3 text-right font-bold text-slate-900">
-                    ₹{item.totalPrice.toLocaleString('en-IN')}
+                    ₹{Number(item.totalPrice || 0).toLocaleString('en-IN')}
                   </td>
                 </tr>
               ))}
@@ -338,12 +394,12 @@ export default function OrderInvoicePage() {
           <div className="w-72 space-y-1.5 text-[11px]">
             <div className="flex justify-between text-slate-600">
               <span>Taxable Subtotal:</span>
-              <span className="font-semibold">₹{order.subtotalAmount.toLocaleString('en-IN')}</span>
+              <span className="font-semibold">₹{combinedSubtotal.toLocaleString('en-IN')}</span>
             </div>
-            {order.discountAmount > 0 && (
+            {combinedDiscount > 0 && (
               <div className="flex justify-between text-emerald-700 font-semibold">
                 <span>Coupon Discount ({order.couponCode || 'PROMO'}):</span>
-                <span>- ₹{order.discountAmount.toLocaleString('en-IN')}</span>
+                <span>- ₹{combinedDiscount.toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="flex justify-between text-slate-600">
@@ -356,11 +412,11 @@ export default function OrderInvoicePage() {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>Fulfillment & Delivery Freight:</span>
-              <span>{order.deliveryFee === 0 ? 'FREE (Express Subsidy)' : `₹${order.deliveryFee}`}</span>
+              <span>{combinedDelivery === 0 ? 'FREE (Express Subsidy)' : `₹${combinedDelivery.toLocaleString('en-IN')}`}</span>
             </div>
             <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-black text-slate-950">
               <span>Net Invoice Total:</span>
-              <span className="text-agri-green-dark">₹{order.totalAmount.toLocaleString('en-IN')}</span>
+              <span className="text-agri-green-dark">₹{combinedTotal.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </div>
