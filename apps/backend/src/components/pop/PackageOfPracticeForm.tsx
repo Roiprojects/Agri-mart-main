@@ -1385,14 +1385,14 @@ export default function PackageOfPracticeForm() {
 
   const getMissingPopPaymentFields = () => {
     const missing: string[] = [];
-    if (!String(formData.farmerName || '').trim()) missing.push('Farmer Name');
+    if (!String(formData.name || (formData as any).farmerName || '').trim()) missing.push('Farmer Name');
     const cleanMob = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
     if (cleanMob.length !== 10) missing.push('10-digit Mobile Number');
-    if (!String(formData.village || '').trim()) missing.push('Village');
+    if (!String(formData.villagePanchayat || (formData as any).village || '').trim()) missing.push('Village');
     if (!String(formData.taluk || '').trim()) missing.push('Taluk');
     if (!String(formData.state || '').trim()) missing.push('State');
     if (!String(formData.district || '').trim()) missing.push('District');
-    const cleanPin = String(formData.pincode || '').replace(/\D/g, '');
+    const cleanPin = String(formData.pinCode || (formData as any).pincode || '').replace(/\D/g, '');
     if (cleanPin.length !== 6) missing.push('6-digit Pin Code');
     if (!String(formData.soilType || '').trim()) missing.push('Soil Type');
     if (!String(formData.irrigationType || '').trim()) missing.push('Irrigation Type');
@@ -1419,9 +1419,9 @@ export default function PackageOfPracticeForm() {
       return;
     }
     const cleanMobile = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
-    const cleanPin = String(formData.pincode || '580001').replace(/\D/g, '').slice(0, 6).padEnd(6, '0');
-    const customerName = (formData.farmerName || user?.name || 'Registered Farmer').trim();
-    const deliveryAddr = [formData.village, formData.taluk, formData.district, formData.state]
+    const cleanPin = String(formData.pinCode || (formData as any).pincode || '580001').replace(/\D/g, '').slice(0, 6).padEnd(6, '0');
+    const customerName = (formData.name || (formData as any).farmerName || user?.name || 'Registered Farmer').trim();
+    const deliveryAddr = [formData.villagePanchayat || (formData as any).village, formData.taluk, formData.district, formData.state]
       .filter(Boolean)
       .join(', ') || 'Farm Gate Delivery';
 
@@ -1445,7 +1445,7 @@ export default function PackageOfPracticeForm() {
               fullName: customerName,
               mobile: cleanMobile,
               addressLine: deliveryAddr,
-              village: formData.village || '',
+              village: formData.villagePanchayat || (formData as any).village || '',
               taluk: formData.taluk || '',
               district: formData.district || 'Karnataka',
               state: formData.state || 'Karnataka',
@@ -5237,7 +5237,7 @@ export default function PackageOfPracticeForm() {
           popCheckoutOrders.length > 0) && (
           <div
             id="pop-payment-section"
-            className="rounded-2xl border-2 border-emerald-600 bg-white shadow-md overflow-hidden print:hidden"
+            className="w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 bg-white shadow-md overflow-hidden print:hidden"
           >
             <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
