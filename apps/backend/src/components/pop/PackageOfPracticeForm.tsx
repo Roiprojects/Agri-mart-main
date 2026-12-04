@@ -1388,12 +1388,19 @@ export default function PackageOfPracticeForm() {
     if (!String(formData.farmerName || '').trim()) missing.push('Farmer Name');
     const cleanMob = String(formData.mobileNumber || user?.mobile || '').replace(/\D/g, '').slice(-10);
     if (cleanMob.length !== 10) missing.push('10-digit Mobile Number');
+    if (!String(formData.village || '').trim()) missing.push('Village');
+    if (!String(formData.taluk || '').trim()) missing.push('Taluk');
     if (!String(formData.state || '').trim()) missing.push('State');
     if (!String(formData.district || '').trim()) missing.push('District');
     const cleanPin = String(formData.pincode || '').replace(/\D/g, '');
     if (cleanPin.length !== 6) missing.push('6-digit Pin Code');
+    if (!String(formData.soilType || '').trim()) missing.push('Soil Type');
+    if (!String(formData.irrigationType || '').trim()) missing.push('Irrigation Type');
     if (!String(formData.cropType || '').trim()) missing.push('Crop Type');
     if (!String(formData.crop || '').trim()) missing.push('Crop');
+    if (selectedMaterialItems.length === 0 && selectedRentalItems.length === 0) {
+      missing.push('At least 1 Product or Equipment item');
+    }
     return missing;
   };
 
@@ -5157,11 +5164,7 @@ export default function PackageOfPracticeForm() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setMaterialsRequiredChoice('NO');
-                          setMaterialsDropdownOpen(false);
-                          setFormData((prev) => ({ ...prev, farmMaterial: 'No' }));
-                        }}
+                        onClick={handleDeclineMaterials}
                         className={`px-4 py-1.5 text-xs font-bold border-l border-sky-300 transition cursor-pointer ${
                           materialsRequiredChoice === 'NO' || formData.farmMaterial === 'No'
                             ? 'bg-slate-700 text-white'
@@ -5175,7 +5178,7 @@ export default function PackageOfPracticeForm() {
                     {(materialsRequiredChoice === 'YES' ||
                       (formData.farmMaterial && formData.farmMaterial !== 'No')) && (
                       <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
-                        <div className="flex-1 min-w-[180px] relative">
+                        <div data-pop-dropdown="true" className="flex-1 min-w-[180px] relative">
                         <button
                           type="button"
                           onClick={() => setMaterialsDropdownOpen((prev) => !prev)}
@@ -5302,6 +5305,7 @@ export default function PackageOfPracticeForm() {
                               : `Complete required fields first: ${missingPopPaymentFields.join(', ')}`
                           }
                           onClick={() => {
+                            if (!isPopFormReadyForPayment) return;
                             setShowPaymentSection(true);
                             document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
                           }}
@@ -5349,11 +5353,7 @@ export default function PackageOfPracticeForm() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setEquipmentRequiredChoice('NO');
-                          setEquipmentDropdownOpen(false);
-                          setFormData((prev) => ({ ...prev, equipment: 'No' }));
-                        }}
+                        onClick={handleDeclineEquipment}
                         className={`px-4 py-1.5 text-xs font-bold border-l border-sky-300 transition cursor-pointer ${
                           equipmentRequiredChoice === 'NO' || formData.equipment === 'No'
                             ? 'bg-slate-700 text-white'
@@ -5367,7 +5367,7 @@ export default function PackageOfPracticeForm() {
                     {(equipmentRequiredChoice === 'YES' ||
                       (formData.equipment && formData.equipment !== 'No')) && (
                       <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
-                        <div className="flex-1 min-w-[180px] relative">
+                        <div data-pop-dropdown="true" className="flex-1 min-w-[180px] relative">
                         <button
                           type="button"
                           onClick={() => setEquipmentDropdownOpen((prev) => !prev)}
@@ -5469,6 +5469,7 @@ export default function PackageOfPracticeForm() {
                               : `Complete required fields first: ${missingPopPaymentFields.join(', ')}`
                           }
                           onClick={() => {
+                            if (!isPopFormReadyForPayment) return;
                             setShowPaymentSection(true);
                             document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
                           }}
