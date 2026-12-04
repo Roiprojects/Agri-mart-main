@@ -3701,7 +3701,32 @@ class PersistentDevDatabase {
     const order = this.data.orders.find((o) => o.id === orderId || o.orderNumber === orderId);
     if (!order) return null;
     const billHistory = this.ensureBillHistory(order);
-    const items = this.data.orderItems.filter((i) => i.orderId === order.id);
+    const rawItems = this.data.orderItems.filter((i) => i.orderId === order.id);
+    const items = rawItems.map((i: any) => {
+      const prod: any = this.getProductById(i.productId) || this.getProductBySlug(i.productId);
+      const taxCat = String(i.taxCategory || prod?.taxCategory || 'Agricultural Essentials (5% GST)');
+      const isExempt = Boolean(i.taxExempt ?? prod?.taxExempt) || taxCat.includes('0%');
+      const parsedRate = isExempt
+        ? 0
+        : taxCat.includes('18%')
+        ? 18
+        : taxCat.includes('12%')
+        ? 12
+        : 5;
+      const cat = prod?.categoryId ? this.data.categories.find((c: any) => c.id === prod.categoryId) : null;
+      return {
+        ...i,
+        categoryName: i.categoryName || cat?.name || prod?.categoryName || 'Agri Product',
+        taxExempt: isExempt,
+        taxCategory: taxCat,
+        gstRate: i.gstRate ?? parsedRate,
+        gstDisplayName: i.gstDisplayName || prod?.gstDisplayName || 'SGST/UTGST + CGST',
+        hsnCode: i.hsnCode || prod?.hsnCode || prod?.hsn || '8432.29',
+        handlingFee: Number(i.handlingFee ?? prod?.handlingFee ?? 0),
+        showGstOnInvoice: i.showGstOnInvoice !== undefined ? Boolean(i.showGstOnInvoice) : prod?.showGstOnInvoice !== false,
+        showHsnOnInvoice: i.showHsnOnInvoice !== undefined ? Boolean(i.showHsnOnInvoice) : prod?.showHsnOnInvoice !== false,
+      };
+    });
     const payments = this.data.payments.filter((p) => p.orderId === order.id);
     const user = this.data.users.find((u) => u.id === order.userId);
     const warehouse = this.data.warehouses.find((w) => w.id === order.assignedWarehouseId);

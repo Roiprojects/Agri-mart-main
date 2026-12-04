@@ -343,51 +343,155 @@ export default function OrderInvoicePage() {
           </div>
         </div>
 
-        {/* Line Items Table */}
-        <div className="border border-slate-200 rounded-xl overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-[10px] uppercase">
-              <tr>
-                <th className="py-2.5 px-3">#</th>
-                <th className="py-2.5 px-3">Description of Goods</th>
-                <th className="py-2.5 px-3">HSN Code</th>
-                <th className="py-2.5 px-3 text-center">Qty</th>
-                <th className="py-2.5 px-3 text-right">Unit Price</th>
-                <th className="py-2.5 px-3 text-right">Taxable Value</th>
-                <th className="py-2.5 px-3 text-right">GST Rate</th>
-                <th className="py-2.5 px-3 text-right">Total (₹)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-[11px]">
-              {combinedItems.map((item: any, idx: number) => (
-                <tr key={`${item._orderNumber}-${item.id}-${idx}`}>
-                  <td className="py-2.5 px-3 text-slate-400 font-mono">{idx + 1}</td>
-                  <td className="py-2.5 px-3">
-                    <div className="font-bold text-slate-900">
-                      {item.productName}{' '}
-                      {isConsolidated && (
-                        <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-extrabold uppercase">
-                          {item._originLabel} #{item._orderNumber}
-                        </span>
+        {/* Line Items Table with Explicit GST Names & Breakdown */}
+        {(() => {
+          let totalQty = 0;
+          let sumGross = 0;
+          let sumDiscount = 0;
+          let sumTaxable = 0;
+          let sumSgst = 0;
+          let sumCgst = 0;
+          let sumLineTotal = 0;
+
+          const computedRows = combinedItems.map((item: any) => {
+            const qty = Number(item.quantity || 1);
+            const unitPrice = Number(item.unitPrice || 0);
+            const grossAmt = Number(item.totalPrice ?? unitPrice * qty);
+            const gstRate = Number(item.gstRate ?? (item.taxExempt ? 0 : 5));
+            const halfRate = gstRate / 2;
+            const discountShare =
+              combinedSubtotal > 0 && combinedDiscount > 0
+                ? Number(((grossAmt / combinedSubtotal) * combinedDiscount).toFixed(2))
+                : 0;
+            const taxableVal = Number((grossAmt - discountShare).toFixed(2));
+            const sgstAmt = Number(((taxableVal * halfRate) / 100).toFixed(2));
+            const cgstAmt = Number(((taxableVal * halfRate) / 100).toFixed(2));
+            const lineTotal = Number((taxableVal + sgstAmt + cgstAmt).toFixed(2));
+            const handlingFee = Number(item.handlingFee || 0);
+
+            totalQty += qty;
+            sumGross += grossAmt + handlingFee;
+            sumDiscount += discountShare + (handlingFee > 0 ? 0 : 0);
+            sumTaxable += taxableVal + handlingFee;
+            sumSgst += sgstAmt;
+            sumCgst += cgstAmt;
+            sumLineTotal += lineTotal + handlingFee;
+
+            return {
+              ...item,
+              qty,
+              grossAmt,
+              discountShare,
+              taxableVal,
+              halfRate,
+              gstRate,
+              sgstAmt,
+              cgstAmt,
+              lineTotal,
+              handlingFee,
+            };
+          });
+
+          return (
+            <div className="border border-slate-200 rounded-xl overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold text-[10px] uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3">Product</th>
+                    <th className="py-2.5 px-3">Title &amp; GST Names</th>
+                    <th className="py-2.5 px-3 text-center">Qty</th>
+                    <th className="py-2.5 px-3 text-right">Gross Amount ₹</th>
+                    <th className="py-2.5 px-3 text-right">Discounts / Coupons ₹</th>
+                    <th className="py-2.5 px-3 text-right">Taxable Value ₹</th>
+                    <th className="py-2.5 px-3 text-right">SGST / UTGST ₹</th>
+                    <th className="py-2.5 px-3 text-right">CGST ₹</th>
+                    <th className="py-2.5 px-3 text-right">Total ₹</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-[11px]">
+                  {computedRows.map((row: any, idx: number) => (
+                    <React.Fragment key={`${row._orderNumber}-${row.id}-${idx}`}>
+                      <tr>
+                        <td className="py-2.5 px-3 align-top text-[10px] text-slate-600 space-y-0.5">
+                          <div className="font-bold text-slate-800">{row.categoryName || row._originLabel || 'Agri Product'}</div>
+                          {row.showHsnOnInvoice !== false && (
+                            <>
+                              <div>FSN/SKU: <span className="font-mono">{row.sku || 'AGRI-ITEM'}</span></div>
+                              <div>HSN/SAC: <span className="font-mono">{row.hsnCode || '8432.29'}</span></div>
+                            </>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 align-top space-y-0.5">
+                          <div className="font-bold text-slate-900">
+                            {row.productName}{' '}
+                            {isConsolidated && (
+                              <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-extrabold uppercase">
+                                {row._originLabel} #{row._orderNumber}
+                              </span>
+                            )}
+                          </div>
+                          {row.variantTitle && (
+                            <div className="text-[10px] text-slate-500">Specs: {row.variantTitle}</div>
+                          )}
+                          {row.showGstOnInvoice !== false && (
+                            <div className="text-[10px] font-semibold text-slate-700 space-y-0.5 pt-0.5">
+                              {String(row.gstDisplayName || '').toUpperCase() === 'IGST' ? (
+                                <div>IGST: {row.gstRate.toFixed(1)} %</div>
+                              ) : (
+                                <>
+                                  <div>SGST/UTGST: {row.halfRate.toFixed(1)} %</div>
+                                  <div>CGST: {row.halfRate.toFixed(1)} %</div>
+                                </>
+                              )}
+                              <div className="text-[9px] text-emerald-800 font-bold">
+                                Tax: {row.taxCategory || 'Agricultural Essentials (5% GST)'} ({row.gstDisplayName || 'SGST/UTGST + CGST'})
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-bold align-top">{row.qty}</td>
+                        <td className="py-2.5 px-3 text-right font-mono align-top">{row.grossAmt.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono align-top text-rose-700">
+                          {row.discountShare > 0 ? `-${row.discountShare.toFixed(2)}` : '0.00'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono align-top">{row.taxableVal.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono align-top">{row.sgstAmt.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono align-top">{row.cgstAmt.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 align-top">
+                          {row.lineTotal.toFixed(2)}
+                        </td>
+                      </tr>
+                      {row.handlingFee > 0 && (
+                        <tr className="bg-slate-50/40">
+                          <td className="py-1.5 px-3" />
+                          <td className="py-1.5 px-3 font-bold text-slate-800">Handling Fee</td>
+                          <td className="py-1.5 px-3 text-center font-bold">{row.qty}</td>
+                          <td className="py-1.5 px-3 text-right font-mono">{row.handlingFee.toFixed(2)}</td>
+                          <td className="py-1.5 px-3 text-right font-mono">0.00</td>
+                          <td className="py-1.5 px-3 text-right font-mono">{row.handlingFee.toFixed(2)}</td>
+                          <td className="py-1.5 px-3 text-right font-mono">0.00</td>
+                          <td className="py-1.5 px-3 text-right font-mono">0.00</td>
+                          <td className="py-1.5 px-3 text-right font-mono font-bold">{row.handlingFee.toFixed(2)}</td>
+                        </tr>
                       )}
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Specs: {item.variantTitle || 'Standard'} &bull; SKU: {item.sku || 'AGRI-ITEM'}
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-500 font-mono">8432.29</td>
-                  <td className="py-2.5 px-3 text-center font-bold">{item.quantity}</td>
-                  <td className="py-2.5 px-3 text-right">₹{Number(item.unitPrice || 0).toLocaleString('en-IN')}</td>
-                  <td className="py-2.5 px-3 text-right">₹{(Number(item.unitPrice || 0) * Number(item.quantity || 1)).toLocaleString('en-IN')}</td>
-                  <td className="py-2.5 px-3 text-right">5%</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-slate-900">
-                    ₹{Number(item.totalPrice || 0).toLocaleString('en-IN')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </React.Fragment>
+                  ))}
+                  <tr className="bg-slate-100/80 border-t-2 border-slate-300 font-extrabold text-slate-900">
+                    <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3 text-right">Total</td>
+                    <td className="py-2.5 px-3 text-center">{totalQty}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{sumGross.toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{sumDiscount > 0 ? `-${sumDiscount.toFixed(2)}` : '0.00'}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{sumTaxable.toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{sumSgst.toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{sumCgst.toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{combinedTotal.toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
 
         {/* Calculation Summary */}
         <div className="flex justify-end pt-2">
