@@ -1633,29 +1633,24 @@ export default function PackageOfPracticeForm() {
   const handleUsePreviousCropLocation = (cropBlockId: string, blockIndex: number) => {
     setFormData((prev) => {
       const list = prev.additionalCrops || [];
-      let sourceLoc = '';
-      let sourceLat: any = '';
-      let sourceLng: any = '';
-      let sourceAcc: any = '';
-      let sourceSurvey = '';
-
-      for (let i = blockIndex - 1; i >= 0; i--) {
-        if (list[i]?.gpsLocation) {
-          sourceLoc = list[i].gpsLocation || '';
-          sourceLat = list[i].gpsLatitude ?? '';
-          sourceLng = list[i].gpsLongitude ?? '';
-          sourceAcc = list[i].gpsAccuracy ?? '';
-          sourceSurvey = list[i].surveyNumber || '';
-          break;
-        }
-      }
+      // Always prefer the first/primary crop's location details first; fall back to a preceding added crop if primary is empty
+      let sourceLoc = prev.gpsLocation || '';
+      let sourceLat: any = prev.gpsLatitude ?? '';
+      let sourceLng: any = prev.gpsLongitude ?? '';
+      let sourceAcc: any = prev.gpsAccuracy ?? '';
+      let sourceSurvey = prev.surveyNumber || '';
 
       if (!sourceLoc) {
-        sourceLoc = prev.gpsLocation || '';
-        sourceLat = prev.gpsLatitude ?? '';
-        sourceLng = prev.gpsLongitude ?? '';
-        sourceAcc = prev.gpsAccuracy ?? '';
-        sourceSurvey = prev.surveyNumber || '';
+        for (let i = blockIndex - 1; i >= 0; i--) {
+          if (list[i]?.gpsLocation) {
+            sourceLoc = list[i].gpsLocation || '';
+            sourceLat = list[i].gpsLatitude ?? '';
+            sourceLng = list[i].gpsLongitude ?? '';
+            sourceAcc = list[i].gpsAccuracy ?? '';
+            sourceSurvey = sourceSurvey || list[i].surveyNumber || '';
+            break;
+          }
+        }
       }
 
       if (!sourceLoc && !sourceSurvey) {
@@ -3229,8 +3224,8 @@ export default function PackageOfPracticeForm() {
         {activeTab === 'form' && (
           <>
         {/* FARMER DATA FORMS CONTAINER — Colorful Section Headers & Tinted Labels with Crisp Black Input Text */}
-        <div className="w-full max-w-full min-w-0 bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden">
-          <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white px-6 py-6 text-center border-b-2 border-emerald-700">
+        <div className="w-full max-w-full min-w-0 bg-white text-black rounded-3xl border-2 border-emerald-600/40 shadow-card">
+          <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white px-6 py-6 text-center border-b-2 border-emerald-700 rounded-t-[22px]">
             <div className="inline-flex items-center gap-2 bg-amber-400 text-emerald-950 text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-2">
               <ClipboardList className="w-3.5 h-3.5" />
               Official Agronomy & Farmer Intake
@@ -4610,7 +4605,7 @@ export default function PackageOfPracticeForm() {
                     </label>
                     <div className="md:col-span-4 bg-white p-2 min-w-0">
                       <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-start gap-1.5">
                           <input
                             type="text"
                             value={cropBlock.gpsLocation || ''}
@@ -4620,34 +4615,36 @@ export default function PackageOfPracticeForm() {
                             placeholder="e.g. 12.971598, 77.594562"
                             className="flex-1 min-w-0 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
                           />
-                          <button
-                            type="button"
-                            onClick={() => handleCaptureExactGps(cropBlock.id)}
-                            disabled={isCapturingGps[cropBlock.id]}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shrink-0 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
-                            title="Take current GPS coordinates for this new crop"
-                          >
-                            {isCapturingGps[cropBlock.id] ? (
-                              <>
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                <span className="hidden sm:inline">Detecting...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Navigation className="w-3.5 h-3.5 text-amber-300" />
-                                <span>Current GPS</span>
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUsePreviousCropLocation(cropBlock.id, idx)}
-                            className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs flex items-center gap-1 shrink-0 shadow-xs transition active:scale-95 cursor-pointer"
-                            title="Auto-fill GPS location & Survey Number from the previous/first crop"
-                          >
-                            <MapPin className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Use Old Location</span>
-                          </button>
+                          <div className="flex flex-col gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCaptureExactGps(cropBlock.id)}
+                              disabled={isCapturingGps[cropBlock.id]}
+                              className="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
+                              title="Capture current GPS coordinates for this crop"
+                            >
+                              {isCapturingGps[cropBlock.id] ? (
+                                <>
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Detecting...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Navigation className="w-3.5 h-3.5 text-amber-300" />
+                                  <span>Capture GPS</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUsePreviousCropLocation(cropBlock.id, idx)}
+                              className="w-full px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+                              title="Auto-fill GPS location & Survey Number from the first crop"
+                            >
+                              <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                              <span>Use Old Location</span>
+                            </button>
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
@@ -4784,7 +4781,19 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 3. CROP REQUIREMENTS AND SERVICES (Sky / Indigo Theme)*/}
           {/* ===================================================== */}
-          <div className="rounded-2xl border-2 border-sky-600 shadow-sm">
+          <div
+            className={`rounded-2xl border-2 border-sky-600 shadow-sm relative ${
+              cropStageDropdownOpen ||
+              problemDropdownOpen ||
+              mainReqDropdownOpen ||
+              solutionDropdownOpen ||
+              serviceAvailabilityDropdownOpen ||
+              materialsDropdownOpen ||
+              equipmentDropdownOpen
+                ? 'z-30'
+                : 'z-0'
+            }`}
+          >
             <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-3 rounded-t-[14px] flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-amber-300 text-sky-950 font-black text-sm flex items-center justify-center shadow-xs">
