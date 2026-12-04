@@ -4643,7 +4643,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Crop Stage
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Crop Stage */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
@@ -4703,7 +4703,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Main Requirement
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Main Requirement */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
@@ -4763,7 +4763,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Problem Type
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Problem Type */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
@@ -4823,7 +4823,7 @@ export default function PackageOfPracticeForm() {
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Service Availability
                 </label>
-                <div className="md:col-span-9 bg-white p-2 relative min-w-0">
+                <div data-pop-dropdown="true" className="md:col-span-9 bg-white p-2 relative min-w-0">
                   {/* Custom Dropdown Trigger Button for Service Availability */}
                   <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
                     <input
