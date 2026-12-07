@@ -23,7 +23,7 @@ export default function AdminGstsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
-  const [taxType, setTaxType] = useState('SGST/UTGST + CGST');
+  const [selectedTaxTypes, setSelectedTaxTypes] = useState<string[]>(['SGST', 'UTGST', 'CGST']);
   const [gstRate, setGstRate] = useState(5);
   const [cgstRate, setCgstRate] = useState(2.5);
   const [sgstRate, setSgstRate] = useState(2.5);
@@ -48,10 +48,39 @@ export default function AdminGstsPage() {
     fetchGsts();
   }, []);
 
+  const parseTaxTypeTokens = (raw: string): string[] => {
+    const s = String(raw || '');
+    if (s.includes('Exempt')) return ['Exempt (0% GST)'];
+    const tokens: string[] = [];
+    if (s.includes('SGST')) tokens.push('SGST');
+    if (s.includes('UTGST')) tokens.push('UTGST');
+    if (s.includes('CGST')) tokens.push('CGST');
+    if (s.includes('IGST')) tokens.push('IGST');
+    return tokens.length > 0 ? tokens : ['SGST', 'UTGST', 'CGST'];
+  };
+
+  const formatTaxTypeLabel = (tokens: string[]): string => {
+    if (tokens.includes('Exempt (0% GST)')) return 'Exempt (0% GST)';
+    if (tokens.length === 0) return 'SGST/UTGST + CGST';
+    const hasSgst = tokens.includes('SGST');
+    const hasUtgst = tokens.includes('UTGST');
+    const hasCgst = tokens.includes('CGST');
+    const hasIgst = tokens.includes('IGST');
+    const parts: string[] = [];
+    if (hasSgst && hasUtgst) parts.push('SGST/UTGST');
+    else if (hasSgst) parts.push('SGST');
+    else if (hasUtgst) parts.push('UTGST');
+    if (hasCgst) parts.push('CGST');
+    if (hasIgst) parts.push('IGST');
+    return parts.join(' + ');
+  };
+
+  const taxType = formatTaxTypeLabel(selectedTaxTypes);
+
   const resetForm = () => {
     setEditingId(null);
     setName('');
-    setTaxType('SGST/UTGST + CGST');
+    setSelectedTaxTypes(['SGST', 'UTGST', 'CGST']);
     setGstRate(5);
     setCgstRate(2.5);
     setSgstRate(2.5);
@@ -60,39 +89,22 @@ export default function AdminGstsPage() {
     setShowHsnOnInvoice(true);
   };
 
-  const handleRateChange = (val: number) => {
-    const clean = Math.max(0, Number(val) || 0);
-    setGstRate(clean);
-    if (taxType === 'IGST') {
-      setCgstRate(0);
-      setSgstRate(0);
-    } else {
-      const half = Number((clean / 2).toFixed(2));
-      setCgstRate(half);
-      setSgstRate(half);
+  const toggleTaxTypeCheckbox = (option: string) => {
+    if (option === 'Exempt (0% GST)') {
+      const next = selectedTaxTypes.includes('Exempt (0% GST)') ? ['SGST', 'UTGST', 'CGST'] : ['Exempt (0% GST)'];
+      setSelectedTaxTypes(next);
+      if (next.includes('Exempt (0% GST)')) {
+        setGstRate(0);
+        setCgstRate(0);
+        setSgstRate(0);
+      }
+      return;
     }
-  };
-
-  const handleTaxTypeChange = (nextType: string) => {
-    setTaxType(nextType);
-    if (nextType === 'Exempt (0% GST)') {
-      setGstRate(0);
-      setCgstRate(0);
-      setSgstRate(0);
-    } else if (nextType === 'IGST') {
-      setCgstRate(0);
-      setSgstRate(0);
-    } else if (nextType === 'SGST Only') {
-      setCgstRate(0);
-      setSgstRate(gstRate);
-    } else if (nextType === 'CGST Only') {
-      setCgstRate(gstRate);
-      setSgstRate(0);
-    } else {
-      const half = Number((gstRate / 2).toFixed(2));
-      setCgstRate(half);
-      setSgstRate(half);
-    }
+    const withoutExempt = selectedTaxTypes.filter((t) => t !== 'Exempt (0% GST)');
+    const next = withoutExempt.includes(option)
+      ? withoutExempt.filter((t) => t !== option)
+      : [...withoutExempt, option];
+    setSelectedTaxTypes(next);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,7 +147,7 @@ export default function AdminGstsPage() {
   const startEdit = (g: GstProfile) => {
     setEditingId(g.id);
     setName(g.name);
-    setTaxType(g.taxType || 'SGST/UTGST + CGST');
+    setSelectedTaxTypes(parseTaxTypeTokens(g.taxType || 'SGST/UTGST + CGST'));
     setGstRate(Number(g.gstRate ?? 5));
     setCgstRate(Number(g.cgstRate ?? 2.5));
     setSgstRate(Number(g.sgstRate ?? 2.5));
@@ -200,18 +212,23 @@ export default function AdminGstsPage() {
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 block mb-1">GST Type / Split Mode</label>
-            <select
-              value={taxType}
-              onChange={(e) => handleTaxTypeChange(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-semibold bg-white"
-            >
-              <option value="SGST/UTGST + CGST">SGST/UTGST + CGST (Split)</option>
-              <option value="IGST">IGST (Integrated GST)</option>
-              <option value="SGST Only">SGST Only</option>
-              <option value="CGST Only">CGST Only</option>
-              <option value="Exempt (0% GST)">Exempt (0% GST)</option>
-            </select>
+            <label className="font-bold text-slate-700 block mb-1">Types of GST</label>
+            <div className="flex flex-wrap items-center gap-3 px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              {['SGST', 'UTGST', 'CGST', 'IGST', 'Exempt (0% GST)'].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedTaxTypes.includes(option)}
+                    onChange={() => toggleTaxTypeCheckbox(option)}
+                    className="h-4 w-4 rounded border-slate-300 accent-emerald-600 cursor-pointer"
+                  />
+                  <span>{option}</span>
+                </label>
+              ))}
+            </div>
           </div>
 
           <div>
