@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { fetchMergedDiscounts, AdminDiscountRecord } from '@/lib/admin-discounts-storage';
+import { fetchMergedDiscounts, saveAdminDiscount, AdminDiscountRecord } from '@/lib/admin-discounts-storage';
 import {
   buildRentalFromProduct,
   saveRentalOverride,
@@ -2267,10 +2267,10 @@ export function ProductForm({
                 </div>
 
                 {/* Discounts */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 items-start gap-2">
-                  <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700 pt-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                  <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
                     <span>Discounts</span>
-                    <Tooltip text="Check discounts applied to this product." />
+                    <Tooltip text="Check to apply a discount, then select a discount from the dropdown and activate it." />
                   </div>
                   <div className="sm:col-span-9">
                     {availableDiscounts.length === 0 ? (
@@ -2284,55 +2284,80 @@ export function ProductForm({
                         </Link>
                       </div>
                     ) : (
-                      <div className="border border-[#d2d6de] rounded bg-white max-h-48 overflow-y-auto divide-y divide-slate-100">
-                        {availableDiscounts.map((disc) => {
-                          const selectedIds = Array.isArray(formData.discountIds) ? formData.discountIds : [];
-                          const isChecked = selectedIds.includes(disc.id);
-                          const valueLabel = disc.usePercentage
-                            ? `${disc.discountPercentage}%`
-                            : `₹${disc.discountAmount}`;
-                          return (
-                            <label
-                              key={disc.id}
-                              className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={(e) => {
-                                    const nextIds = e.target.checked
-                                      ? Array.from(new Set([...selectedIds, disc.id]))
-                                      : selectedIds.filter((id) => id !== disc.id);
-                                    handleChange('discountIds', nextIds);
-                                  }}
-                                  className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] focus:ring-[#3c8dbc] cursor-pointer shrink-0"
-                                />
-                                <div className="truncate">
-                                  <span className="font-semibold text-slate-800">{disc.name}</span>
-                                  <span className="ml-2 text-[11px] text-slate-500">
-                                    ({valueLabel} • {disc.discountType})
-                                  </span>
-                                  {disc.couponCode && (
-                                    <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-mono text-[10px]">
-                                      {disc.couponCode}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
-                                  disc.isActive
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    : 'bg-slate-100 text-slate-500 border border-slate-200'
-                                }`}
-                              >
-                                {disc.isActive ? 'Active' : 'Inactive'}
-                              </span>
+                      (() => {
+                        const selectedIds = Array.isArray(formData.discountIds) ? formData.discountIds : [];
+                        const isDiscountChecked = selectedIds.length > 0;
+                        const activeSelectedId = selectedIds[0] || availableDiscounts[0]?.id || '';
+                        const selectedDisc = availableDiscounts.find((d) => d.id === activeSelectedId) || availableDiscounts[0];
+                        return (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={isDiscountChecked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    const defaultId = availableDiscounts[0]?.id;
+                                    handleChange('discountIds', defaultId ? [defaultId] : []);
+                                  } else {
+                                    handleChange('discountIds', []);
+                                  }
+                                }}
+                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 accent-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                              />
+                              <span className="text-xs font-medium text-slate-700">Apply Discount</span>
                             </label>
-                          );
-                        })}
-                      </div>
+
+                            {isDiscountChecked && (
+                              <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[240px]">
+                                <select
+                                  value={activeSelectedId}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    handleChange('discountIds', nextId ? [nextId] : []);
+                                  }}
+                                  className="flex-1 min-w-[200px] text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none text-slate-800 cursor-pointer"
+                                >
+                                  {availableDiscounts.map((disc) => {
+                                    const valueLabel = disc.usePercentage
+                                      ? `${disc.discountPercentage}%`
+                                      : `₹${disc.discountAmount}`;
+                                    return (
+                                      <option key={disc.id} value={disc.id}>
+                                        {disc.name} ({valueLabel} • {disc.discountType}) — {disc.isActive ? 'Active' : 'Inactive'}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+
+                                {selectedDisc && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const updated: AdminDiscountRecord = {
+                                        ...selectedDisc,
+                                        isActive: !selectedDisc.isActive,
+                                      };
+                                      saveAdminDiscount(updated);
+                                      setAvailableDiscounts((prev) =>
+                                        prev.map((d) => (d.id === updated.id ? updated : d))
+                                      );
+                                    }}
+                                    className={`px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer shrink-0 ${
+                                      selectedDisc.isActive
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600'
+                                        : 'bg-white hover:bg-emerald-50 text-slate-700 border border-slate-300'
+                                    }`}
+                                    title="Click to toggle Active / Inactive status"
+                                  >
+                                    {selectedDisc.isActive ? 'Active' : 'Activate'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()
                     )}
                   </div>
                 </div>

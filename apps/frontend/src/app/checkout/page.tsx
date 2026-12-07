@@ -75,6 +75,9 @@ export default function CheckoutPage() {
               quantity: p.quantity || 1,
               name: p.name,
               price: p.price,
+              originalPrice: p.originalPrice,
+              discountAmount: p.discountAmount,
+              discountName: p.discountName,
             })));
           }
         } catch (e) {}

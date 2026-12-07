@@ -355,15 +355,18 @@ export default function OrderInvoicePage() {
 
           const computedRows = combinedItems.map((item: any) => {
             const qty = Number(item.quantity || 1);
-            const unitPrice = Number(item.unitPrice || 0);
+            const unitPrice = Number(item.originalUnitPrice ?? item.unitPrice ?? 0);
             const grossAmt = Number(item.totalPrice ?? unitPrice * qty);
             const gstRate = Number(item.gstRate ?? (item.taxExempt ? 0 : 5));
             const halfRate = gstRate / 2;
-            const discountShare =
-              combinedSubtotal > 0 && combinedDiscount > 0
-                ? Number(((grossAmt / combinedSubtotal) * combinedDiscount).toFixed(2))
+            const itemDirectDiscount = Number(item.discountAmount || 0);
+            const remainingOrderDiscount = Math.max(0, combinedDiscount - combinedItems.reduce((acc: number, it: any) => acc + Number(it.discountAmount || 0), 0));
+            const couponShare =
+              combinedSubtotal > 0 && remainingOrderDiscount > 0
+                ? Number(((grossAmt / combinedSubtotal) * remainingOrderDiscount).toFixed(2))
                 : 0;
-            const taxableVal = Number((grossAmt - discountShare).toFixed(2));
+            const discountShare = Number((itemDirectDiscount + couponShare).toFixed(2));
+            const taxableVal = Number(Math.max(0, grossAmt - discountShare).toFixed(2));
             const isIgst = String(item.gstDisplayName || '').toUpperCase().includes('IGST');
             const sgstAmt = isIgst ? 0 : Number(((taxableVal * (item.sgstRate ?? halfRate)) / 100).toFixed(2));
             const cgstAmt = isIgst
@@ -448,6 +451,11 @@ export default function OrderInvoicePage() {
                                   <strong className="text-slate-800">{spec.label}:</strong> {spec.value}
                                 </span>
                               ))}
+                            </div>
+                          )}
+                          {row.discountName && (
+                            <div className="text-[10px] font-semibold text-emerald-700">
+                              Discount Applied: {row.discountName} (-₹{row.discountShare.toFixed(2)})
                             </div>
                           )}
                           {row.showGstOnInvoice !== false && (

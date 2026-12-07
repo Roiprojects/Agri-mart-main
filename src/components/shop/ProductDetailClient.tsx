@@ -362,11 +362,17 @@ export default function ProductDetailClient({ product: initialProduct }: Product
   }, [product, currentPrice]);
 
   const parsedCustomPrice = Number(customPriceInput);
+  const autoDiscountedPrice =
+    resolvedDiscount?.hasAutomaticDiscount && resolvedDiscount.discountedPrice < currentPrice
+      ? resolvedDiscount.discountedPrice
+      : currentPrice;
+  const perUnitDiscount = Math.max(0, currentPrice - autoDiscountedPrice);
+  const activeDiscountName = resolvedDiscount?.primaryDiscount?.name;
   const effectivePrice = isCustomPriceEnabled
     ? Number.isFinite(parsedCustomPrice) && parsedCustomPrice > 0
       ? parsedCustomPrice
       : 0
-    : currentPrice;
+    : autoDiscountedPrice;
 
   // Track recently viewed products
   useEffect(() => {
@@ -552,6 +558,9 @@ export default function ProductDetailClient({ product: initialProduct }: Product
             id: product.id,
             name: product.name,
             price: effectivePrice,
+            originalPrice: currentPrice,
+            discountAmount: isCustomPriceEnabled ? 0 : perUnitDiscount,
+            discountName: isCustomPriceEnabled ? undefined : activeDiscountName,
             customPrice: isCustomPriceEnabled ? effectivePrice : undefined,
             quantity: effectiveMaxStock > 0 ? Math.min(quantity, effectiveMaxStock) : quantity,
             maxStock: effectiveMaxStock,
@@ -595,6 +604,9 @@ export default function ProductDetailClient({ product: initialProduct }: Product
           id: product.id,
           name: product.name,
           price: effectivePrice,
+          originalPrice: currentPrice,
+          discountAmount: isCustomPriceEnabled ? 0 : perUnitDiscount,
+          discountName: isCustomPriceEnabled ? undefined : activeDiscountName,
           customPrice: isCustomPriceEnabled ? effectivePrice : undefined,
           quantity,
           image: attributeAdjustments.images[0] || product.media?.[0]?.url || product.images?.[0],

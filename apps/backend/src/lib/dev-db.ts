@@ -282,6 +282,9 @@ export interface DbOrderItem {
   sku: string;
   quantity: number;
   unitPrice: number;
+  originalUnitPrice?: number;
+  discountAmount?: number;
+  discountName?: string;
   taxRate: number;
   totalPrice: number;
 }
@@ -3821,6 +3824,9 @@ class PersistentDevDatabase {
       quantity: number;
       name?: string;
       price?: number;
+      originalPrice?: number;
+      discountAmount?: number;
+      discountName?: string;
     }[];
     shippingAddress: any;
     paymentMethod: string;
@@ -3844,6 +3850,7 @@ class PersistentDevDatabase {
     // 1. Calculate totals on server
     let subtotal = 0;
     let tax = 0;
+    let itemLevelDiscountTotal = 0;
     const orderItemsToCreate: Omit<DbOrderItem, 'id' | 'orderId'>[] = [];
 
     for (const item of orderData.items) {
@@ -3853,18 +3860,41 @@ class PersistentDevDatabase {
             ? this.data.variants.find((v) => v.id === item.variantId)
             : this.data.variants.find((v) => v.productId === product.id && v.isDefault))
         : undefined;
-      const unitPrice =
-        item.price !== undefined && Number(item.price) > 0
-          ? Number(item.price)
-          : variant
-          ? variant.price
-          : product
-          ? product.price
-          : 500;
-      const itemTotal = unitPrice * item.quantity;
-      const itemTax = Math.round(itemTotal * 0.05); // 5% Agri GST
+      const baseCatalogPrice = variant ? variant.price : product ? product.price : (item.price || 500);
+      let originalUnitPrice =
+        item.originalPrice !== undefined && Number(item.originalPrice) > 0
+          ? Number(item.originalPrice)
+          : baseCatalogPrice;
+      let perUnitDiscount = Math.max(0, Number(item.discountAmount || 0));
+      let discountName = item.discountName ? String(item.discountName) : undefined;
 
-      subtotal += itemTotal;
+      // Auto-resolve active non-coupon product discount if not already passed from client
+      if (perUnitDiscount === 0 && Array.isArray((product as any)?.appliedDiscounts)) {
+        const activeAuto = (product as any).appliedDiscounts.find(
+          (d: any) => d && d.isActive && !d.requiresCouponCode
+        );
+        if (activeAuto && originalUnitPrice > 0) {
+          if (activeAuto.usePercentage && Number(activeAuto.discountPercentage) > 0) {
+            perUnitDiscount = Math.round(originalUnitPrice * (Number(activeAuto.discountPercentage) / 100));
+            discountName = `${activeAuto.name} (${activeAuto.discountPercentage}%)`;
+          } else if (!activeAuto.usePercentage && Number(activeAuto.discountAmount) > 0) {
+            perUnitDiscount = Math.min(originalUnitPrice, Math.round(Number(activeAuto.discountAmount)));
+            discountName = `${activeAuto.name} (₹${activeAuto.discountAmount})`;
+          }
+        }
+      }
+
+      const effectiveUnitPrice =
+        item.price !== undefined && Number(item.price) > 0 && perUnitDiscount === 0
+          ? Number(item.price)
+          : Math.max(0, originalUnitPrice - perUnitDiscount);
+      const grossItemTotal = originalUnitPrice * item.quantity;
+      const itemDiscountTotal = perUnitDiscount * item.quantity;
+      const netItemTotal = effectiveUnitPrice * item.quantity;
+      const itemTax = Math.round(netItemTotal * 0.05); // 5% Agri GST
+
+      subtotal += grossItemTotal;
+      itemLevelDiscountTotal += itemDiscountTotal;
       tax += itemTax;
 
       const resolvedAttrSummary = (() => {
@@ -3905,19 +3935,22 @@ class PersistentDevDatabase {
         selectedAttributesSummary: resolvedAttrSummary,
         sku: item.sku || variant?.sku || product?.sku || `SKU-${item.productId}`,
         quantity: item.quantity,
-        unitPrice,
+        unitPrice: originalUnitPrice,
+        originalUnitPrice,
+        discountAmount: itemDiscountTotal,
+        discountName,
         taxRate: 0.05,
-        totalPrice: itemTotal,
+        totalPrice: grossItemTotal,
       });
     }
 
     // 2. Validate Coupon
-    let discount = 0;
+    let discount = itemLevelDiscountTotal;
     let couponId: string | undefined;
     if (orderData.couponCode) {
-      const couponRes = this.validateCoupon(orderData.couponCode, subtotal);
+      const couponRes = this.validateCoupon(orderData.couponCode, Math.max(0, subtotal - itemLevelDiscountTotal));
       if (couponRes.valid) {
-        discount = couponRes.discount;
+        discount += couponRes.discount;
         couponId = couponRes.coupon?.id;
         if (couponRes.coupon) {
           couponRes.coupon.usageCount += 1;
