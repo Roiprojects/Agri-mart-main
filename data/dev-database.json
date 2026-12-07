@@ -680,7 +680,13 @@
       "descriptionHtml": "<p>Scheduled launch test product demonstrating <b>blurred image preview</b> before Available start date (12/01/2026 10:00 AM) and automatic availability window ending on Available end date (12/31/2026 11:59 PM).</p>",
       "brandId": "br-am-agrimate",
       "brandName": "AGRIMATE",
-      "brand": "AGRIMATE",
+      "brand": {
+        "id": "br-am-agrimate",
+        "name": "AGRIMATE",
+        "slug": "agrimate",
+        "logoUrl": "/images/brands/agrimart/brand_3.jpg",
+        "description": "AGRIMATE farm machinery — sprayers, power weeders, seeders, pumpsets, harvesters & more."
+      },
       "categoryId": "cat-am-sprayer",
       "parentCategoryId": "cat-am-sprayer",
       "subCategoryId": "subcat-weeders-tillers",
@@ -688,10 +694,10 @@
       "comparePrice": 3000,
       "priceNote": "MRP (Inclusive Of All Taxes)",
       "variantLabel": "Special Edition",
-      "stockQuantity": 50,
-      "stock": 50,
-      "availableQty": 50,
-      "maxOrderQty": 50,
+      "stockQuantity": 49,
+      "stock": 49,
+      "availableQty": 49,
+      "maxOrderQty": 49,
       "minStockQuantity": 5,
       "lowStockQuantity": 5,
       "minOrderQty": 5,
@@ -714,8 +720,8 @@
       "requiredProductIds": [],
       "automaticallyAddRequiredProducts": false,
       "allowCustomerReviews": true,
-      "availableStartDate": "2026-12-01T10:00",
-      "availableEndDate": "2026-12-31T23:59",
+      "availableStartDate": "2027-01-07T12:00",
+      "availableEndDate": "2027-07-31T12:59",
       "targetCrops": "",
       "cropStages": "",
       "vendor": "Agri-Mart Direct",
@@ -728,7 +734,7 @@
       "seName": "upcoming-launch-test-product",
       "productType": "Simple",
       "createdAt": "2026-11-17T04:44:06.352Z",
-      "updatedAt": "2026-11-17T04:44:06.352Z",
+      "updatedAt": "2026-12-07T04:24:56.065Z",
       "cost": 1950,
       "weight": 5,
       "length": 35,
@@ -745,12 +751,125 @@
           "title": "AM-LAUNCH-2026",
           "price": 2500,
           "comparePrice": 3000,
-          "stockQuantity": 50,
+          "stockQuantity": 49,
           "isDefault": true
         }
       ],
       "markAsNew": true,
-      "specificationAttributes": []
+      "specificationAttributes": [],
+      "requiredProducts": [],
+      "parentCategory": {
+        "id": "cat-am-sprayer",
+        "name": "SPRAYER",
+        "nameKn": "SPRAYER",
+        "slug": "sprayer",
+        "description": "SPRAYER — genuine power machinery and agricultural equipment from AGRIMATE, KASEI, OLEO MAC and more.",
+        "image": "/images/products/agrimart/product_1646_2.jpg",
+        "parentId": null,
+        "displayOrder": 123,
+        "published": true,
+        "isPublished": true,
+        "showOnHomePage": false,
+        "createdAt": "2026-11-11T09:59:49.113Z",
+        "updatedAt": "2026-11-11T09:59:49.113Z"
+      },
+      "subCategory": {
+        "id": "subcat-weeders-tillers",
+        "name": "Power Weeders & Rotary Tillers",
+        "nameKn": "ಪವರ್ ವೀಡರ್ ಮತ್ತು ರೋಟರಿ ಟಿಲ್ಲರ್",
+        "slug": "power-weeders-rotary-tillers",
+        "description": "Heavy-duty multi-speed power weeders, inter-cultivators, and rotary tillers.",
+        "image": "/images/categories/farm-equipment-machinery.jpg",
+        "parentId": "cat-machinery",
+        "displayOrder": 11,
+        "published": true,
+        "isPublished": true,
+        "createdAt": "2026-11-12T04:33:29.841Z",
+        "updatedAt": "2026-11-12T04:33:29.841Z"
+      },
+      "categoryHierarchy": "SPRAYER >> Power Weeders & Rotary Tillers",
+      "media": [
+        {
+          "url": "/images/products/agrimart/product_1646_2.jpg",
+          "displayOrder": 0
+        }
+      ],
+      "specifications": [
+        {
+          "id": "sp-am-upcoming-test-1",
+          "productId": "am-upcoming-test",
+          "group": "Quality & Certification",
+          "name": "Quality Standard",
+          "value": "ISO & FCO / BIS Certified Agricultural Grade",
+          "displayOrder": 1
+        },
+        {
+          "id": "sp-am-upcoming-test-2",
+          "productId": "am-upcoming-test",
+          "group": "Packaging & Dispatch",
+          "name": "Fulfillment Hub",
+          "value": "Hubballi & Dharwad Central Dark Warehouses",
+          "displayOrder": 2
+        }
+      ],
+      "reviews": [],
+      "warehouseStocks": [
+        {
+          "id": "ws-am-upcoming-test",
+          "warehouseId": "wh-hubballi",
+          "productId": "am-upcoming-test",
+          "variantId": "var-am-upcoming-test-1",
+          "quantity": 49,
+          "reservedQuantity": 0,
+          "reorderThreshold": 5
+        }
+      ],
+      "canonicalUrl": "",
+      "pictureMeta": [
+        {
+          "url": "/images/products/agrimart/product_1646_2.jpg",
+          "displayOrder": 0,
+          "alt": "",
+          "title": ""
+        }
+      ],
+      "productAttributes": [],
+      "attributeCombinations": [],
+      "displayOnlyAttributeImages": false,
+      "disableBuyButton": false,
+      "disableWishlistButton": false,
+      "availableForPreOrder": false,
+      "callForPrice": false,
+      "customerEntersPrice": false,
+      "taxExempt": false,
+      "hsnCode": "8432.29",
+      "gstDisplayName": "SGST/UTGST + CGST",
+      "handlingFee": 0,
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "isShippingEnabled": true,
+      "freeShipping": false,
+      "shipSeparately": false,
+      "additionalShippingCharge": 0,
+      "isGiftCard": false,
+      "giftCardType": "Virtual",
+      "overriddenGiftCardAmount": "",
+      "isRental": false,
+      "rentalPeriodLength": "",
+      "rentalPeriod": "Days",
+      "isRentService": false,
+      "servicePeriodLength": "",
+      "servicePeriod": "Days",
+      "maxCartQty": 100,
+      "productTags": "agriculture, certified, farming",
+      "productTemplate": "Simple product",
+      "ageVerification": false,
+      "customerRoles": "",
+      "limitedToStores": "",
+      "adminComment": "",
+      "discountIds": [],
+      "appliedDiscounts": [],
+      "image": "/images/products/agrimart/product_1646_2.jpg"
     },
     {
       "id": "am-producttest",
@@ -783,9 +902,9 @@
       "priceNote": "MRP (Inclusive Of All Taxes)",
       "variantLabel": "Standard Unit",
       "modelNumber": "AM-TEST-01",
-      "stockQuantity": 49,
-      "availableQty": 49,
-      "maxOrderQty": 49,
+      "stockQuantity": 42,
+      "availableQty": 42,
+      "maxOrderQty": 42,
       "minOrderQty": 1,
       "images": [
         "/images/products/agrimart/product_1646_2.jpg",
@@ -807,7 +926,7 @@
       "targetCrops": "",
       "cropStages": "",
       "vendor": "Agri-Mart Direct",
-      "taxCategory": "MRP – Inclusive Of All Taxes",
+      "taxCategory": "demo",
       "gtin": "8901234000001",
       "manufacturerPartNumber": "AM-TEST-01",
       "metaTitle": "producttest | AGRIMATE | Agri Mart",
@@ -818,7 +937,7 @@
       "visibleIndividually": true,
       "productType": "Simple",
       "createdAt": "2026-11-16T04:42:46.848Z",
-      "updatedAt": "2026-12-01T11:35:14.751Z",
+      "updatedAt": "2026-12-07T11:41:20.981Z",
       "cost": 1170,
       "weight": 5,
       "length": 35,
@@ -833,13 +952,13 @@
           "sku": "RIPL-TEST-001",
           "price": 1500,
           "comparePrice": 1800,
-          "stockQuantity": 49,
+          "stockQuantity": 45,
           "isDefault": true,
           "riplCode": "RIPL-TEST-001",
           "title": "AM-TEST-01"
         }
       ],
-      "stock": 49,
+      "stock": 42,
       "minStockQuantity": 1,
       "lowStockQuantity": 1,
       "minCartQty": 1,
@@ -1034,8 +1153,8 @@
           "warehouseId": "wh-hubballi",
           "productId": "am-producttest",
           "variantId": "var-am-producttest-1",
-          "quantity": 49,
-          "reservedQuantity": 0,
+          "quantity": 47,
+          "reservedQuantity": 1,
           "reorderThreshold": 1
         }
       ],
@@ -1091,8 +1210,64 @@
       "limitedToStores": "",
       "markAsNew": false,
       "adminComment": "",
-      "discountIds": [],
-      "appliedDiscounts": []
+      "discountIds": [
+        "disc-1796616321136",
+        "disc-1796619083694"
+      ],
+      "appliedDiscounts": [
+        {
+          "id": "disc-1796619083694",
+          "isActive": false,
+          "name": "weekend Discount",
+          "discountType": "Assigned to products",
+          "vendor": "No vendor",
+          "usePercentage": false,
+          "discountAmount": 150,
+          "discountPercentage": 0,
+          "currency": "INR",
+          "requiresCouponCode": false,
+          "couponCode": "",
+          "startDate": "2026-12-12T05:00",
+          "endDate": "2026-12-07T00:59",
+          "cumulativeWithOtherDiscounts": true,
+          "discountLimitation": "N times only",
+          "limitationTimes": 148,
+          "adminComment": "TESTING weekend Discount",
+          "timesUsed": 0,
+          "createdAt": "2026-12-07T04:51:23.694Z",
+          "updatedAt": "2026-12-07T09:25:11.182Z"
+        },
+        {
+          "id": "disc-1796616321136",
+          "isActive": true,
+          "name": "demo",
+          "discountType": "Assigned to products",
+          "vendor": "No vendor",
+          "usePercentage": true,
+          "discountAmount": 0,
+          "discountPercentage": 9,
+          "currency": "INR",
+          "requiresCouponCode": false,
+          "couponCode": "",
+          "startDate": "2026-12-06T01:34",
+          "endDate": "2026-12-31T09:34",
+          "cumulativeWithOtherDiscounts": false,
+          "discountLimitation": "N times only",
+          "limitationTimes": 100,
+          "adminComment": "demo only",
+          "timesUsed": 0,
+          "createdAt": "2026-12-07T04:05:21.136Z",
+          "updatedAt": "2026-12-07T09:24:49.422Z"
+        }
+      ],
+      "hsnCode": "333.332",
+      "gstDisplayName": "demo",
+      "handlingFee": 150,
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "gstRate": 10,
+      "cgstRate": 5,
+      "sgstRate": 5
     },
     {
       "id": "am-3018",
@@ -1118,9 +1293,9 @@
       "priceNote": "MRP (Inclusive Of All Taxes)",
       "variantLabel": "Irrigation",
       "modelNumber": "DDP-Blue 19 inch",
-      "stockQuantity": 6302,
-      "availableQty": 6302,
-      "maxOrderQty": 6302,
+      "stockQuantity": 6301,
+      "availableQty": 6301,
+      "maxOrderQty": 6301,
       "minOrderQty": 5,
       "images": [
         "/images/products/agrimart/product_3018_1.jpg"
@@ -1173,7 +1348,7 @@
       "visibleIndividually": true,
       "productType": "Simple",
       "createdAt": "2026-11-11T09:28:50.049Z",
-      "updatedAt": "2026-11-11T09:28:50.049Z",
+      "updatedAt": "2026-12-04T07:45:11.938Z",
       "cost": 1295,
       "weight": 5,
       "length": 35,
@@ -1181,7 +1356,7 @@
       "height": 20,
       "deliveryDate": "1-2 days (Express Hub)",
       "brand": "AGRIMATE",
-      "stock": 6302,
+      "stock": 6301,
       "minStockQuantity": 5,
       "lowStockQuantity": 5,
       "minCartQty": 5,
@@ -21909,7 +22084,7 @@
       "title": "AM-LAUNCH-2026",
       "price": 2500,
       "comparePrice": 3000,
-      "stockQuantity": 50,
+      "stockQuantity": 49,
       "isDefault": true
     },
     {
@@ -21919,7 +22094,7 @@
       "sku": "RIPL-TEST-001",
       "price": 1500,
       "comparePrice": 1800,
-      "stockQuantity": 49,
+      "stockQuantity": 42,
       "isDefault": true,
       "riplCode": "RIPL-TEST-001",
       "title": "AM-TEST-01"
@@ -21934,7 +22109,7 @@
       "comparePrice": 1660,
       "unit": "Unit",
       "isDefault": true,
-      "stockQuantity": 6302,
+      "stockQuantity": 6301,
       "createdAt": "2026-11-11T09:28:50.049Z",
       "updatedAt": "2026-11-11T09:28:50.049Z"
     },
@@ -29993,34 +30168,44 @@
       "createdAt": "2026-11-11T09:28:50.049Z"
     },
     {
-      "id": "med-am-producttest-1-1796124914752",
+      "id": "med-am-upcoming-test-1-1796617496065",
+      "productId": "am-upcoming-test",
+      "url": "/images/products/agrimart/product_1646_2.jpg",
+      "altText": "Upcoming Launch Test Product - Picture 1",
+      "type": "IMAGE",
+      "isPrimary": true,
+      "displayOrder": 1,
+      "createdAt": "2026-12-07T04:24:56.065Z"
+    },
+    {
+      "id": "med-am-producttest-1-1796638052513",
       "productId": "am-producttest",
       "url": "/images/products/agrimart/product_1646_2.jpg",
       "altText": "producttest - Picture 1",
       "type": "IMAGE",
       "isPrimary": true,
       "displayOrder": 1,
-      "createdAt": "2026-12-01T11:35:14.751Z"
+      "createdAt": "2026-12-07T10:07:32.513Z"
     },
     {
-      "id": "med-am-producttest-2-1796124914752",
+      "id": "med-am-producttest-2-1796638052513",
       "productId": "am-producttest",
       "url": "/images/products/agrimart/product_3018_1.jpg",
       "altText": "producttest - Picture 2",
       "type": "IMAGE",
       "isPrimary": false,
       "displayOrder": 2,
-      "createdAt": "2026-12-01T11:35:14.751Z"
+      "createdAt": "2026-12-07T10:07:32.513Z"
     },
     {
-      "id": "med-am-producttest-3-1796124914752",
+      "id": "med-am-producttest-3-1796638052513",
       "productId": "am-producttest",
       "url": "/images/products/agrimart/product_1027_5.jpg",
       "altText": "producttest - Picture 3",
       "type": "IMAGE",
       "isPrimary": false,
       "displayOrder": 3,
-      "createdAt": "2026-12-01T11:35:14.751Z"
+      "createdAt": "2026-12-07T10:07:32.513Z"
     }
   ],
   "specifications": [
@@ -43327,7 +43512,7 @@
       "warehouseId": "wh-hubballi",
       "productId": "am-3018",
       "variantId": "var-am-3018-1",
-      "quantity": 6302,
+      "quantity": 6301,
       "reservedQuantity": 0,
       "reorderThreshold": 5
     },
@@ -45343,12 +45528,76 @@
       "warehouseId": "wh-hubballi",
       "productId": "am-producttest",
       "variantId": "var-am-producttest-1",
+      "quantity": 42,
+      "reservedQuantity": 6,
+      "reorderThreshold": 1
+    },
+    {
+      "id": "ws-am-upcoming-test",
+      "warehouseId": "wh-hubballi",
+      "productId": "am-upcoming-test",
+      "variantId": "var-am-upcoming-test-1",
       "quantity": 49,
       "reservedQuantity": 0,
-      "reorderThreshold": 1
+      "reorderThreshold": 5
     }
   ],
-  "stockReservations": [],
+  "stockReservations": [
+    {
+      "id": "res-1796619245424-f0vk",
+      "orderId": "ord-1796619245424",
+      "productId": "am-producttest",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T05:24:05.424Z",
+      "createdAt": "2026-12-07T04:54:05.425Z"
+    },
+    {
+      "id": "res-1796629823918-8zuo",
+      "orderId": "ord-1796629823917",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T08:20:23.918Z",
+      "createdAt": "2026-12-07T07:50:23.918Z"
+    },
+    {
+      "id": "res-1796633620658-3ok5",
+      "orderId": "ord-1796633620658",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T09:23:40.658Z",
+      "createdAt": "2026-12-07T08:53:40.658Z"
+    },
+    {
+      "id": "res-1796638080117-a1i5",
+      "orderId": "ord-1796638080116",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T10:38:00.117Z",
+      "createdAt": "2026-12-07T10:08:00.117Z"
+    },
+    {
+      "id": "res-1796643680939-6tuz",
+      "orderId": "ord-1796643680939",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 2,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T12:11:20.940Z",
+      "createdAt": "2026-12-07T11:41:20.940Z"
+    }
+  ],
   "users": [
     {
       "id": "usr-farmer-01",
@@ -45405,8 +45654,7 @@
       "role": "CUSTOMER",
       "isVerified": true,
       "createdAt": "2026-12-01T03:58:44.355Z",
-      "updatedAt": "2026-12-01T04:36:57.361Z",
-      "email": "shrikanthkk12@gmail.com"
+      "updatedAt": "2026-12-07T11:41:20.891Z"
     }
   ],
   "addresses": [
@@ -45633,6 +45881,455 @@
   ],
   "orders": [
     {
+      "id": "ord-1796643680939",
+      "orderNumber": "AGM-2026-6470",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 3150,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 158,
+      "totalAmount": 3558,
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shriikanthkk12@gmail.com",
+        "addressLine": "rajaji nagar",
+        "village": "bengalore",
+        "taluk": "bengalore",
+        "district": "bengalore",
+        "state": "Karnataka",
+        "pincode": "560021"
+      },
+      "trackingNumber": "AGM-TRK-6470",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "testing the discount",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796643680981",
+          "orderId": "ord-1796643680939",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T11:41:20.981Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "bengalore",
+          "timestamp": "2026-12-07T11:41:20.981Z",
+          "description": "Order confirmed via COD. Total: ₹3,558"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T11:41:20.992Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T11:41:20.992Z",
+      "updatedAt": "2026-12-07T11:41:20.992Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-6470-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 3558,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T11:41:20.993Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-6470-01",
+      "invoiceGenerated": true
+    },
+    {
+      "id": "ord-1796638080116",
+      "orderNumber": "AGM-2026-1850",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1550,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 78,
+      "totalAmount": 1878,
+      "status": "CONFIRMED",
+      "paymentMethod": "UPI",
+      "paymentStatus": "PAID",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shrikanth96@gmail.com",
+        "addressLine": "rajajinagar",
+        "village": "bengalore",
+        "taluk": "bengalore",
+        "district": "karnataka",
+        "state": "Karnataka",
+        "pincode": "560023"
+      },
+      "trackingNumber": "AGM-TRK-1850",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "testing the for discount ",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796638080142",
+          "orderId": "ord-1796638080116",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T10:08:00.142Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "karnataka",
+          "timestamp": "2026-12-07T10:08:00.142Z",
+          "description": "Order confirmed via UPI. Total: ₹1,878"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T10:08:00.142Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T10:08:00.142Z",
+      "updatedAt": "2026-12-07T10:08:17.917Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-1850-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1878,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T10:08:00.142Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-1850-01",
+      "invoiceGenerated": true
+    },
+    {
+      "id": "ord-1796633620658",
+      "orderNumber": "AGM-2026-9217",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1575,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 79,
+      "totalAmount": 1904,
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shrikanthkk96@gmail.com",
+        "addressLine": "R T nager",
+        "village": "Benagalore",
+        "taluk": "Bengalore",
+        "district": "bangalore",
+        "state": "Karnataka",
+        "pincode": "560012"
+      },
+      "trackingNumber": "AGM-TRK-9217",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "testing for the attributs",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796633620729",
+          "orderId": "ord-1796633620658",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T08:53:40.729Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "bangalore",
+          "timestamp": "2026-12-07T08:53:40.729Z",
+          "description": "Order confirmed via COD. Total: ₹1,904"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T08:53:40.729Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T08:53:40.729Z",
+      "updatedAt": "2026-12-07T08:53:40.729Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-9217-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1904,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T08:53:40.729Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-9217-01",
+      "invoiceGenerated": true
+    },
+    {
+      "id": "ord-1796629823917",
+      "orderNumber": "AGM-2026-3738",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1500,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 75,
+      "totalAmount": 1825,
+      "status": "CONFIRMED",
+      "paymentMethod": "UPI",
+      "paymentStatus": "PAID",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shrikanthkk96@gmail.com",
+        "addressLine": "rr nagar",
+        "village": "bengalore",
+        "taluk": "bengalore",
+        "district": "karnataka",
+        "state": "Karnataka",
+        "pincode": "560021"
+      },
+      "trackingNumber": "AGM-TRK-3738",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "fro the testhing of the product specfication and GST as well",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796629823975",
+          "orderId": "ord-1796629823917",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T07:50:23.975Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "karnataka",
+          "timestamp": "2026-12-07T07:50:23.975Z",
+          "description": "Order confirmed via UPI. Total: ₹1,825"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T07:50:23.975Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T07:50:23.975Z",
+      "updatedAt": "2026-12-07T07:50:28.717Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-3738-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1825,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T07:50:23.975Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-3738-01",
+      "invoiceGenerated": true
+    },
+    {
+      "id": "ord-1796619245424",
+      "orderNumber": "AGM-2026-7969",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1500,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 75,
+      "totalAmount": 1825,
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shrikanth96@gmail.com",
+        "addressLine": "RR nagar",
+        "village": "bengalore",
+        "taluk": "bengalore",
+        "district": "bengalore",
+        "state": "Karnataka",
+        "pincode": "560034"
+      },
+      "trackingNumber": "AGM-TRK-7969",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "demo product for discount check ",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796619245493",
+          "orderId": "ord-1796619245424",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T04:54:05.493Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "bengalore",
+          "timestamp": "2026-12-07T04:54:05.493Z",
+          "description": "Order confirmed via COD. Total: ₹1,825"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T04:54:05.493Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T04:54:05.493Z",
+      "updatedAt": "2026-12-07T04:54:05.493Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-7969-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1825,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T04:54:05.493Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-7969-01",
+      "invoiceGenerated": true
+    },
+    {
+      "id": "ord-1796370311937",
+      "orderNumber": "AGM-2026-5620",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 5660,
+      "discountAmount": 0,
+      "deliveryFee": 250,
+      "taxAmount": 283,
+      "totalAmount": 6193,
+      "status": "CONFIRMED",
+      "paymentMethod": "RAZORPAY",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shrikanth k k",
+        "mobile": "8792310789",
+        "addressLine": "Bengalore, Bengalore, Bengaluru Urban, Karnataka",
+        "village": "Bengalore",
+        "taluk": "Bengalore",
+        "district": "Bengaluru Urban",
+        "state": "Karnataka",
+        "pincode": "560051"
+      },
+      "trackingNumber": "AGM-TRK-5620",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "Ordered from Package of Practice (Pomegranate)",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796370311938",
+          "orderId": "ord-1796370311937",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-04T07:45:11.938Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "Bengaluru Urban",
+          "timestamp": "2026-12-04T07:45:11.938Z",
+          "description": "Order confirmed via RAZORPAY. Total: ₹6,193"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-04T07:45:11.942Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-04T07:45:11.942Z",
+      "updatedAt": "2026-12-04T07:45:11.942Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-5620-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 6193,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-04T07:45:11.942Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-5620-01",
+      "invoiceGenerated": true
+    },
+    {
       "id": "ord-1796097953036",
       "orderNumber": "AGM-2026-5750",
       "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
@@ -45691,7 +46388,35 @@
       "createdAt": "2026-12-01T04:05:53.046Z",
       "updatedAt": "2026-12-02T10:17:47.161Z",
       "cancelledAt": "2026-12-02T10:17:39.813Z",
-      "cancellationReason": "Cancelled by Admin"
+      "cancellationReason": "Cancelled by Admin",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-5750-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "FAILED",
+          "totalAmount": 2135,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-01T04:05:53.046Z"
+        },
+        {
+          "id": "bill-2",
+          "version": 2,
+          "billNumber": "CN-2026-5750-02",
+          "billType": "CANCELLATION_REFUND",
+          "title": "Cancellation & Refund Bill",
+          "status": "CANCELLED",
+          "previousStatus": "CONFIRMED",
+          "paymentStatus": "FAILED",
+          "totalAmount": 2135,
+          "reason": "Cancelled by Admin",
+          "updatedBy": "System",
+          "generatedAt": "2026-12-02T10:17:39.813Z"
+        }
+      ]
     },
     {
       "id": "ord-1796097524383",
@@ -45760,7 +46485,37 @@
       "refundStatus": "REFUNDED",
       "refundAmount": 1825,
       "stockVerified": false,
-      "refundedAt": "2026-12-03T03:53:04.930Z"
+      "refundedAt": "2026-12-03T03:53:04.930Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-9988-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PAID",
+          "totalAmount": 1825,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-01T03:58:44.383Z"
+        },
+        {
+          "id": "bill-2",
+          "version": 2,
+          "billNumber": "RET-2026-9988-02",
+          "billType": "RETURN_REFUND",
+          "title": "Return & Refund Bill",
+          "status": "RETURNED",
+          "previousStatus": "CONFIRMED",
+          "paymentStatus": "REFUNDED",
+          "totalAmount": 1825,
+          "refundAmount": 1825,
+          "refundId": "REF-1796100626663",
+          "reason": "Product not as expected / Wrong size",
+          "updatedBy": "System",
+          "generatedAt": "2026-12-01T04:50:26.663Z"
+        }
+      ]
     }
   ],
   "orderItems": [
@@ -45789,6 +46544,126 @@
       "unitPrice": 1795,
       "taxRate": 0.05,
       "totalPrice": 1795
+    },
+    {
+      "id": "oi-1796370311942-nokf",
+      "orderId": "ord-1796370311937",
+      "productId": "am-upcoming-test",
+      "variantId": "var-am-upcoming-test-1",
+      "productName": "Upcoming Launch Test Product",
+      "variantTitle": "AM-LAUNCH-2026",
+      "sku": "RIPL-UPCOMING-001",
+      "quantity": 1,
+      "unitPrice": 2500,
+      "taxRate": 0.05,
+      "totalPrice": 2500
+    },
+    {
+      "id": "oi-1796370311942-6tq3",
+      "orderId": "ord-1796370311937",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1500,
+      "taxRate": 0.05,
+      "totalPrice": 1500
+    },
+    {
+      "id": "oi-1796370311942-z981",
+      "orderId": "ord-1796370311937",
+      "productId": "am-3018",
+      "variantId": "var-am-3018-1",
+      "productName": "AM - Deep Drip Irrigation Stakes (1 BOX OF 20 PIECES)",
+      "variantTitle": "DDP-Blue 19 inch",
+      "sku": "RIPL028696",
+      "quantity": 1,
+      "unitPrice": 1660,
+      "taxRate": 0.05,
+      "totalPrice": 1660
+    },
+    {
+      "id": "oi-1796619245493-5210",
+      "orderId": "ord-1796619245424",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1500,
+      "taxRate": 0.05,
+      "totalPrice": 1500
+    },
+    {
+      "id": "oi-1796629823975-x2by",
+      "orderId": "ord-1796629823917",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1500,
+      "taxRate": 0.05,
+      "totalPrice": 1500
+    },
+    {
+      "id": "oi-1796633620729-hszp",
+      "orderId": "ord-1796633620658",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01 • Color: Red",
+      "selectedAttributes": {
+        "pattr-test-color": "pv-test-3"
+      },
+      "selectedAttributesSummary": "Color: Red",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1575,
+      "taxRate": 0.05,
+      "totalPrice": 1575
+    },
+    {
+      "id": "oi-1796638080143-sfiv",
+      "orderId": "ord-1796638080116",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01 • Color: Blue",
+      "selectedAttributes": {
+        "pattr-test-color": "pv-test-2"
+      },
+      "selectedAttributesSummary": "Color: Blue",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1550,
+      "originalUnitPrice": 1550,
+      "discountAmount": 0,
+      "taxRate": 0.05,
+      "totalPrice": 1550
+    },
+    {
+      "id": "oi-1796643680993-kux5",
+      "orderId": "ord-1796643680939",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01 • Color: Red",
+      "selectedAttributes": {
+        "pattr-test-color": "pv-test-3"
+      },
+      "selectedAttributesSummary": "Color: Red",
+      "sku": "RIPL-TEST-001",
+      "quantity": 2,
+      "unitPrice": 1575,
+      "originalUnitPrice": 1575,
+      "discountAmount": 0,
+      "taxRate": 0.05,
+      "totalPrice": 3150
     }
   ],
   "payments": [
@@ -45851,6 +46726,36 @@
       "idempotencyKey": "idemp-order_sand_AGM20269988-pay_upi_1796097627349",
       "createdAt": "2026-12-01T04:00:27.359Z",
       "updatedAt": "2026-12-01T04:00:27.359Z"
+    },
+    {
+      "id": "pay-1796629828717",
+      "orderId": "ord-1796629823917",
+      "paymentNumber": "PAY-AGM-828717",
+      "provider": "RAZORPAY",
+      "amount": 1825,
+      "currency": "INR",
+      "status": "PAID",
+      "razorpayOrderId": "order_sand_AGM20263738",
+      "razorpayPaymentId": "pay_upi_1796629828695",
+      "razorpaySignature": "d5a527c9610d5abd83f7c4a8cddd16a77ba5864f511571571502cf006923177d",
+      "idempotencyKey": "idemp-order_sand_AGM20263738-pay_upi_1796629828695",
+      "createdAt": "2026-12-07T07:50:28.717Z",
+      "updatedAt": "2026-12-07T07:50:28.717Z"
+    },
+    {
+      "id": "pay-1796638097917",
+      "orderId": "ord-1796638080116",
+      "paymentNumber": "PAY-AGM-097917",
+      "provider": "RAZORPAY",
+      "amount": 1878,
+      "currency": "INR",
+      "status": "PAID",
+      "razorpayOrderId": "order_sand_AGM20261850",
+      "razorpayPaymentId": "pay_upi_1796638097907",
+      "razorpaySignature": "c5719a623a4075b6ef1ab74b48e72ffbc1068edf3c61403829419fec46e4e0fd",
+      "idempotencyKey": "idemp-order_sand_AGM20261850-pay_upi_1796638097907",
+      "createdAt": "2026-12-07T10:08:17.917Z",
+      "updatedAt": "2026-12-07T10:08:17.917Z"
     }
   ],
   "coupons": [
@@ -46024,6 +46929,88 @@
     }
   ],
   "notifications": [
+    {
+      "id": "notif-1796643680993",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-6470 for ₹3,558 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T11:41:20.993Z"
+    },
+    {
+      "id": "notif-1796638080143",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-1850 for ₹1,878 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T10:08:00.143Z"
+    },
+    {
+      "id": "notif-1796633620731",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-9217 for ₹1,904 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T08:53:40.731Z"
+    },
+    {
+      "id": "notif-1796629823976",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-3738 for ₹1,825 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T07:50:23.976Z"
+    },
+    {
+      "id": "notif-1796619245494",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-7969 for ₹1,825 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T04:54:05.494Z"
+    },
+    {
+      "id": "notif-1796370312144",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "RENTAL_BOOKED",
+      "title": "Rental Request Received",
+      "message": "Namaskara! Rental booking #RNT-2026-2568 for AgriPro 7HP Multi-Speed Heavy-Duty Power Weeder received. Security deposit ₹3,000 held securely. Dark warehouse coordinator will verify dispatch.",
+      "status": "SENT",
+      "sentAt": "2026-12-04T07:45:12.144Z"
+    },
+    {
+      "id": "notif-1796370312080",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "RENTAL_BOOKED",
+      "title": "Rental Request Received",
+      "message": "Namaskara! Rental booking #RNT-2026-4690 for KisanKraft 4-Stroke Multi-Crop Brush Cutter & Trimmer received. Security deposit ₹2,000 held securely. Dark warehouse coordinator will verify dispatch.",
+      "status": "SENT",
+      "sentAt": "2026-12-04T07:45:12.080Z"
+    },
+    {
+      "id": "notif-1796370311943",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-5620 for ₹6,193 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-04T07:45:11.943Z"
+    },
     {
       "id": "notif-1796269984930",
       "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
@@ -47457,6 +48444,90 @@
   ],
   "rentalBookings": [
     {
+      "id": "rnt-bk-1796370312144",
+      "bookingNumber": "RNT-2026-2568",
+      "rentalProductId": "rnt-weeder-7hp",
+      "productTitle": "AgriPro 7HP Multi-Speed Heavy-Duty Power Weeder",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "customerName": "shrikanth k k",
+      "customerMobile": "8792310789",
+      "deliveryAddress": "Bengalore, Bengalore, Bengaluru Urban, Karnataka",
+      "pincode": "560051",
+      "warehouseId": "wh-hubballi",
+      "startDate": "2026-12-04",
+      "endDate": "2026-12-05",
+      "totalDays": 2,
+      "rentalBasis": "DAILY",
+      "pricingTier": "DAILY",
+      "dailyRate": 850,
+      "rentAmount": 1700,
+      "securityDeposit": 3000,
+      "totalPaid": 4700,
+      "paymentMethod": "ONLINE_UPI",
+      "paymentStatus": "PAID",
+      "paymentId": "pay_rnt_sandbox_1796370312144",
+      "status": "PENDING_APPROVAL",
+      "depositRefundStatus": "PENDING",
+      "createdAt": "2026-12-04T07:45:12.144Z",
+      "updatedAt": "2026-12-04T07:45:12.144Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-2568-01",
+          "billType": "ORDER_PLACED",
+          "title": "Rental Booking Placed Bill",
+          "status": "PENDING_APPROVAL",
+          "paymentStatus": "PAID",
+          "totalAmount": 4700,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-04T07:45:12.144Z"
+        }
+      ]
+    },
+    {
+      "id": "rnt-bk-1796370312079",
+      "bookingNumber": "RNT-2026-4690",
+      "rentalProductId": "rnt-brush-cutter-4s",
+      "productTitle": "KisanKraft 4-Stroke Multi-Crop Brush Cutter & Trimmer",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "customerName": "shrikanth k k",
+      "customerMobile": "8792310789",
+      "deliveryAddress": "Bengalore, Bengalore, Bengaluru Urban, Karnataka",
+      "pincode": "560051",
+      "warehouseId": "wh-hubballi",
+      "startDate": "2026-12-04",
+      "endDate": "2026-12-05",
+      "totalDays": 2,
+      "rentalBasis": "DAILY",
+      "pricingTier": "DAILY",
+      "dailyRate": 500,
+      "rentAmount": 1000,
+      "securityDeposit": 2000,
+      "totalPaid": 3000,
+      "paymentMethod": "ONLINE_UPI",
+      "paymentStatus": "PAID",
+      "paymentId": "pay_rnt_sandbox_1796370312079",
+      "status": "PENDING_APPROVAL",
+      "depositRefundStatus": "PENDING",
+      "createdAt": "2026-12-04T07:45:12.079Z",
+      "updatedAt": "2026-12-04T07:45:12.079Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-4690-01",
+          "billType": "ORDER_PLACED",
+          "title": "Rental Booking Placed Bill",
+          "status": "PENDING_APPROVAL",
+          "paymentStatus": "PAID",
+          "totalAmount": 3000,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-04T07:45:12.080Z"
+        }
+      ]
+    },
+    {
       "id": "rnt-bk-1796099817391",
       "bookingNumber": "RNT-2026-2708",
       "rentalProductId": "rnt-weeder-7hp",
@@ -47918,7 +48989,7 @@
       "totalSpend": 0,
       "successfulOrdersCount": 1,
       "assignedAgronomist": "Dr. Anand Nadagouda",
-      "notes": "POP Registered (CDF-2026-2609):  -> "
+      "notes": "POP Registered (CDF-2026-2609): Diseases -> "
     },
     {
       "id": "fp-1796014670153",
@@ -48958,6 +50029,186 @@
     }
   ],
   "notificationQueue": [
+    {
+      "id": "qnotif-1796643681034-grm3",
+      "idempotencyKey": "ord-assign-wh-ord-1796643680939",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-6470 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T11:41:21.035Z",
+      "sentAt": "2026-12-07T11:41:21.035Z"
+    },
+    {
+      "id": "qnotif-1796643680993-6hhg",
+      "idempotencyKey": "ord-confirm-sms-ord-1796643680939",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-6470 for ₹3,558 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T11:41:20.993Z",
+      "sentAt": "2026-12-07T11:41:20.993Z"
+    },
+    {
+      "id": "qnotif-1796638080169-aodh",
+      "idempotencyKey": "ord-assign-wh-ord-1796638080116",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-1850 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T10:08:00.169Z",
+      "sentAt": "2026-12-07T10:08:00.169Z"
+    },
+    {
+      "id": "qnotif-1796638080143-0h9d",
+      "idempotencyKey": "ord-confirm-sms-ord-1796638080116",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-1850 for ₹1,878 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T10:08:00.143Z",
+      "sentAt": "2026-12-07T10:08:00.143Z"
+    },
+    {
+      "id": "qnotif-1796633620781-b78d",
+      "idempotencyKey": "ord-assign-wh-ord-1796633620658",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-9217 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T08:53:40.781Z",
+      "sentAt": "2026-12-07T08:53:40.781Z"
+    },
+    {
+      "id": "qnotif-1796633620730-9pfe",
+      "idempotencyKey": "ord-confirm-sms-ord-1796633620658",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-9217 for ₹1,904 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T08:53:40.730Z",
+      "sentAt": "2026-12-07T08:53:40.731Z"
+    },
+    {
+      "id": "qnotif-1796629824033-cpo8",
+      "idempotencyKey": "ord-assign-wh-ord-1796629823917",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-3738 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T07:50:24.033Z",
+      "sentAt": "2026-12-07T07:50:24.033Z"
+    },
+    {
+      "id": "qnotif-1796629823976-ac64",
+      "idempotencyKey": "ord-confirm-sms-ord-1796629823917",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-3738 for ₹1,825 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T07:50:23.976Z",
+      "sentAt": "2026-12-07T07:50:23.976Z"
+    },
+    {
+      "id": "qnotif-1796619245565-ki7c",
+      "idempotencyKey": "ord-assign-wh-ord-1796619245424",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-7969 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T04:54:05.565Z",
+      "sentAt": "2026-12-07T04:54:05.565Z"
+    },
+    {
+      "id": "qnotif-1796619245494-rzk9",
+      "idempotencyKey": "ord-confirm-sms-ord-1796619245424",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-7969 for ₹1,825 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T04:54:05.494Z",
+      "sentAt": "2026-12-07T04:54:05.494Z"
+    },
+    {
+      "id": "qnotif-1796370311975-szzr",
+      "idempotencyKey": "ord-assign-wh-ord-1796370311937",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-5620 assigned to Hubballi Central Dark Warehouse (3 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-04T07:45:11.975Z",
+      "sentAt": "2026-12-04T07:45:11.975Z"
+    },
+    {
+      "id": "qnotif-1796370311943-4qcu",
+      "idempotencyKey": "ord-confirm-sms-ord-1796370311937",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-5620 for ₹6,193 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-04T07:45:11.943Z",
+      "sentAt": "2026-12-04T07:45:11.943Z"
+    },
     {
       "id": "qnotif-1796097953074-uulp",
       "idempotencyKey": "ord-assign-wh-ord-1796097953036",
@@ -69672,23 +70923,20 @@
       "plantingDate": "",
       "cropAge": "6 M",
       "cropAcreage": "1 acre",
-      "gpsLocation": "12.999054, 77.571502",
-      "gpsLatitude": 12.999054,
-      "gpsLongitude": 77.571502,
-      "gpsAccuracy": 117,
+      "gpsLocation": "",
       "plantCount": "20,000",
       "spacing": "good",
       "currentCropStage": "2 satge ,budding",
       "additionalCrops": [],
       "cropCycleDays": "",
-      "cropStage": "",
-      "mainRequirement": "",
-      "problemType": "",
-      "serviceAvailability": "",
+      "cropStage": "Land preparation",
+      "mainRequirement": "Advisory",
+      "problemType": "Diseases",
+      "serviceAvailability": "Planting",
       "solutionType": "",
       "applicationMethod": "",
       "serviceType": "",
-      "farmMaterial": "AM - Deep Drip Irrigation Stakes (1 BOX OF 20 PIECES)",
+      "farmMaterial": "producttest",
       "equipment": "KisanKraft 4-Stroke Multi-Crop Brush Cutter & Trimmer",
       "harvestPlanning": "2 years",
       "packagingType": "non",
@@ -69912,8 +71160,17 @@
       ],
       "isPopTableEnabled": true,
       "status": "SUBMITTED",
-      "submittedAt": "2026-12-04T06:17:47.654Z",
-      "updatedAt": "2026-12-04T06:17:47.698Z"
+      "submittedAt": "2026-12-04T07:54:29.011Z",
+      "updatedAt": "2026-12-04T07:54:29.042Z",
+      "vleFpoNumber": "FRM-A0-01",
+      "farmOperations": [],
+      "soilPrepDate": "",
+      "manuringDate": "",
+      "irrigationSchedule": "",
+      "weedingSchedule": "",
+      "sprayingSchedule": "",
+      "maintenanceSchedule": "",
+      "harvestingSchedule": ""
     },
     {
       "id": "pop-1796014670152",
@@ -84584,7 +85841,7 @@
       "mobile": "8792310789",
       "password": "Farmer@0789",
       "email": "shrikanthkk96@gmail.com",
-      "updatedAt": "2026-12-04T06:17:47.759Z"
+      "updatedAt": "2026-12-04T07:54:29.043Z"
     },
     {
       "id": "4a2c33f2-0688-4839-be22-73eea3cc9c22",
@@ -84627,7 +85884,7 @@
     "Red soil"
   ],
   "globalPopTableEnabled": true,
-  "lastBackendUpdatedPopId": "pop-1796014670152",
+  "lastBackendUpdatedPopId": "pop-1796365067759",
   "portalConfigs": [
     {
       "id": "warehouse",
@@ -84781,6 +86038,522 @@
       "name": "fertilizer",
       "taggedProductsCount": 5,
       "createdAt": "2022-01-09T00:00:00.000Z"
+    }
+  ],
+  "discounts": [
+    {
+      "id": "disc-1796619083694",
+      "isActive": false,
+      "name": "weekend Discount",
+      "discountType": "Assigned to products",
+      "vendor": "No vendor",
+      "usePercentage": false,
+      "discountAmount": 150,
+      "discountPercentage": 0,
+      "currency": "INR",
+      "requiresCouponCode": false,
+      "couponCode": "",
+      "startDate": "2026-12-12T05:00",
+      "endDate": "2026-12-07T00:59",
+      "cumulativeWithOtherDiscounts": true,
+      "discountLimitation": "N times only",
+      "limitationTimes": 148,
+      "adminComment": "TESTING weekend Discount",
+      "timesUsed": 0,
+      "createdAt": "2026-12-07T04:51:23.694Z",
+      "updatedAt": "2026-12-07T04:51:23.694Z"
+    },
+    {
+      "id": "disc-1796616321136",
+      "isActive": true,
+      "name": "demo",
+      "discountType": "Assigned to products",
+      "vendor": "No vendor",
+      "usePercentage": true,
+      "discountAmount": 0,
+      "discountPercentage": 9,
+      "currency": "INR",
+      "requiresCouponCode": false,
+      "couponCode": "",
+      "startDate": "2026-12-06T01:34",
+      "endDate": "2026-12-31T09:34",
+      "cumulativeWithOtherDiscounts": false,
+      "discountLimitation": "N times only",
+      "limitationTimes": 100,
+      "adminComment": "demo only",
+      "timesUsed": 0,
+      "createdAt": "2026-12-07T04:05:21.136Z",
+      "updatedAt": "2026-12-07T04:05:21.136Z"
+    }
+  ],
+  "vendorSettings": {
+    "allowCustomersToApplyForVendorAccount": true,
+    "termsOfServiceEnabled": false,
+    "allowVendorsToEditInfo": true,
+    "notifyAboutVendorInformationChanges": false,
+    "maximumNumberOfProducts": 3000,
+    "allowVendorsToImportProducts": false,
+    "allowCustomersToContactVendors": false,
+    "allowSearchByVendor": false,
+    "showVendorOnProductDetailsPage": false,
+    "showVendorNameOnOrderDetailsPage": false,
+    "numberOfVendorsToDisplay": 0,
+    "vendorAttributes": [
+      {
+        "id": "vattr-1796616523241",
+        "name": "pavan",
+        "isRequired": true,
+        "controlType": "Radio list",
+        "displayOrder": 100,
+        "values": [],
+        "locales": {
+          "en": {
+            "name": ""
+          },
+          "rtl": {
+            "name": ""
+          }
+        }
+      }
+    ],
+    "isAdvanced": true
+  },
+  "affiliates": [
+    {
+      "id": "aff-1",
+      "firstName": "Suresh",
+      "lastName": "Gowda",
+      "friendlyName": "mandya-krishi-mitra",
+      "email": "suresh.gowda@gmail.com",
+      "company": "Mandya Agro Producer Co",
+      "country": "India",
+      "stateProvince": "Karnataka",
+      "countyRegion": "Mandya District",
+      "city": "Mandya",
+      "address1": "Near APMC Yard, Main Road",
+      "address2": "Ward No. 4",
+      "zipPostalCode": "571401",
+      "phoneNumber": "+91 98451 23456",
+      "faxNumber": "",
+      "adminComment": "Top performing agricultural equipment referral affiliate in South Karnataka.",
+      "ordersCount": 38,
+      "commissionEarned": "₹14,500",
+      "isActive": true,
+      "createdAt": "2026-12-07T03:48:55.606Z"
+    },
+    {
+      "id": "aff-2",
+      "firstName": "Vijay",
+      "lastName": "Kumar",
+      "friendlyName": "rythu-seva-kendra",
+      "email": "vijay.rythu@yahoo.com",
+      "company": "Rythu Seva Kendra Hub",
+      "country": "India",
+      "stateProvince": "Andhra Pradesh",
+      "countyRegion": "Guntur District",
+      "city": "Guntur",
+      "address1": "Chilli Market Complex, Shop 12",
+      "address2": "",
+      "zipPostalCode": "522004",
+      "phoneNumber": "+91 94401 98765",
+      "faxNumber": "",
+      "adminComment": "Active affiliate coordinating drone spraying and seed bookings.",
+      "ordersCount": 65,
+      "commissionEarned": "₹28,900",
+      "isActive": true,
+      "createdAt": "2026-12-07T03:48:55.606Z"
+    },
+    {
+      "id": "aff-3",
+      "firstName": "Anand",
+      "lastName": "Patil",
+      "friendlyName": "maharashtra-agro-connect",
+      "email": "anand.patil@rediffmail.com",
+      "company": "Sahyadri Agro Connect",
+      "country": "India",
+      "stateProvince": "Maharashtra",
+      "countyRegion": "Kolhapur District",
+      "city": "Kolhapur",
+      "address1": "Station Road, Plot 5",
+      "address2": "Near Sugarcane Mill",
+      "zipPostalCode": "416001",
+      "phoneNumber": "+91 98220 54321",
+      "faxNumber": "",
+      "adminComment": "Specializes in drip irrigation systems and power tillers.",
+      "ordersCount": 21,
+      "commissionEarned": "₹8,400",
+      "isActive": true,
+      "createdAt": "2026-12-07T03:48:55.606Z"
+    },
+    {
+      "id": "aff-4",
+      "firstName": "Pooja",
+      "lastName": "Sharma",
+      "friendlyName": "kisan-digital-hub",
+      "email": "pooja.kisan@gmail.com",
+      "company": "Kisan Digital Kendra",
+      "country": "India",
+      "stateProvince": "Madhya Pradesh",
+      "countyRegion": "Indore District",
+      "city": "Indore",
+      "address1": "AB Road, Bypass Cross",
+      "address2": "",
+      "zipPostalCode": "452001",
+      "phoneNumber": "+91 97550 11223",
+      "faxNumber": "",
+      "adminComment": "New affiliate onboarded last month. Pending verification.",
+      "ordersCount": 0,
+      "commissionEarned": "₹0",
+      "isActive": false,
+      "createdAt": "2026-12-07T03:48:55.606Z"
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "camp-1",
+      "name": "Kharif Pre-Monsoon Machinery Advisory",
+      "subject": "Book heavy tillers and seeders before seasonal surge",
+      "createdOn": "5/20/2026 8:30:00 AM",
+      "plannedDateOfSending": "5/25/2026 8:00:00 AM",
+      "body": "Dear Farmer, prepare your fields with verified heavy equipment...",
+      "targetRole": "All Farmers"
+    },
+    {
+      "id": "camp-2",
+      "name": "Monsoon Fungicide Special Broadcast",
+      "subject": "Protect your crops with tested bio-fungicides & copper sprayers",
+      "createdOn": "7/10/2026 10:15:00 AM",
+      "plannedDateOfSending": "7/15/2026 9:30:00 AM",
+      "body": "Safeguard your horticultural crops against fungal blast...",
+      "targetRole": "Horticulture & Vegetable Growers"
+    },
+    {
+      "id": "camp-3",
+      "name": "Drip Irrigation Subsidy Notification",
+      "subject": "Avail government aligned drip kit packages at 15% discount",
+      "createdOn": "9/1/2026 11:00:00 AM",
+      "plannedDateOfSending": "9/5/2026 10:00:00 AM",
+      "body": "Special PMKSY aligned subsidy kits available for booking...",
+      "targetRole": "Registered Landowners"
+    },
+    {
+      "id": "camp-4",
+      "name": "Harvest Season Drone Spraying Bookings Open",
+      "subject": "Drone crop spray bookings now live across 14 districts",
+      "createdOn": "10/1/2026 9:00:00 AM",
+      "plannedDateOfSending": "10/10/2026 7:00:00 AM",
+      "body": "Book high-precision aerial spraying for paddy and cotton harvest protection...",
+      "targetRole": "All Customers"
+    }
+  ],
+  "gstProfiles": [
+    {
+      "id": "gst-agri-5",
+      "name": "Agricultural Essentials (5% GST)",
+      "taxType": "SGST/UTGST + CGST",
+      "calculationType": "PERCENTAGE",
+      "gstRate": 5,
+      "cgstRate": 2.5,
+      "sgstRate": 2.5,
+      "flatAmount": 0,
+      "hsnCode": "8432.29",
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "isDefault": true,
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "gst-reduced-12",
+      "name": "Reduced Rate (12% GST)",
+      "taxType": "SGST/UTGST + CGST",
+      "calculationType": "PERCENTAGE",
+      "gstRate": 12,
+      "cgstRate": 6,
+      "sgstRate": 6,
+      "flatAmount": 0,
+      "hsnCode": "8424.82",
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "isDefault": false,
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "gst-standard-18",
+      "name": "Standard Rate (18% GST)",
+      "taxType": "SGST/UTGST + CGST",
+      "calculationType": "PERCENTAGE",
+      "gstRate": 18,
+      "cgstRate": 9,
+      "sgstRate": 9,
+      "flatAmount": 0,
+      "hsnCode": "8433.59",
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "isDefault": false,
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "gst-1796628900898",
+      "name": "demo",
+      "taxType": "SGST/UTGST + CGST + IGST",
+      "gstRate": 10,
+      "cgstRate": 5,
+      "sgstRate": 5,
+      "hsnCode": "333.332",
+      "showGstOnInvoice": true,
+      "showHsnOnInvoice": true,
+      "isDefault": false,
+      "createdAt": "2026-12-07T07:35:00.898Z"
+    }
+  ],
+  "topics": [
+    {
+      "id": "1",
+      "name": "FAQ",
+      "published": false,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 0,
+      "body": "Frequently Asked Questions regarding agri machinery, seed quality, and order delivery."
+    },
+    {
+      "id": "2",
+      "name": "Help",
+      "published": false,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 0,
+      "body": "Farmer help center and support guidelines."
+    },
+    {
+      "id": "3",
+      "name": "ApplyVendor",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Join Agri-Mart as a certified agricultural input vendor or machinery provider."
+    },
+    {
+      "id": "4",
+      "name": "CheckoutAsGuestOrRegister",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Checkout information for registered farmers and guest buyers."
+    },
+    {
+      "id": "5",
+      "name": "ContactUs",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Reach our 24/7 Kisan Support Desk and Regional Hubs."
+    },
+    {
+      "id": "6",
+      "name": "ForumWelcomeMessage",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Welcome to the Agri-Mart Community Forum for agricultural discussions."
+    },
+    {
+      "id": "7",
+      "name": "HomePageText",
+      "published": false,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Welcome to Agri-Mart - Indias Leading Agricultural Supermarket."
+    },
+    {
+      "id": "8",
+      "name": "LoginRegistrationInfo",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Benefits of creating an account with Agri-Mart."
+    },
+    {
+      "id": "9",
+      "name": "PageNotFound",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "The requested agricultural listing or page could not be found."
+    },
+    {
+      "id": "10",
+      "name": "VendorTermsOfService",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 1,
+      "body": "Vendor terms, commission structure, and quality inspection rules."
+    },
+    {
+      "id": "11",
+      "name": "ShippingInfo",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 5,
+      "body": "Delivery timelines, village logistics, and machinery freight rates."
+    },
+    {
+      "id": "12",
+      "name": "PrivacyInfo",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 10,
+      "body": "How Agri-Mart secures farmer data, KYC, and land records."
+    },
+    {
+      "id": "13",
+      "name": "ConditionsOfUse",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 15,
+      "body": "Terms of service and marketplace conditions for all buyers and sellers."
+    },
+    {
+      "id": "14",
+      "name": "AboutUs",
+      "published": true,
+      "passwordProtected": false,
+      "includeInSitemap": false,
+      "displayOrder": 20,
+      "body": "About Agri-Mart Mega Network: Empowering Indian agriculture with technology."
+    }
+  ],
+  "messageTemplates": [
+    {
+      "id": "1",
+      "name": "Blog.BlogComment",
+      "subject": "%Store.Name%. New blog comment.",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Hello Administrator,\n\nA new blog comment has been posted by %BlogComment.CustomerName% on blog post \"%BlogPost.Title%\".\n\nComment: %BlogComment.CommentText%"
+    },
+    {
+      "id": "2",
+      "name": "Customer.BackInStock",
+      "subject": "%Store.Name%. Back in stock notification",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nThe product \"%Product.Name%\" is now back in stock and ready to order on %Store.Name%.\n\nProduct link: %Product.ProductURL%"
+    },
+    {
+      "id": "3",
+      "name": "Customer.EmailRevalidationMessage",
+      "subject": "%Store.Name%. Email validation",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nPlease revalidate your email address by clicking on the link below:\n%Customer.EmailRevalidationURL%"
+    },
+    {
+      "id": "4",
+      "name": "Customer.EmailValidationMessage",
+      "subject": "%Store.Name%. Email validation",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nWelcome to %Store.Name%! To activate your farmer account, please verify your email address:\n%Customer.EmailValidationURL%"
+    },
+    {
+      "id": "5",
+      "name": "Customer.NewCustomer",
+      "subject": "%Store.Name%. New customer registration.",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "A new farmer or vendor %Customer.FullName% (%Customer.Email%) has registered on %Store.Name%."
+    },
+    {
+      "id": "6",
+      "name": "Customer.PasswordRecovery",
+      "subject": "%Store.Name%. Password recovery token",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nTo reset your password, visit the following URL:\n%Customer.PasswordRecoveryURL%"
+    },
+    {
+      "id": "7",
+      "name": "Customer.WelcomeMessage",
+      "subject": "Welcome to %Store.Name% Agri Network",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Welcome to %Store.Name%! Explore certified seeds, farming machinery rentals, and expert agronomy advisory."
+    },
+    {
+      "id": "8",
+      "name": "News.NewsComment",
+      "subject": "%Store.Name%. New news comment.",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Hello Administrator,\n\nA new comment has been posted on news article \"%NewsItem.Title%\":\n%NewsComment.CommentText%"
+    },
+    {
+      "id": "9",
+      "name": "OrderCompleted.CustomerNotification",
+      "subject": "%Store.Name%. Your order #%Order.OrderNumber% has been completed",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Order.CustomerFullName%,\n\nYour order #%Order.OrderNumber% for agri inputs has been fulfilled and delivered successfully."
+    },
+    {
+      "id": "10",
+      "name": "OrderPaid.CustomerNotification",
+      "subject": "%Store.Name%. Payment received for order #%Order.OrderNumber%",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Payment of %Order.OrderTotal% received successfully for order #%Order.OrderNumber%."
+    },
+    {
+      "id": "11",
+      "name": "OrderPlaced.CustomerNotification",
+      "subject": "%Store.Name%. Order #%Order.OrderNumber% details",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Thank you for your order #%Order.OrderNumber%! Total: %Order.OrderTotal%. Our district logistics team will dispatch your consignment shortly."
+    },
+    {
+      "id": "12",
+      "name": "OrderPlaced.VendorNotification",
+      "subject": "%Store.Name%. New agricultural order #%Order.OrderNumber% placed",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Vendor Notice: New order #%Order.OrderNumber% placed containing your vendor catalog items."
+    },
+    {
+      "id": "13",
+      "name": "OrderShipped.CustomerNotification",
+      "subject": "%Store.Name%. Your order #%Order.OrderNumber% has shipped",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Your seeds, agrochemicals, or equipment consignment has been dispatched. Tracking: %Order.TrackingNumber%."
+    },
+    {
+      "id": "14",
+      "name": "Rental.BookingConfirmed",
+      "subject": "%Store.Name%. Farm machinery booking confirmed for %Rental.StartDate%",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nYour machinery rental for %Rental.MachineryName% from %Rental.StartDate% to %Rental.EndDate% has been confirmed."
+    },
+    {
+      "id": "15",
+      "name": "Service.AssignedTechnician",
+      "subject": "%Store.Name%. Drone spray technician assigned for field spraying",
+      "isActive": true,
+      "limitedToStores": "All stores",
+      "body": "Dear %Customer.FullName%,\n\nCertified drone pilot %Service.TechnicianName% has been assigned for your field spraying request on %Service.ScheduledDate%."
     }
   ]
 }

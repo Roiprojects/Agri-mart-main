@@ -3831,9 +3831,13 @@ class PersistentDevDatabase {
     const payments = this.data.payments.filter((p) => p.orderId === order.id);
     const user = this.data.users.find((u) => u.id === order.userId);
     const warehouse = this.data.warehouses.find((w) => w.id === order.assignedWarehouseId);
+    const computedItemDiscounts = items.reduce((s: number, it: any) => s + Number(it.discountAmount || 0), 0);
+    const effectiveOrderDiscount =
+      Number(order.discountAmount || 0) > 0 ? Number(order.discountAmount) : computedItemDiscounts;
 
     return {
       ...order,
+      discountAmount: effectiveOrderDiscount,
       billHistory,
       items,
       payments,

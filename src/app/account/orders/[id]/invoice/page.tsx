@@ -527,7 +527,7 @@ export default function OrderInvoicePage() {
             </div>
             {combinedDiscount > 0 && (
               <div className="flex justify-between text-emerald-700 font-semibold">
-                <span>Coupon Discount ({order.couponCode || 'PROMO'}):</span>
+                <span>{order.couponCode ? `Coupon Discount (${order.couponCode}):` : 'Product & Promo Discounts:'}</span>
                 <span>- ₹{combinedDiscount.toLocaleString('en-IN')}</span>
               </div>
             )}

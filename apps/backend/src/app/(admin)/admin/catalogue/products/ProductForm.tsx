@@ -2373,9 +2373,24 @@ export function ProductForm({
                                               isActive: !disc.isActive,
                                             };
                                             saveAdminDiscount(updated);
-                                            setAvailableDiscounts((prev) =>
-                                              prev.map((d) => (d.id === updated.id ? updated : d))
+                                            const nextAvail = availableDiscounts.map((d) =>
+                                              d.id === updated.id ? updated : d
                                             );
+                                            setAvailableDiscounts(nextAvail);
+                                            const targetProdId = formData.id || initialValues?.id;
+                                            if (targetProdId) {
+                                              const nextApplied = nextAvail.filter((d) =>
+                                                selectedIds.includes(d.id)
+                                              );
+                                              fetch(`/api/admin/catalogue/products/${encodeURIComponent(targetProdId)}`, {
+                                                method: 'PUT',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({
+                                                  discountIds: selectedIds,
+                                                  appliedDiscounts: nextApplied,
+                                                }),
+                                              }).catch(() => {});
+                                            }
                                           }}
                                           className={`px-2.5 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                                             disc.isActive
