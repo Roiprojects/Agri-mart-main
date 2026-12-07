@@ -52,6 +52,7 @@ import {
   Truck,
   Gift,
   Calendar,
+  FileText,
 } from 'lucide-react';
 import { ImageEditorField } from '@/components/admin/ImageEditorField';
 
@@ -167,6 +168,11 @@ export interface ProductFormData {
   taxCategory?: string;
   hsnCode?: string;
   gstDisplayName?: string;
+  gstCalculationType?: 'PERCENTAGE' | 'FLAT_AMOUNT';
+  gstRate?: number;
+  cgstRate?: number;
+  sgstRate?: number;
+  gstFlatAmount?: number;
   handlingFee?: number;
   showGstOnInvoice?: boolean;
   showHsnOnInvoice?: boolean;
@@ -333,6 +339,11 @@ export function ProductForm({
     taxCategory: initialValues?.taxCategory || 'Agricultural Essentials (5% GST)',
     hsnCode: initialValues?.hsnCode || (initialValues as any)?.hsn || '8432.29',
     gstDisplayName: initialValues?.gstDisplayName || 'SGST/UTGST + CGST',
+    gstCalculationType: initialValues?.gstCalculationType || 'PERCENTAGE',
+    gstRate: initialValues?.gstRate !== undefined ? Number(initialValues.gstRate) : 5,
+    cgstRate: initialValues?.cgstRate !== undefined ? Number(initialValues.cgstRate) : 2.5,
+    sgstRate: initialValues?.sgstRate !== undefined ? Number(initialValues.sgstRate) : 2.5,
+    gstFlatAmount: initialValues?.gstFlatAmount !== undefined ? Number(initialValues.gstFlatAmount) : 0,
     handlingFee: Number(initialValues?.handlingFee || 0),
     showGstOnInvoice: initialValues?.showGstOnInvoice !== undefined ? Boolean(initialValues.showGstOnInvoice) : true,
     showHsnOnInvoice: initialValues?.showHsnOnInvoice !== undefined ? Boolean(initialValues.showHsnOnInvoice) : true,
@@ -390,6 +401,7 @@ export function ProductForm({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [productInfoCollapsed, setProductInfoCollapsed] = useState(false);
   const [priceCollapsed, setPriceCollapsed] = useState(false);
+  const [billingInvoiceCollapsed, setBillingInvoiceCollapsed] = useState(false);
   const [shippingCollapsed, setShippingCollapsed] = useState(false);
   const [giftCardCollapsed, setGiftCardCollapsed] = useState(false);
   const [rentalCollapsed, setRentalCollapsed] = useState(false);
@@ -683,10 +695,19 @@ export function ProductForm({
   const [catalogueProducts, setCatalogueProducts] = useState<{ id: string; name: string; sku: string; price?: number; images?: string[] }[]>([]);
   const [reqProductSearch, setReqProductSearch] = useState('');
   const [availableDiscounts, setAvailableDiscounts] = useState<AdminDiscountRecord[]>([]);
+  const [gstProfiles, setGstProfiles] = useState<any[]>([]);
 
   useEffect(() => {
     fetchMergedDiscounts()
       .then((list) => setAvailableDiscounts(list))
+      .catch(() => {});
+    fetch('/api/admin/gsts', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          setGstProfiles(json.data);
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -2347,100 +2368,216 @@ export function ProductForm({
               <div className="sm:col-span-9">
                 <select
                   value={formData.taxCategory}
-                  onChange={(e) => handleChange('taxCategory', e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    handleChange('taxCategory', val);
+                    const matched = gstProfiles.find((g) => g.name === val);
+                    if (matched) {
+                      handleChange('gstDisplayName', matched.taxType || matched.name);
+                      handleChange('gstCalculationType', matched.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE');
+                      handleChange('gstRate', Number(matched.gstRate ?? 5));
+                      handleChange('cgstRate', Number(matched.cgstRate ?? 2.5));
+                      handleChange('sgstRate', Number(matched.sgstRate ?? 2.5));
+                      handleChange('gstFlatAmount', Number(matched.flatAmount ?? 0));
+                      if (matched.hsnCode) handleChange('hsnCode', matched.hsnCode);
+                      handleChange('showGstOnInvoice', matched.showGstOnInvoice !== false);
+                      handleChange('showHsnOnInvoice', matched.showHsnOnInvoice !== false);
+                    }
+                  }}
                   className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700 cursor-pointer"
                 >
                   <option value="[None]">[None]</option>
-                  <option value="Standard Rate (18% GST)">Standard Rate (18% GST)</option>
-                  <option value="Reduced Rate (12% GST)">Reduced Rate (12% GST)</option>
-                  <option value="Agricultural Essentials (5% GST)">Agricultural Essentials (5% GST)</option>
-                  <option value="Exempt / Agricultural (5% GST)">Exempt / Agricultural (5% GST)</option>
-                  <option value="Exempt Seeds & Biocides (0% GST)">Exempt Seeds &amp; Biocides (0% GST)</option>
+                  {gstProfiles.map((g) => (
+                    <option key={g.id} value={g.name}>
+                      {g.name} ({g.taxType} •{' '}
+                      {g.calculationType === 'FLAT_AMOUNT'
+                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)} flat`
+                        : `${g.gstRate}%`}
+                      )
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* BILLING INVOICE & GST DISPLAY OPTIONS CARD (Standalone Section) */}
+      <div className="bg-white rounded border border-[#d2d6de] border-t-[3px] border-t-[#00c0ef] shadow-2xs overflow-hidden">
+        {/* Card Header */}
+        <div
+          onClick={() => setBillingInvoiceCollapsed(!billingInvoiceCollapsed)}
+          className="border-b border-[#f4f4f4] px-4 py-2.5 flex items-center justify-between cursor-pointer select-none bg-white hover:bg-slate-50/50 transition"
+        >
+          <div className="flex items-center gap-2 text-slate-800 font-semibold text-xs sm:text-sm">
+            <FileText className="w-4 h-4 text-slate-800" />
+            <span>Billing Invoice &amp; GST Display Options</span>
+          </div>
+          <button
+            type="button"
+            className="p-1 text-slate-500 hover:text-slate-700 focus:outline-none"
+          >
+            {billingInvoiceCollapsed ? (
+              <Plus className="w-3.5 h-3.5" />
+            ) : (
+              <Minus className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+
+        {/* Card Body */}
+        {!billingInvoiceCollapsed && (
+          <div className="p-4 sm:p-6 space-y-4 text-xs text-slate-700">
+            {/* GST Profile / Display Name on Invoice */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
+                <span>GST Name on Invoice</span>
+                <Tooltip text="Select how GST tax names and rates (percentage or flat amount) are listed on customer billing invoices for this product." />
+              </div>
+              <div className="sm:col-span-9">
+                <select
+                  value={formData.gstDisplayName || 'SGST/UTGST + CGST'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    handleChange('gstDisplayName', val);
+                    const matched = gstProfiles.find((g) => g.name === val || g.id === val);
+                    if (matched) {
+                      handleChange('taxCategory', matched.name);
+                      handleChange('gstDisplayName', matched.taxType || matched.name);
+                      handleChange('gstCalculationType', matched.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE');
+                      handleChange('gstRate', Number(matched.gstRate ?? 5));
+                      handleChange('cgstRate', Number(matched.cgstRate ?? 2.5));
+                      handleChange('sgstRate', Number(matched.sgstRate ?? 2.5));
+                      handleChange('gstFlatAmount', Number(matched.flatAmount ?? 0));
+                      if (matched.hsnCode) handleChange('hsnCode', matched.hsnCode);
+                      handleChange('showGstOnInvoice', matched.showGstOnInvoice !== false);
+                      handleChange('showHsnOnInvoice', matched.showHsnOnInvoice !== false);
+                    }
+                  }}
+                  className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700 cursor-pointer"
+                >
+                  <option value="SGST/UTGST + CGST">SGST / UTGST + CGST (Split Intra-State GST)</option>
+                  <option value="IGST">IGST (Inter-State GST)</option>
+                  {gstProfiles.map((g) => (
+                    <option key={`disp-${g.id}`} value={g.name}>
+                      {g.name} — {g.taxType} (
+                      {g.calculationType === 'FLAT_AMOUNT'
+                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)} flat`
+                        : `${g.gstRate}%`}
+                      )
+                    </option>
+                  ))}
+                  <option value="Exempt / Zero-Rated (0% GST)">Exempt / Zero-Rated (0% GST)</option>
                 </select>
               </div>
             </div>
 
-            {/* Billing Invoice GST & Display Options (Below Taxes) */}
-            <div className="pt-3 mt-2 border-t border-slate-200 space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 sm:pl-[25%]">
-                Billing Invoice GST &amp; Display Options
+            {/* Active GST Basis Preview (Percentage vs Flat Price) */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
+                <span>Applied GST Rate / Price</span>
               </div>
-
-              {/* GST Display Name for Invoice */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
-                  <span>GST Name on Invoice</span>
-                  <Tooltip text="Select how GST tax names are listed on customer billing invoices for this product." />
-                </div>
-                <div className="sm:col-span-9">
-                  <select
-                    value={formData.gstDisplayName || 'SGST/UTGST + CGST'}
-                    onChange={(e) => handleChange('gstDisplayName', e.target.value)}
-                    className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700 cursor-pointer"
-                  >
-                    <option value="SGST/UTGST + CGST">SGST / UTGST + CGST (Split Intra-State GST)</option>
-                    <option value="IGST">IGST (Inter-State GST)</option>
-                    <option value="Agricultural Essentials GST (SGST + CGST)">Agricultural Essentials GST (SGST + CGST)</option>
-                    <option value="Machinery & Equipment GST (SGST + CGST)">Machinery &amp; Equipment GST (SGST + CGST)</option>
-                    <option value="Exempt / Zero-Rated (0% GST)">Exempt / Zero-Rated (0% GST)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* HSN / SAC Code & Handling Fee */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
-                  <span>HSN / SAC Code</span>
-                  <Tooltip text="HSN or SAC code printed on the billing invoice under the Product column." />
-                </div>
-                <div className="sm:col-span-4">
-                  <input
-                    type="text"
-                    value={formData.hsnCode || ''}
-                    onChange={(e) => handleChange('hsnCode', e.target.value)}
-                    placeholder="e.g. 8432.29 or 07069030"
-                    className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700 font-mono"
-                  />
-                </div>
-                <div className="sm:col-span-2 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
-                  <span>Handling Fee (₹)</span>
-                </div>
-                <div className="sm:col-span-3">
-                  <input
-                    type="number"
-                    min={0}
-                    value={formData.handlingFee ?? 0}
-                    onChange={(e) => handleChange('handlingFee', Number(e.target.value) || 0)}
-                    className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700"
-                  />
-                </div>
-              </div>
-
-              {/* Invoice Line-Item Checkboxes */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
-                  <span>Appear on Invoice</span>
-                </div>
-                <div className="sm:col-span-9 flex flex-wrap items-center gap-4 text-xs text-slate-700">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <div className="sm:col-span-9 flex flex-wrap items-center gap-3">
+                <select
+                  value={formData.gstCalculationType || 'PERCENTAGE'}
+                  onChange={(e) =>
+                    handleChange(
+                      'gstCalculationType',
+                      e.target.value === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE'
+                    )
+                  }
+                  className="text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none text-slate-700 font-semibold"
+                >
+                  <option value="PERCENTAGE">% Percentage GST</option>
+                  <option value="FLAT_AMOUNT">₹ Flat Price GST (per unit)</option>
+                </select>
+                {formData.gstCalculationType === 'FLAT_AMOUNT' ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-500">Flat ₹</span>
                     <input
-                      type="checkbox"
-                      checked={formData.showGstOnInvoice !== false}
-                      onChange={(e) => handleChange('showGstOnInvoice', e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] cursor-pointer"
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      value={formData.gstFlatAmount ?? 0}
+                      onChange={(e) => handleChange('gstFlatAmount', Math.max(0, Number(e.target.value) || 0))}
+                      className="w-28 text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none font-mono"
                     />
-                    <span>List GST Names &amp; Split Rates (SGST/UTGST &amp; CGST)</span>
-                  </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-500">Total %</span>
                     <input
-                      type="checkbox"
-                      checked={formData.showHsnOnInvoice !== false}
-                      onChange={(e) => handleChange('showHsnOnInvoice', e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] cursor-pointer"
+                      type="number"
+                      step="0.1"
+                      min={0}
+                      value={formData.gstRate ?? 5}
+                      onChange={(e) => {
+                        const r = Math.max(0, Number(e.target.value) || 0);
+                        handleChange('gstRate', r);
+                        handleChange('cgstRate', Number((r / 2).toFixed(2)));
+                        handleChange('sgstRate', Number((r / 2).toFixed(2)));
+                      }}
+                      className="w-24 text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none font-mono"
                     />
-                    <span>Show HSN/SAC &amp; FSN/SKU</span>
-                  </label>
-                </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* HSN / SAC Code & Handling Fee */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
+                <span>HSN / SAC Code</span>
+                <Tooltip text="HSN or SAC code printed on the billing invoice under the Product column." />
+              </div>
+              <div className="sm:col-span-4">
+                <input
+                  type="text"
+                  value={formData.hsnCode || ''}
+                  onChange={(e) => handleChange('hsnCode', e.target.value)}
+                  placeholder="e.g. 8432.29 or 07069030"
+                  className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700 font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
+                <span>Handling Fee (₹)</span>
+              </div>
+              <div className="sm:col-span-3">
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.handlingFee ?? 0}
+                  onChange={(e) => handleChange('handlingFee', Number(e.target.value) || 0)}
+                  className="w-full text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] focus:ring-1 focus:ring-[#3c8dbc] outline-none text-slate-700"
+                />
+              </div>
+            </div>
+
+            {/* Invoice Line-Item Checkboxes */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
+                <span>Appear on Invoice</span>
+              </div>
+              <div className="sm:col-span-9 flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.showGstOnInvoice !== false}
+                    onChange={(e) => handleChange('showGstOnInvoice', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] cursor-pointer"
+                  />
+                  <span>List GST Names &amp; Split Rates (SGST/UTGST &amp; CGST)</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.showHsnOnInvoice !== false}
+                    onChange={(e) => handleChange('showHsnOnInvoice', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#3c8dbc] cursor-pointer"
+                  />
+                  <span>Show HSN/SAC &amp; FSN/SKU</span>
+                </label>
               </div>
             </div>
           </div>

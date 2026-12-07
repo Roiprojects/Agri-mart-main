@@ -203,6 +203,7 @@ const navTree: NavGroup[] = [
               { label: 'Order settings', href: '/admin/configuration/settings/order' },
               { label: 'Shipping settings', href: '/admin/configuration/settings/shipping' },
               { label: 'Tax settings', href: '/admin/configuration/settings/tax' },
+              { label: 'GSTs', href: '/admin/configuration/settings/gsts' },
               { label: 'Catalog settings', href: '/admin/configuration/settings/catalog' },
               { label: 'Filter (YMM) settings', href: '/admin/configuration/settings/filter-ymm' },
               { label: 'Shopping cart settings', href: '/admin/configuration/settings/shopping-cart' },

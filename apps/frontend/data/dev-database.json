@@ -51226,7 +51226,7 @@
       "totalSpend": 0,
       "successfulOrdersCount": 1,
       "assignedAgronomist": "Dr. Anand Nadagouda",
-      "notes": "POP Registered (CDF-2026-2609):  -> "
+      "notes": "POP Registered (CDF-2026-2609): Diseases -> "
     },
     {
       "id": "fp-1796014670153",
@@ -72978,23 +72978,20 @@
       "plantingDate": "",
       "cropAge": "6 M",
       "cropAcreage": "1 acre",
-      "gpsLocation": "12.999054, 77.571502",
-      "gpsLatitude": 12.999054,
-      "gpsLongitude": 77.571502,
-      "gpsAccuracy": 117,
+      "gpsLocation": "",
       "plantCount": "20,000",
       "spacing": "good",
       "currentCropStage": "2 satge ,budding",
       "additionalCrops": [],
       "cropCycleDays": "",
-      "cropStage": "",
-      "mainRequirement": "",
-      "problemType": "",
-      "serviceAvailability": "",
+      "cropStage": "Land preparation",
+      "mainRequirement": "Advisory",
+      "problemType": "Diseases",
+      "serviceAvailability": "Planting",
       "solutionType": "",
       "applicationMethod": "",
       "serviceType": "",
-      "farmMaterial": "AM - Deep Drip Irrigation Stakes (1 BOX OF 20 PIECES)",
+      "farmMaterial": "producttest",
       "equipment": "KisanKraft 4-Stroke Multi-Crop Brush Cutter & Trimmer",
       "harvestPlanning": "2 years",
       "packagingType": "non",
@@ -73218,8 +73215,17 @@
       ],
       "isPopTableEnabled": true,
       "status": "SUBMITTED",
-      "submittedAt": "2026-12-04T06:17:47.654Z",
-      "updatedAt": "2026-12-04T06:17:47.698Z"
+      "submittedAt": "2026-12-04T07:54:29.011Z",
+      "updatedAt": "2026-12-04T07:54:29.042Z",
+      "vleFpoNumber": "FRM-A0-01",
+      "farmOperations": [],
+      "soilPrepDate": "",
+      "manuringDate": "",
+      "irrigationSchedule": "",
+      "weedingSchedule": "",
+      "sprayingSchedule": "",
+      "maintenanceSchedule": "",
+      "harvestingSchedule": ""
     },
     {
       "id": "pop-1796014670152",
@@ -87924,7 +87930,7 @@
     "Red soil"
   ],
   "globalPopTableEnabled": true,
-  "lastBackendUpdatedPopId": "pop-1796014670152",
+  "lastBackendUpdatedPopId": "pop-1796365067759",
   "portalConfigs": [
     {
       "id": "warehouse",
