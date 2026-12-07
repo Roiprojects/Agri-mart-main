@@ -3868,19 +3868,25 @@ class PersistentDevDatabase {
       let perUnitDiscount = Math.max(0, Number(item.discountAmount || 0));
       let discountName = item.discountName ? String(item.discountName) : undefined;
 
-      // Auto-resolve active non-coupon product discount if not already passed from client
+      // Auto-resolve active non-coupon product discounts if not already passed from client
       if (perUnitDiscount === 0 && Array.isArray((product as any)?.appliedDiscounts)) {
-        const activeAuto = (product as any).appliedDiscounts.find(
+        const activeAutos = (product as any).appliedDiscounts.filter(
           (d: any) => d && d.isActive && !d.requiresCouponCode
         );
-        if (activeAuto && originalUnitPrice > 0) {
-          if (activeAuto.usePercentage && Number(activeAuto.discountPercentage) > 0) {
-            perUnitDiscount = Math.round(originalUnitPrice * (Number(activeAuto.discountPercentage) / 100));
-            discountName = `${activeAuto.name} (${activeAuto.discountPercentage}%)`;
-          } else if (!activeAuto.usePercentage && Number(activeAuto.discountAmount) > 0) {
-            perUnitDiscount = Math.min(originalUnitPrice, Math.round(Number(activeAuto.discountAmount)));
-            discountName = `${activeAuto.name} (₹${activeAuto.discountAmount})`;
+        if (activeAutos.length > 0 && originalUnitPrice > 0) {
+          let runningPrice = originalUnitPrice;
+          const names: string[] = [];
+          for (const d of activeAutos) {
+            if (d.usePercentage && Number(d.discountPercentage) > 0) {
+              runningPrice = Math.max(0, Math.round(runningPrice * (1 - Number(d.discountPercentage) / 100)));
+              names.push(`${d.name} (${d.discountPercentage}%)`);
+            } else if (!d.usePercentage && Number(d.discountAmount) > 0) {
+              runningPrice = Math.max(0, Math.round(runningPrice - Number(d.discountAmount)));
+              names.push(`${d.name} (₹${d.discountAmount})`);
+            }
           }
+          perUnitDiscount = Math.max(0, originalUnitPrice - runningPrice);
+          discountName = names.join(' + ');
         }
       }
 

@@ -162,14 +162,16 @@ export function resolveProductDiscounts(
   }
 
   const primaryDiscount = activeDiscounts[0] || null;
-  const autoDiscount = activeDiscounts.find((d) => !d.requiresCouponCode) || null;
+  const autoDiscounts = activeDiscounts.filter((d) => !d.requiresCouponCode);
 
   let discountedPrice = basePrice;
-  if (autoDiscount && basePrice > 0) {
-    if (autoDiscount.usePercentage && autoDiscount.discountPercentage > 0) {
-      discountedPrice = Math.max(0, Math.round(basePrice * (1 - autoDiscount.discountPercentage / 100)));
-    } else if (!autoDiscount.usePercentage && autoDiscount.discountAmount > 0) {
-      discountedPrice = Math.max(0, Math.round(basePrice - autoDiscount.discountAmount));
+  if (autoDiscounts.length > 0 && basePrice > 0) {
+    for (const disc of autoDiscounts) {
+      if (disc.usePercentage && disc.discountPercentage > 0) {
+        discountedPrice = Math.max(0, Math.round(discountedPrice * (1 - disc.discountPercentage / 100)));
+      } else if (!disc.usePercentage && disc.discountAmount > 0) {
+        discountedPrice = Math.max(0, Math.round(discountedPrice - disc.discountAmount));
+      }
     }
   }
 
@@ -177,6 +179,6 @@ export function resolveProductDiscounts(
     activeDiscounts,
     primaryDiscount,
     discountedPrice,
-    hasAutomaticDiscount: Boolean(autoDiscount && discountedPrice < basePrice),
+    hasAutomaticDiscount: Boolean(autoDiscounts.length > 0 && discountedPrice < basePrice),
   };
 }

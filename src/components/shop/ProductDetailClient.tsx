@@ -367,7 +367,10 @@ export default function ProductDetailClient({ product: initialProduct }: Product
       ? resolvedDiscount.discountedPrice
       : currentPrice;
   const perUnitDiscount = Math.max(0, currentPrice - autoDiscountedPrice);
-  const activeDiscountName = resolvedDiscount?.primaryDiscount?.name;
+  const activeDiscountName = resolvedDiscount?.activeDiscounts
+    ?.filter((d) => !d.requiresCouponCode)
+    .map((d) => (d.usePercentage ? `${d.name} (${d.discountPercentage}%)` : `${d.name} (₹${d.discountAmount})`))
+    .join(' + ') || resolvedDiscount?.primaryDiscount?.name;
   const effectivePrice = isCustomPriceEnabled
     ? Number.isFinite(parsedCustomPrice) && parsedCustomPrice > 0
       ? parsedCustomPrice
