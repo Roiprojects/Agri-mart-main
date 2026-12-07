@@ -68,9 +68,31 @@ export async function GET(request: NextRequest) {
               productName: rental.productTitle || rental.machineTitle || 'Agricultural Equipment Rental',
               variantTitle: `${isHourly ? `${qty} Hr(s)` : `${qty} Day(s)`} • ${rental.startDate || ''} to ${rental.endDate || ''}`,
               sku: rental.rentalProductId || 'RENTAL',
+              categoryName: 'Equipment Rental',
               quantity: qty,
               unitPrice: unitRate,
               totalPrice: rentAmt,
+              specifications: (() => {
+                const rp: any = ((devDb as any).data?.rentalProducts || []).find(
+                  (r: any) => r.id === rental.rentalProductId || r.slug === rental.rentalProductId || r.title === rental.productTitle
+                );
+                const list: { label: string; value: string }[] = [
+                  { label: 'Duration', value: `${qty} ${isHourly ? 'Hour(s)' : 'Day(s)'} (${basis})` },
+                  ...(rental.startDate || rental.endDate
+                    ? [{ label: 'Schedule', value: `${rental.startDate || ''} to ${rental.endDate || ''}` }]
+                    : []),
+                  ...(rp?.category ? [{ label: 'Category', value: String(rp.category) }] : []),
+                  ...(rp?.fuelType ? [{ label: 'Fuel / Power', value: String(rp.fuelType) }] : []),
+                  ...(rp?.suitableFor ? [{ label: 'Suitable For', value: String(rp.suitableFor) }] : []),
+                  ...(rp?.weightKg ? [{ label: 'Weight', value: `${rp.weightKg} kg` }] : []),
+                ];
+                if (rp?.specifications && typeof rp.specifications === 'object') {
+                  Object.entries(rp.specifications).forEach(([k, v]) => {
+                    if (v) list.push({ label: k, value: String(v) });
+                  });
+                }
+                return list;
+              })(),
             },
             ...(depositAmt > 0
               ? [
@@ -134,9 +156,24 @@ export async function GET(request: NextRequest) {
               productName: service.serviceName || service.jobWorkName || 'Farm Service Booking',
               variantTitle: `${service.bookingBasis || 'ACRE'} • ${service.preferredDate || ''}`,
               sku: service.serviceId || 'SERVICE',
+              categoryName: service.category || 'Farm Service',
               quantity: 1,
               unitPrice: totalAmount,
               totalPrice: totalAmount,
+              specifications: [
+                ...(service.category ? [{ label: 'Service Type', value: String(service.category) }] : []),
+                { label: 'Booking Basis', value: String(service.bookingBasis || 'ACRE') },
+                ...(service.acres || service.area || service.units
+                  ? [{ label: 'Area / Units', value: String(service.acres || service.area || service.units) }]
+                  : []),
+                ...(service.preferredDate ? [{ label: 'Preferred Date', value: String(service.preferredDate) }] : []),
+                ...(service.timeSlot ? [{ label: 'Time Slot', value: String(service.timeSlot) }] : []),
+                ...(service.cropType ? [{ label: 'Crop', value: String(service.cropType) }] : []),
+                ...(service.equipmentName || service.machineType
+                  ? [{ label: 'Equipment', value: String(service.equipmentName || service.machineType) }]
+                  : []),
+                ...(service.notes ? [{ label: 'Instructions', value: String(service.notes) }] : []),
+              ],
             },
           ],
         };

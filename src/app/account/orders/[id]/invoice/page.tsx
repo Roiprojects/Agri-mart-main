@@ -434,7 +434,21 @@ export default function OrderInvoicePage() {
                             )}
                           </div>
                           {row.variantTitle && (
-                            <div className="text-[10px] text-slate-500">Specs: {row.variantTitle}</div>
+                            <div className="text-[10px] font-semibold text-slate-700">
+                              Variant / Selection: <span className="text-slate-900">{row.variantTitle}</span>
+                            </div>
+                          )}
+                          {Array.isArray(row.specifications) && row.specifications.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {row.specifications.map((spec: any, sIdx: number) => (
+                                <span
+                                  key={`${row.id}-spec-${sIdx}`}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[9px] text-slate-700"
+                                >
+                                  <strong className="text-slate-800">{spec.label}:</strong> {spec.value}
+                                </span>
+                              ))}
+                            </div>
                           )}
                           {row.showGstOnInvoice !== false && (
                             <div className="text-[10px] font-semibold text-slate-700 space-y-0.5 pt-0.5">

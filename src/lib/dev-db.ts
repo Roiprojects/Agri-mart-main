@@ -3704,6 +3704,34 @@ class PersistentDevDatabase {
     const rawItems = this.data.orderItems.filter((i) => i.orderId === order.id);
     const items = rawItems.map((i: any) => {
       const prod: any = this.getProductById(i.productId) || this.getProductBySlug(i.productId);
+      const variant: any = i.variantId
+        ? (this.data.variants || []).find((v: any) => v.id === i.variantId)
+        : (this.data.variants || []).find((v: any) => v.productId === prod?.id && v.isDefault);
+      const prodSpecs = prod
+        ? (this.data.specifications || [])
+            .filter((s: any) => s.productId === prod.id)
+            .sort((a: any, b: any) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+        : [];
+      const specEntries: { label: string; value: string }[] = [];
+      const seenLabels = new Set<string>();
+      const pushSpec = (label: any, value: any) => {
+        const l = String(label || '').trim();
+        const v = String(value || '').trim();
+        if (!l || !v || seenLabels.has(l.toLowerCase())) return;
+        seenLabels.add(l.toLowerCase());
+        specEntries.push({ label: l, value: v });
+      };
+      if (variant?.attributes && typeof variant.attributes === 'object') {
+        Object.entries(variant.attributes).forEach(([k, v]) => pushSpec(k, v));
+      }
+      if (Array.isArray(i.specifications)) {
+        i.specifications.forEach((s: any) => pushSpec(s?.label || s?.name, s?.value));
+      } else if (i.specifications && typeof i.specifications === 'object') {
+        Object.entries(i.specifications).forEach(([k, v]) => pushSpec(k, v));
+      }
+      prodSpecs.forEach((s: any) => pushSpec(s.name, s.value));
+      if (prod?.brand) pushSpec('Brand', prod.brand);
+      if (prod?.modelNumber) pushSpec('Model', prod.modelNumber);
       const taxCat = String(i.taxCategory || prod?.taxCategory || 'Agricultural Essentials (5% GST)');
       const isExempt = Boolean(i.taxExempt ?? prod?.taxExempt) || taxCat.includes('0%');
       const parsedRate = isExempt
@@ -3716,6 +3744,8 @@ class PersistentDevDatabase {
       const cat = prod?.categoryId ? this.data.categories.find((c: any) => c.id === prod.categoryId) : null;
       return {
         ...i,
+        variantTitle: i.variantTitle || variant?.title || '',
+        specifications: specEntries,
         categoryName: i.categoryName || cat?.name || prod?.categoryName || 'Agri Product',
         taxExempt: isExempt,
         taxCategory: taxCat,
