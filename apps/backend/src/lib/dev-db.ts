@@ -3781,8 +3781,38 @@ class PersistentDevDatabase {
         ? 12
         : 5;
       const cat = prod?.categoryId ? this.data.categories.find((c: any) => c.id === prod.categoryId) : null;
+      const qty = Math.max(1, Number(i.quantity || 1));
+      const baseUnit = Number(i.originalUnitPrice ?? i.unitPrice ?? prod?.price ?? 0);
+      let resolvedDiscountAmount = Number(i.discountAmount || 0);
+      let resolvedDiscountName = i.discountName ? String(i.discountName) : undefined;
+      if (resolvedDiscountAmount === 0 && prod) {
+        const prodDiscounts = Array.isArray(prod.appliedDiscounts) && prod.appliedDiscounts.length > 0
+          ? prod.appliedDiscounts
+          : Array.isArray(prod.discountIds) && Array.isArray((this.data as any).discounts)
+          ? (this.data as any).discounts.filter((d: any) => prod.discountIds.includes(d.id))
+          : [];
+        const activeAutos = prodDiscounts.filter((d: any) => d && d.isActive && !d.requiresCouponCode);
+        if (activeAutos.length > 0 && baseUnit > 0) {
+          let runningPrice = baseUnit;
+          const names: string[] = [];
+          for (const d of activeAutos) {
+            if (d.usePercentage && Number(d.discountPercentage) > 0) {
+              runningPrice = Math.max(0, Math.round(runningPrice * (1 - Number(d.discountPercentage) / 100)));
+              names.push(`${d.name} (${d.discountPercentage}%)`);
+            } else if (!d.usePercentage && Number(d.discountAmount) > 0) {
+              runningPrice = Math.max(0, Math.round(runningPrice - Number(d.discountAmount)));
+              names.push(`${d.name} (₹${d.discountAmount})`);
+            }
+          }
+          resolvedDiscountAmount = Math.max(0, baseUnit - runningPrice) * qty;
+          if (names.length > 0) resolvedDiscountName = names.join(' + ');
+        }
+      }
       return {
         ...i,
+        originalUnitPrice: i.originalUnitPrice ?? baseUnit,
+        discountAmount: resolvedDiscountAmount,
+        discountName: resolvedDiscountName,
         variantTitle: i.variantTitle || variant?.title || '',
         specifications: specEntries,
         categoryName: i.categoryName || cat?.name || prod?.categoryName || 'Agri Product',
