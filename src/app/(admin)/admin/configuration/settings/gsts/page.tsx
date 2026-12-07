@@ -7,11 +7,9 @@ interface GstProfile {
   id: string;
   name: string;
   taxType: string;
-  calculationType?: 'PERCENTAGE' | 'FLAT_AMOUNT';
   gstRate: number;
   cgstRate: number;
   sgstRate: number;
-  flatAmount?: number;
   hsnCode?: string;
   showGstOnInvoice: boolean;
   showHsnOnInvoice: boolean;
@@ -26,11 +24,9 @@ export default function AdminGstsPage() {
 
   const [name, setName] = useState('');
   const [taxType, setTaxType] = useState('SGST/UTGST + CGST');
-  const [calculationType, setCalculationType] = useState<'PERCENTAGE' | 'FLAT_AMOUNT'>('PERCENTAGE');
   const [gstRate, setGstRate] = useState(5);
   const [cgstRate, setCgstRate] = useState(2.5);
   const [sgstRate, setSgstRate] = useState(2.5);
-  const [flatAmount, setFlatAmount] = useState(0);
   const [hsnCode, setHsnCode] = useState('');
   const [showGstOnInvoice, setShowGstOnInvoice] = useState(true);
   const [showHsnOnInvoice, setShowHsnOnInvoice] = useState(true);
@@ -56,11 +52,9 @@ export default function AdminGstsPage() {
     setEditingId(null);
     setName('');
     setTaxType('SGST/UTGST + CGST');
-    setCalculationType('PERCENTAGE');
     setGstRate(5);
     setCgstRate(2.5);
     setSgstRate(2.5);
-    setFlatAmount(0);
     setHsnCode('');
     setShowGstOnInvoice(true);
     setShowHsnOnInvoice(true);
@@ -107,6 +101,10 @@ export default function AdminGstsPage() {
     setSaving(true);
     setNotice(null);
     try {
+      const computedTotalRate =
+        taxType === 'Exempt (0% GST)'
+          ? 0
+          : Number(((Number(sgstRate) || 0) + (Number(cgstRate) || 0)).toFixed(2));
       const method = editingId ? 'PUT' : 'POST';
       const res = await fetch('/api/admin/gsts', {
         method,
@@ -115,11 +113,9 @@ export default function AdminGstsPage() {
           id: editingId,
           name: name.trim(),
           taxType,
-          calculationType,
-          gstRate,
+          gstRate: computedTotalRate,
           cgstRate,
           sgstRate,
-          flatAmount,
           hsnCode: hsnCode.trim(),
           showGstOnInvoice,
           showHsnOnInvoice,
@@ -140,11 +136,9 @@ export default function AdminGstsPage() {
     setEditingId(g.id);
     setName(g.name);
     setTaxType(g.taxType || 'SGST/UTGST + CGST');
-    setCalculationType(g.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE');
     setGstRate(Number(g.gstRate ?? 5));
     setCgstRate(Number(g.cgstRate ?? 2.5));
     setSgstRate(Number(g.sgstRate ?? 2.5));
-    setFlatAmount(Number(g.flatAmount ?? 0));
     setHsnCode(g.hsnCode || '');
     setShowGstOnInvoice(g.showGstOnInvoice !== false);
     setShowHsnOnInvoice(g.showHsnOnInvoice !== false);
@@ -232,88 +226,28 @@ export default function AdminGstsPage() {
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 block mb-1">Rate Basis (Percentage or Flat Price)</label>
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setCalculationType('PERCENTAGE')}
-                className={`py-1.5 px-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                  calculationType === 'PERCENTAGE'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white'
-                }`}
-              >
-                % Percentage
-              </button>
-              <button
-                type="button"
-                onClick={() => setCalculationType('FLAT_AMOUNT')}
-                className={`py-1.5 px-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                  calculationType === 'FLAT_AMOUNT'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white'
-                }`}
-              >
-                ₹ Flat Price
-              </button>
-            </div>
+            <label className="font-bold text-slate-700 block mb-1">SGST / UTGST (%)</label>
+            <input
+              type="number"
+              step="0.1"
+              min={0}
+              value={sgstRate}
+              onChange={(e) => setSgstRate(Number(e.target.value) || 0)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
+            />
           </div>
 
-          {calculationType === 'PERCENTAGE' ? (
-            <>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Total GST Rate (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={0}
-                  value={gstRate}
-                  onChange={(e) => handleRateChange(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">SGST / UTGST (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={0}
-                  value={sgstRate}
-                  onChange={(e) => setSgstRate(Number(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">CGST (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={0}
-                  value={cgstRate}
-                  onChange={(e) => setCgstRate(Number(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
-                />
-              </div>
-            </>
-          ) : (
-            <div className="sm:col-span-2 lg:col-span-2">
-              <label className="font-bold text-slate-700 block mb-1">Flat GST Price Amount per Unit (₹)</label>
-              <input
-                type="number"
-                step="0.01"
-                min={0}
-                value={flatAmount}
-                onChange={(e) => setFlatAmount(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="e.g. 25.00"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
-              />
-              <p className="text-[11px] text-slate-500 mt-1">
-                Fixed ₹{flatAmount.toFixed(2)} GST per unit (split equally into SGST ₹{(flatAmount / 2).toFixed(2)} + CGST ₹{(flatAmount / 2).toFixed(2)} when Split mode is selected).
-              </p>
-            </div>
-          )}
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">CGST (%)</label>
+            <input
+              type="number"
+              step="0.1"
+              min={0}
+              value={cgstRate}
+              onChange={(e) => setCgstRate(Number(e.target.value) || 0)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#3c8dbc] outline-none font-mono"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
@@ -363,9 +297,8 @@ export default function AdminGstsPage() {
               <tr>
                 <th className="py-2.5 px-4">GST Name</th>
                 <th className="py-2.5 px-4">Type</th>
-                <th className="py-2.5 px-4">Rate / Price</th>
-                <th className="py-2.5 px-4">SGST/UTGST</th>
-                <th className="py-2.5 px-4">CGST</th>
+                <th className="py-2.5 px-4">SGST/UTGST %</th>
+                <th className="py-2.5 px-4">CGST %</th>
                 <th className="py-2.5 px-4">HSN/SAC</th>
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
@@ -375,29 +308,8 @@ export default function AdminGstsPage() {
                 <tr key={g.id} className="hover:bg-slate-50">
                   <td className="py-3 px-4 font-bold text-slate-900">{g.name}</td>
                   <td className="py-3 px-4 text-slate-600">{g.taxType}</td>
-                  <td className="py-3 px-4 font-mono font-bold">
-                    {g.calculationType === 'FLAT_AMOUNT'
-                      ? `₹${Number(g.flatAmount ?? 0).toFixed(2)} flat`
-                      : `${g.gstRate}%`}
-                  </td>
-                  <td className="py-3 px-4 font-mono">
-                    {g.calculationType === 'FLAT_AMOUNT'
-                      ? g.taxType === 'SGST/UTGST + CGST'
-                        ? `₹${(Number(g.flatAmount ?? 0) / 2).toFixed(2)}`
-                        : g.taxType === 'SGST Only'
-                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)}`
-                        : '₹0.00'
-                      : `${g.sgstRate}%`}
-                  </td>
-                  <td className="py-3 px-4 font-mono">
-                    {g.calculationType === 'FLAT_AMOUNT'
-                      ? g.taxType === 'SGST/UTGST + CGST'
-                        ? `₹${(Number(g.flatAmount ?? 0) / 2).toFixed(2)}`
-                        : g.taxType === 'CGST Only'
-                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)}`
-                        : '₹0.00'
-                      : `${g.cgstRate}%`}
-                  </td>
+                  <td className="py-3 px-4 font-mono">{g.sgstRate}%</td>
+                  <td className="py-3 px-4 font-mono">{g.cgstRate}%</td>
                   <td className="py-3 px-4 font-mono text-slate-600">{g.hsnCode || '—'}</td>
                   <td className="py-3 px-4 text-right space-x-2">
                     <button

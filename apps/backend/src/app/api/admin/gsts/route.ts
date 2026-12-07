@@ -90,30 +90,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'GST name is required.' }, { status: 400 });
     }
     const list = ensureGstProfiles();
-    const calculationType = body.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE';
-    const gstRate = calculationType === 'FLAT_AMOUNT' ? 0 : Number(body.gstRate ?? 5);
-    const flatAmount = calculationType === 'FLAT_AMOUNT' ? Math.max(0, Number(body.flatAmount ?? 0)) : 0;
+    const gstRate = Number(body.gstRate ?? 5);
     const cgstRate =
-      calculationType === 'FLAT_AMOUNT'
-        ? 0
-        : body.cgstRate !== undefined
+      body.cgstRate !== undefined
         ? Number(body.cgstRate)
         : Number((gstRate / 2).toFixed(2));
     const sgstRate =
-      calculationType === 'FLAT_AMOUNT'
-        ? 0
-        : body.sgstRate !== undefined
+      body.sgstRate !== undefined
         ? Number(body.sgstRate)
         : Number((gstRate / 2).toFixed(2));
     const newProfile = {
       id: `gst-${Date.now()}`,
       name,
       taxType: String(body.taxType || 'SGST/UTGST + CGST'),
-      calculationType,
       gstRate,
       cgstRate,
       sgstRate,
-      flatAmount,
       hsnCode: String(body.hsnCode || '').trim(),
       showGstOnInvoice: body.showGstOnInvoice !== false,
       showHsnOnInvoice: body.showHsnOnInvoice !== false,
@@ -136,35 +128,20 @@ export async function PUT(request: Request) {
     if (idx === -1) {
       return NextResponse.json({ success: false, error: 'GST profile not found.' }, { status: 404 });
     }
-    const calculationType =
-      body.calculationType === 'FLAT_AMOUNT' ||
-      (body.calculationType === undefined && list[idx].calculationType === 'FLAT_AMOUNT')
-        ? 'FLAT_AMOUNT'
-        : 'PERCENTAGE';
-    const gstRate = calculationType === 'FLAT_AMOUNT' ? 0 : Number(body.gstRate ?? list[idx].gstRate ?? 5);
-    const flatAmount =
-      calculationType === 'FLAT_AMOUNT'
-        ? Math.max(0, Number(body.flatAmount ?? list[idx].flatAmount ?? 0))
-        : 0;
+    const gstRate = Number(body.gstRate ?? list[idx].gstRate ?? 5);
     list[idx] = {
       ...list[idx],
       name: body.name !== undefined ? String(body.name).trim() : list[idx].name,
       taxType: body.taxType !== undefined ? String(body.taxType) : list[idx].taxType,
-      calculationType,
       gstRate,
       cgstRate:
-        calculationType === 'FLAT_AMOUNT'
-          ? 0
-          : body.cgstRate !== undefined
+        body.cgstRate !== undefined
           ? Number(body.cgstRate)
           : Number((gstRate / 2).toFixed(2)),
       sgstRate:
-        calculationType === 'FLAT_AMOUNT'
-          ? 0
-          : body.sgstRate !== undefined
+        body.sgstRate !== undefined
           ? Number(body.sgstRate)
           : Number((gstRate / 2).toFixed(2)),
-      flatAmount,
       hsnCode: body.hsnCode !== undefined ? String(body.hsnCode).trim() : list[idx].hsnCode,
       showGstOnInvoice: body.showGstOnInvoice !== undefined ? Boolean(body.showGstOnInvoice) : list[idx].showGstOnInvoice,
       showHsnOnInvoice: body.showHsnOnInvoice !== undefined ? Boolean(body.showHsnOnInvoice) : list[idx].showHsnOnInvoice,

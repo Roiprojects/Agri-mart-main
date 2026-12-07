@@ -357,8 +357,6 @@ export default function OrderInvoicePage() {
             const qty = Number(item.quantity || 1);
             const unitPrice = Number(item.unitPrice || 0);
             const grossAmt = Number(item.totalPrice ?? unitPrice * qty);
-            const isFlatGst = item.gstCalculationType === 'FLAT_AMOUNT';
-            const flatPerUnit = Number(item.gstFlatAmount || 0);
             const gstRate = Number(item.gstRate ?? (item.taxExempt ? 0 : 5));
             const halfRate = gstRate / 2;
             const discountShare =
@@ -366,22 +364,11 @@ export default function OrderInvoicePage() {
                 ? Number(((grossAmt / combinedSubtotal) * combinedDiscount).toFixed(2))
                 : 0;
             const taxableVal = Number((grossAmt - discountShare).toFixed(2));
-            const totalFlatGst = Number((flatPerUnit * qty).toFixed(2));
             const isIgst = String(item.gstDisplayName || '').toUpperCase().includes('IGST');
-            const sgstAmt = isFlatGst
-              ? isIgst
-                ? 0
-                : Number((totalFlatGst / 2).toFixed(2))
-              : isIgst
-              ? 0
-              : Number(((taxableVal * halfRate) / 100).toFixed(2));
-            const cgstAmt = isFlatGst
-              ? isIgst
-                ? totalFlatGst
-                : Number((totalFlatGst / 2).toFixed(2))
-              : isIgst
+            const sgstAmt = isIgst ? 0 : Number(((taxableVal * (item.sgstRate ?? halfRate)) / 100).toFixed(2));
+            const cgstAmt = isIgst
               ? Number(((taxableVal * gstRate) / 100).toFixed(2))
-              : Number(((taxableVal * halfRate) / 100).toFixed(2));
+              : Number(((taxableVal * (item.cgstRate ?? halfRate)) / 100).toFixed(2));
             const lineTotal = Number((taxableVal + sgstAmt + cgstAmt).toFixed(2));
             const handlingFee = Number(item.handlingFee || 0);
 
@@ -399,8 +386,6 @@ export default function OrderInvoicePage() {
               grossAmt,
               discountShare,
               taxableVal,
-              isFlatGst,
-              flatPerUnit,
               halfRate,
               gstRate,
               sgstAmt,
@@ -453,19 +438,12 @@ export default function OrderInvoicePage() {
                           )}
                           {row.showGstOnInvoice !== false && (
                             <div className="text-[10px] font-semibold text-slate-700 space-y-0.5 pt-0.5">
-                              {row.isFlatGst ? (
-                                <>
-                                  <div>Flat GST: ₹{row.flatPerUnit.toFixed(2)} / unit</div>
-                                  <div>
-                                    SGST/UTGST: ₹{row.sgstAmt.toFixed(2)} | CGST: ₹{row.cgstAmt.toFixed(2)}
-                                  </div>
-                                </>
-                              ) : String(row.gstDisplayName || '').toUpperCase() === 'IGST' ? (
+                              {String(row.gstDisplayName || '').toUpperCase() === 'IGST' ? (
                                 <div>IGST: {row.gstRate.toFixed(1)} %</div>
                               ) : (
                                 <>
-                                  <div>SGST/UTGST: {row.halfRate.toFixed(1)} %</div>
-                                  <div>CGST: {row.halfRate.toFixed(1)} %</div>
+                                  <div>SGST/UTGST: {Number(row.sgstRate ?? row.halfRate).toFixed(1)} %</div>
+                                  <div>CGST: {Number(row.cgstRate ?? row.halfRate).toFixed(1)} %</div>
                                 </>
                               )}
                               <div className="text-[9px] text-emerald-800 font-bold">

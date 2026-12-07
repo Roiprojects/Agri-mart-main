@@ -168,11 +168,9 @@ export interface ProductFormData {
   taxCategory?: string;
   hsnCode?: string;
   gstDisplayName?: string;
-  gstCalculationType?: 'PERCENTAGE' | 'FLAT_AMOUNT';
   gstRate?: number;
   cgstRate?: number;
   sgstRate?: number;
-  gstFlatAmount?: number;
   handlingFee?: number;
   showGstOnInvoice?: boolean;
   showHsnOnInvoice?: boolean;
@@ -339,11 +337,9 @@ export function ProductForm({
     taxCategory: initialValues?.taxCategory || 'Agricultural Essentials (5% GST)',
     hsnCode: initialValues?.hsnCode || (initialValues as any)?.hsn || '8432.29',
     gstDisplayName: initialValues?.gstDisplayName || 'SGST/UTGST + CGST',
-    gstCalculationType: initialValues?.gstCalculationType || 'PERCENTAGE',
     gstRate: initialValues?.gstRate !== undefined ? Number(initialValues.gstRate) : 5,
     cgstRate: initialValues?.cgstRate !== undefined ? Number(initialValues.cgstRate) : 2.5,
     sgstRate: initialValues?.sgstRate !== undefined ? Number(initialValues.sgstRate) : 2.5,
-    gstFlatAmount: initialValues?.gstFlatAmount !== undefined ? Number(initialValues.gstFlatAmount) : 0,
     handlingFee: Number(initialValues?.handlingFee || 0),
     showGstOnInvoice: initialValues?.showGstOnInvoice !== undefined ? Boolean(initialValues.showGstOnInvoice) : true,
     showHsnOnInvoice: initialValues?.showHsnOnInvoice !== undefined ? Boolean(initialValues.showHsnOnInvoice) : true,
@@ -2373,12 +2369,10 @@ export function ProductForm({
                     handleChange('taxCategory', val);
                     const matched = gstProfiles.find((g) => g.name === val);
                     if (matched) {
-                      handleChange('gstDisplayName', matched.taxType || matched.name);
-                      handleChange('gstCalculationType', matched.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE');
+                      handleChange('gstDisplayName', matched.name);
                       handleChange('gstRate', Number(matched.gstRate ?? 5));
                       handleChange('cgstRate', Number(matched.cgstRate ?? 2.5));
                       handleChange('sgstRate', Number(matched.sgstRate ?? 2.5));
-                      handleChange('gstFlatAmount', Number(matched.flatAmount ?? 0));
                       if (matched.hsnCode) handleChange('hsnCode', matched.hsnCode);
                       handleChange('showGstOnInvoice', matched.showGstOnInvoice !== false);
                       handleChange('showHsnOnInvoice', matched.showHsnOnInvoice !== false);
@@ -2389,11 +2383,7 @@ export function ProductForm({
                   <option value="[None]">[None]</option>
                   {gstProfiles.map((g) => (
                     <option key={g.id} value={g.name}>
-                      {g.name} ({g.taxType} •{' '}
-                      {g.calculationType === 'FLAT_AMOUNT'
-                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)} flat`
-                        : `${g.gstRate}%`}
-                      )
+                      {g.name} ({g.taxType} • {g.gstRate}%)
                     </option>
                   ))}
                 </select>
@@ -2444,12 +2434,10 @@ export function ProductForm({
                     const matched = gstProfiles.find((g) => g.name === val || g.id === val);
                     if (matched) {
                       handleChange('taxCategory', matched.name);
-                      handleChange('gstDisplayName', matched.taxType || matched.name);
-                      handleChange('gstCalculationType', matched.calculationType === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE');
+                      handleChange('gstDisplayName', matched.name);
                       handleChange('gstRate', Number(matched.gstRate ?? 5));
                       handleChange('cgstRate', Number(matched.cgstRate ?? 2.5));
                       handleChange('sgstRate', Number(matched.sgstRate ?? 2.5));
-                      handleChange('gstFlatAmount', Number(matched.flatAmount ?? 0));
                       if (matched.hsnCode) handleChange('hsnCode', matched.hsnCode);
                       handleChange('showGstOnInvoice', matched.showGstOnInvoice !== false);
                       handleChange('showHsnOnInvoice', matched.showHsnOnInvoice !== false);
@@ -2461,67 +2449,11 @@ export function ProductForm({
                   <option value="IGST">IGST (Inter-State GST)</option>
                   {gstProfiles.map((g) => (
                     <option key={`disp-${g.id}`} value={g.name}>
-                      {g.name} — {g.taxType} (
-                      {g.calculationType === 'FLAT_AMOUNT'
-                        ? `₹${Number(g.flatAmount ?? 0).toFixed(2)} flat`
-                        : `${g.gstRate}%`}
-                      )
+                      {g.name} — {g.taxType} ({g.gstRate}%)
                     </option>
                   ))}
                   <option value="Exempt / Zero-Rated (0% GST)">Exempt / Zero-Rated (0% GST)</option>
                 </select>
-              </div>
-            </div>
-
-            {/* Active GST Basis Preview (Percentage vs Flat Price) */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-              <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700">
-                <span>Applied GST Rate / Price</span>
-              </div>
-              <div className="sm:col-span-9 flex flex-wrap items-center gap-3">
-                <select
-                  value={formData.gstCalculationType || 'PERCENTAGE'}
-                  onChange={(e) =>
-                    handleChange(
-                      'gstCalculationType',
-                      e.target.value === 'FLAT_AMOUNT' ? 'FLAT_AMOUNT' : 'PERCENTAGE'
-                    )
-                  }
-                  className="text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none text-slate-700 font-semibold"
-                >
-                  <option value="PERCENTAGE">% Percentage GST</option>
-                  <option value="FLAT_AMOUNT">₹ Flat Price GST (per unit)</option>
-                </select>
-                {formData.gstCalculationType === 'FLAT_AMOUNT' ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500">Flat ₹</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      value={formData.gstFlatAmount ?? 0}
-                      onChange={(e) => handleChange('gstFlatAmount', Math.max(0, Number(e.target.value) || 0))}
-                      className="w-28 text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none font-mono"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500">Total %</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min={0}
-                      value={formData.gstRate ?? 5}
-                      onChange={(e) => {
-                        const r = Math.max(0, Number(e.target.value) || 0);
-                        handleChange('gstRate', r);
-                        handleChange('cgstRate', Number((r / 2).toFixed(2)));
-                        handleChange('sgstRate', Number((r / 2).toFixed(2)));
-                      }}
-                      className="w-24 text-xs px-2.5 py-2 rounded border border-[#d2d6de] bg-white focus:border-[#3c8dbc] outline-none font-mono"
-                    />
-                  </div>
-                )}
               </div>
             </div>
 

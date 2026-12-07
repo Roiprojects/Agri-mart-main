@@ -3719,8 +3719,6 @@ class PersistentDevDatabase {
         categoryName: i.categoryName || cat?.name || prod?.categoryName || 'Agri Product',
         taxExempt: isExempt,
         taxCategory: taxCat,
-        gstCalculationType: i.gstCalculationType || prod?.gstCalculationType || 'PERCENTAGE',
-        gstFlatAmount: Number(i.gstFlatAmount ?? prod?.gstFlatAmount ?? 0),
         gstRate: i.gstRate ?? prod?.gstRate ?? parsedRate,
         cgstRate: i.cgstRate ?? prod?.cgstRate,
         sgstRate: i.sgstRate ?? prod?.sgstRate,
