@@ -277,6 +277,8 @@ export interface DbOrderItem {
   variantId?: string;
   productName: string;
   variantTitle?: string;
+  selectedAttributes?: Record<string, any>;
+  selectedAttributesSummary?: string;
   sku: string;
   quantity: number;
   unitPrice: number;
@@ -3724,10 +3726,44 @@ class PersistentDevDatabase {
       if (variant?.attributes && typeof variant.attributes === 'object') {
         Object.entries(variant.attributes).forEach(([k, v]) => pushSpec(k, v));
       }
+      if (i.selectedAttributesSummary && typeof i.selectedAttributesSummary === 'string') {
+        i.selectedAttributesSummary.split(',').forEach((part: string) => {
+          const colonIdx = part.indexOf(':');
+          if (colonIdx > 0) {
+            pushSpec(part.slice(0, colonIdx), part.slice(colonIdx + 1));
+          }
+        });
+      }
+      if (i.selectedAttributes && typeof i.selectedAttributes === 'object' && Array.isArray(prod?.productAttributes)) {
+        for (const attr of prod.productAttributes) {
+          const sel = i.selectedAttributes[attr.id];
+          if (sel === undefined || sel === null || sel === '' || (Array.isArray(sel) && sel.length === 0)) continue;
+          const vals = Array.isArray(attr.values) ? attr.values : [];
+          if (vals.length > 0) {
+            const selIds = Array.isArray(sel) ? sel : [sel];
+            const matched = vals.filter((v: any) => selIds.includes(v.id || v.name));
+            if (matched.length > 0) {
+              pushSpec(attr.attributeName, matched.map((v: any) => v.name).join(', '));
+              continue;
+            }
+          }
+          pushSpec(attr.attributeName, Array.isArray(sel) ? sel.join(', ') : String(sel));
+        }
+      }
       if (Array.isArray(i.specifications)) {
         i.specifications.forEach((s: any) => pushSpec(s?.label || s?.name, s?.value));
       } else if (i.specifications && typeof i.specifications === 'object') {
         Object.entries(i.specifications).forEach(([k, v]) => pushSpec(k, v));
+      }
+      if (Array.isArray(prod?.specificationAttributes)) {
+        prod.specificationAttributes.forEach((sa: any) =>
+          pushSpec(sa?.attributeName || sa?.name, sa?.customValue || sa?.valueName || sa?.value)
+        );
+      }
+      if (Array.isArray(prod?.specifications)) {
+        prod.specifications.forEach((s: any) => pushSpec(s?.label || s?.name, s?.value));
+      } else if (prod?.specifications && typeof prod.specifications === 'object') {
+        Object.entries(prod.specifications).forEach(([k, v]) => pushSpec(k, v));
       }
       prodSpecs.forEach((s: any) => pushSpec(s.name, s.value));
       if (prod?.brand) pushSpec('Brand', prod.brand);
@@ -3775,7 +3811,17 @@ class PersistentDevDatabase {
 
   createOrder(orderData: {
     userId: string;
-    items: { productId: string; variantId?: string; quantity: number; name?: string; price?: number }[];
+    items: {
+      productId: string;
+      variantId?: string;
+      variantTitle?: string;
+      selectedAttributes?: Record<string, any>;
+      selectedAttributesSummary?: string;
+      sku?: string;
+      quantity: number;
+      name?: string;
+      price?: number;
+    }[];
     shippingAddress: any;
     paymentMethod: string;
     couponCode?: string;
@@ -3807,19 +3853,57 @@ class PersistentDevDatabase {
             ? this.data.variants.find((v) => v.id === item.variantId)
             : this.data.variants.find((v) => v.productId === product.id && v.isDefault))
         : undefined;
-      const unitPrice = variant ? variant.price : product ? product.price : (item.price || 500);
+      const unitPrice =
+        item.price !== undefined && Number(item.price) > 0
+          ? Number(item.price)
+          : variant
+          ? variant.price
+          : product
+          ? product.price
+          : 500;
       const itemTotal = unitPrice * item.quantity;
       const itemTax = Math.round(itemTotal * 0.05); // 5% Agri GST
 
       subtotal += itemTotal;
       tax += itemTax;
 
+      const resolvedAttrSummary = (() => {
+        if (item.selectedAttributesSummary) return String(item.selectedAttributesSummary);
+        if (item.selectedAttributes && typeof item.selectedAttributes === 'object' && Array.isArray((product as any)?.productAttributes)) {
+          const parts: string[] = [];
+          for (const attr of (product as any).productAttributes) {
+            const sel = item.selectedAttributes[attr.id];
+            if (sel === undefined || sel === null || sel === '' || (Array.isArray(sel) && sel.length === 0)) continue;
+            const vals = Array.isArray(attr.values) ? attr.values : [];
+            if (vals.length > 0) {
+              const selIds = Array.isArray(sel) ? sel : [sel];
+              const matched = vals.filter((v: any) => selIds.includes(v.id || v.name));
+              if (matched.length > 0) {
+                parts.push(`${attr.attributeName}: ${matched.map((v: any) => v.name).join(', ')}`);
+                continue;
+              }
+            }
+            parts.push(`${attr.attributeName}: ${Array.isArray(sel) ? sel.join(', ') : String(sel)}`);
+          }
+          if (parts.length > 0) return parts.join(', ');
+        }
+        return undefined;
+      })();
+
+      const baseVariantTitle = item.variantTitle || variant?.title;
+      const combinedVariantTitle =
+        resolvedAttrSummary && baseVariantTitle && baseVariantTitle !== 'Standard'
+          ? `${baseVariantTitle} • ${resolvedAttrSummary}`
+          : resolvedAttrSummary || baseVariantTitle || 'Standard';
+
       orderItemsToCreate.push({
         productId: product ? product.id : item.productId,
         variantId: variant?.id,
         productName: product ? product.name : (item.name || 'Agri Input Product'),
-        variantTitle: variant?.title || 'Standard',
-        sku: variant?.sku || product?.sku || `SKU-${item.productId}`,
+        variantTitle: combinedVariantTitle,
+        selectedAttributes: item.selectedAttributes,
+        selectedAttributesSummary: resolvedAttrSummary,
+        sku: item.sku || variant?.sku || product?.sku || `SKU-${item.productId}`,
         quantity: item.quantity,
         unitPrice,
         taxRate: 0.05,

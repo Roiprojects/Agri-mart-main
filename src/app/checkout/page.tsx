@@ -68,6 +68,10 @@ export default function CheckoutPage() {
             setCheckoutItems(parsed.map((p: any) => ({
               productId: p.id || p.productId,
               variantId: p.variantId,
+              variantTitle: p.variantTitle,
+              selectedAttributes: p.selectedAttributes,
+              selectedAttributesSummary: p.selectedAttributesSummary,
+              sku: p.sku,
               quantity: p.quantity || 1,
               name: p.name,
               price: p.price,
