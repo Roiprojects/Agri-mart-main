@@ -39,6 +39,7 @@ export default function DriverDeliveryPortalPage() {
   const [portalState, setPortalState] = useState<{
     assignedTransfers: { transfer: any; group: any }[];
     assignedOrders: any[];
+    nearbyOrders?: any[];
     assignedRentals: any[];
     assignedServices: any[];
     allDrivers?: any[];
@@ -48,11 +49,15 @@ export default function DriverDeliveryPortalPage() {
     driverId: '',
     name: '',
     phone: '',
+    address: '',
     vehicleNo: '',
     licenseNo: '',
     loginId: '',
     password: '',
   });
+  const [driverRegOtp, setDriverRegOtp] = useState<string | null>(null);
+  const [driverRegOtpInput, setDriverRegOtpInput] = useState('');
+  const [createdDriverCreds, setCreatedDriverCreds] = useState<{ loginId: string; phone: string; password: string } | null>(null);
   const [savingDriver, setSavingDriver] = useState(false);
 
   const [loginId, setLoginId] = useState('');
@@ -268,9 +273,71 @@ export default function DriverDeliveryPortalPage() {
     }
   };
 
+  const handleClaimNearbyOrder = async (orderId: string) => {
+    if (!driverSession) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'CLAIM_NEARBY_ORDER',
+          driverId: driverSession.driver.id,
+          orderId,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Could not claim order');
+        return;
+      }
+      notify('ok', json.message || 'Order assigned to you!');
+      await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGenerateDriverRegOtp = async () => {
+    setSavingDriver(true);
+    setCreatedDriverCreds(null);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'GENERATE_DRIVER_REG_OTP',
+          name: driverForm.name,
+          phone: driverForm.phone,
+          address: driverForm.address,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Could not generate OTP');
+        return;
+      }
+      setDriverRegOtp(String(json.otpCode || ''));
+      setDriverRegOtpInput('');
+      notify('ok', json.message || 'OTP generated!');
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSavingDriver(false);
+    }
+  };
+
   const handleSaveDriverCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!driverSession) return;
+    if (!driverForm.driverId) {
+      if (!driverRegOtp || driverRegOtpInput.trim() !== driverRegOtp) {
+        notify('err', 'Please click Generate OTP and enter the 6-digit OTP first.');
+        return;
+      }
+    }
     setSavingDriver(true);
     try {
       const res = await fetch('/api/driver/portal', {
@@ -279,6 +346,7 @@ export default function DriverDeliveryPortalPage() {
         body: JSON.stringify({
           action: 'SAVE_DRIVER_CREDENTIALS',
           warehouseId: driverSession.warehouse.id,
+          autoGenerate: !driverForm.driverId,
           ...driverForm,
         }),
       });
@@ -287,8 +355,11 @@ export default function DriverDeliveryPortalPage() {
         notify('err', json.error || 'Failed to save driver credentials');
         return;
       }
-      notify('ok', json.message || 'Driver credentials saved!');
-      setDriverForm({ driverId: '', name: '', phone: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' });
+      notify('ok', json.message || 'Driver credentials created!');
+      if (json.credentials) setCreatedDriverCreds(json.credentials);
+      setDriverRegOtp(null);
+      setDriverRegOtpInput('');
+      setDriverForm({ driverId: '', name: '', phone: '', address: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' });
       await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
     } catch (err: any) {
       notify('err', err.message || 'Network error');
@@ -926,6 +997,59 @@ export default function DriverDeliveryPortalPage() {
                     </div>
                   );
                 })}
+                {/* Nearby Unassigned Orders Near Driver's Hub */}
+                {Array.isArray(portalState?.nearbyOrders) && portalState!.nearbyOrders!.length > 0 && (
+                  <div className="pt-4 space-y-2.5">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600" /> Nearby Orders Available to Deliver ({portalState!.nearbyOrders!.length})
+                    </div>
+                    {portalState!.nearbyOrders!.map((no: any) => (
+                      <div
+                        key={`near-${no.id}`}
+                        className="bg-emerald-50/40 border border-emerald-200 rounded-2xl shadow-2xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                              NEARBY ORDER
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-900">#{no.orderNumber}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[10px] font-bold">
+                              ₹{Number(no.totalAmount || 0).toLocaleString('en-IN')} ({String(no.paymentMethod || 'UPI').toUpperCase()})
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800">
+                            {no.shippingAddress?.fullName || 'Customer'}{' '}
+                            {no.shippingAddress?.mobile ? `• ${no.shippingAddress.mobile}` : ''}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {no.shippingAddress?.addressLine}
+                            {no.shippingAddress?.district ? `, ${no.shippingAddress.district}` : ''}
+                            {no.shippingAddress?.pincode ? ` — ${no.shippingAddress.pincode}` : ''}
+                          </div>
+                        </div>
+                        <div className="shrink-0 flex items-center gap-2">
+                          <WmsButton
+                            variant="secondary"
+                            size="sm"
+                            icon={<FileText className="w-3.5 h-3.5" />}
+                            onClick={() => setBillModal(no)}
+                          >
+                            View Bill
+                          </WmsButton>
+                          <WmsButton
+                            variant="success"
+                            size="sm"
+                            loading={submitting}
+                            onClick={() => handleClaimNearbyOrder(no.id)}
+                          >
+                            Accept &amp; Deliver
+                          </WmsButton>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -1046,6 +1170,7 @@ export default function DriverDeliveryPortalPage() {
                           driverId: drv.id,
                           name: drv.name || '',
                           phone: drv.phone || '',
+                          address: drv.address || '',
                           vehicleNo: drv.vehicleNo || '',
                           licenseNo: drv.licenseNo || '',
                           loginId: drv.loginId || '',
@@ -1072,15 +1197,28 @@ export default function DriverDeliveryPortalPage() {
                 {driverForm.driverId && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setDriverForm({ driverId: '', name: '', phone: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' })
-                    }
+                    onClick={() => {
+                      setDriverRegOtp(null);
+                      setDriverRegOtpInput('');
+                      setDriverForm({ driverId: '', name: '', phone: '', address: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' });
+                    }}
                     className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
                   >
                     Cancel
                   </button>
                 )}
               </div>
+              {createdDriverCreds && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1 text-xs">
+                  <div className="font-bold text-emerald-900">Driver Credentials Created — Share with Driver:</div>
+                  <div className="font-mono text-emerald-800">
+                    Phone / Login ID: <strong>{createdDriverCreds.phone}</strong>
+                  </div>
+                  <div className="font-mono text-emerald-800">
+                    Password: <strong>{createdDriverCreds.password}</strong>
+                  </div>
+                </div>
+              )}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Driver Full Name *</label>
                 <input
@@ -1092,9 +1230,20 @@ export default function DriverDeliveryPortalPage() {
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-emerald-600"
                 />
               </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Address *</label>
+                <input
+                  type="text"
+                  required={!driverForm.driverId}
+                  value={driverForm.address}
+                  onChange={(e) => setDriverForm((p) => ({ ...p, address: e.target.value }))}
+                  placeholder="e.g. Hubballi, Karnataka"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-emerald-600"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Mobile *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Phone Number (Login) *</label>
                   <input
                     type="text"
                     required
@@ -1115,6 +1264,43 @@ export default function DriverDeliveryPortalPage() {
                   />
                 </div>
               </div>
+              {!driverForm.driverId && (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-700">Phone Verification OTP</span>
+                    <button
+                      type="button"
+                      disabled={savingDriver}
+                      onClick={handleGenerateDriverRegOtp}
+                      className="px-2.5 py-1 rounded bg-[#2489c5] hover:bg-[#1f72a3] text-white font-semibold text-[11px] cursor-pointer disabled:opacity-60"
+                    >
+                      Generate OTP
+                    </button>
+                  </div>
+                  {driverRegOtp && (
+                    <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
+                      <span>
+                        Generated OTP: <strong className="font-mono text-sm tracking-widest text-emerald-900">{driverRegOtp}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDriverRegOtpInput(driverRegOtp)}
+                        className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        Use OTP
+                      </button>
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={driverRegOtpInput}
+                    onChange={(e) => setDriverRegOtpInput(e.target.value.replace(/[^0-9]/g, ''))}
+                    placeholder="Enter 6-digit OTP to auto-create credentials"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-center tracking-widest outline-none focus:border-emerald-600"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Driving License No</label>
                 <input
@@ -1126,13 +1312,14 @@ export default function DriverDeliveryPortalPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Assigned Email ID (Portal Login) *</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Assigned Email / Alt Login ID <span className="text-slate-400 font-normal">(Optional — defaults to Phone)</span>
+                </label>
                 <input
-                  type="email"
-                  required
+                  type="text"
                   value={driverForm.loginId}
                   onChange={(e) => setDriverForm((p) => ({ ...p, loginId: e.target.value }))}
-                  placeholder="driver.name@agrimart.in"
+                  placeholder="driver.name@agrimart.in or leave blank for Phone login"
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
                 />
               </div>

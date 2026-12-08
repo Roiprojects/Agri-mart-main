@@ -56,14 +56,39 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (action === 'SAVE_DRIVER_CREDENTIALS') {
-      const { warehouseId, driverId: editDriverId, name, phone, vehicleNo, licenseNo, loginId, password } = body;
-      if (!String(name || '').trim() || !String(loginId || '').trim()) {
+    if (action === 'GENERATE_DRIVER_REG_OTP') {
+      const { name, phone, address } = body;
+      const digitsPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      if (!String(name || '').trim() || digitsPhone.length < 10) {
         return NextResponse.json(
-          { success: false, error: 'Driver name and Email / Login ID are required.' },
+          { success: false, error: 'Driver name and 10-digit Phone Number are required to generate OTP.' },
           { status: 400 }
         );
       }
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      return NextResponse.json({
+        success: true,
+        otpCode,
+        phone: digitsPhone,
+        address: String(address || '').trim(),
+        message: `OTP ${otpCode} generated for ${name} (${digitsPhone}).`,
+      });
+    }
+
+    if (action === 'SAVE_DRIVER_CREDENTIALS') {
+      const { warehouseId, driverId: editDriverId, name, phone, address, vehicleNo, licenseNo, loginId, password, autoGenerate } = body;
+      const cleanPhone = String(phone || '').trim();
+      const digitsPhone = cleanPhone.replace(/\D/g, '').slice(-10);
+      if (!String(name || '').trim() || digitsPhone.length < 10) {
+        return NextResponse.json(
+          { success: false, error: 'Driver name and a valid 10-digit Phone Number are required.' },
+          { status: 400 }
+        );
+      }
+      const resolvedLoginId = String(loginId || '').trim() || digitsPhone;
+      const generatedPassword =
+        String(password || '').trim() ||
+        (autoGenerate ? `DRV${digitsPhone.slice(-4)}@${Math.floor(10 + Math.random() * 89)}` : 'driver@123');
       const db = readPortalDb();
       const targetWhId = warehouseId || 'wh-hubballi';
       let meta = db.warehouseMeta.find((m) => m.warehouseId === targetWhId);
@@ -79,29 +104,48 @@ export async function POST(request: NextRequest) {
           meta!.drivers[idx] = {
             ...meta!.drivers[idx],
             name: String(name).trim(),
-            phone: String(phone || meta!.drivers[idx].phone || '').trim(),
+            phone: cleanPhone,
+            address: String(address || meta!.drivers[idx].address || '').trim(),
             vehicleNo: String(vehicleNo || '').trim(),
             licenseNo: String(licenseNo || '').trim(),
-            loginId: String(loginId).trim(),
+            loginId: resolvedLoginId,
             ...(String(password || '').trim() ? { password: String(password).trim() } : {}),
           };
           writePortalDb(db);
-          return NextResponse.json({ success: true, message: `Updated credentials for ${name}.` });
+          return NextResponse.json({
+            success: true,
+            credentials: {
+              loginId: resolvedLoginId,
+              phone: digitsPhone,
+              password: meta!.drivers[idx].password || 'driver@123',
+            },
+            message: `Updated credentials for ${name} (Login: ${resolvedLoginId} / Phone: ${digitsPhone}).`,
+          });
         }
       }
 
       const newDrv = {
         id: `drv-${Date.now()}`,
         name: String(name).trim(),
-        phone: String(phone || '').trim(),
+        phone: cleanPhone,
+        address: String(address || '').trim(),
         vehicleNo: String(vehicleNo || '').trim(),
         licenseNo: String(licenseNo || '').trim(),
-        loginId: String(loginId).trim(),
-        password: String(password || 'driver@123').trim(),
+        loginId: resolvedLoginId,
+        password: generatedPassword,
       };
       meta!.drivers.push(newDrv);
       writePortalDb(db);
-      return NextResponse.json({ success: true, driver: newDrv, message: `Assigned login credentials for ${name}.` });
+      return NextResponse.json({
+        success: true,
+        driver: newDrv,
+        credentials: {
+          loginId: newDrv.loginId,
+          phone: digitsPhone,
+          password: newDrv.password,
+        },
+        message: `Created driver ${name} — Login with Phone ${digitsPhone} & Password "${newDrv.password}".`,
+      });
     }
 
     const db = readPortalDb();
@@ -280,6 +324,52 @@ export async function POST(request: NextRequest) {
           unblockedOrders.length > 0
             ? `Signed challan uploaded for ${transfer.transferNumber}. Stock cleared at ${grp.destinationName} and ${unblockedOrders.length} waiting order(s) unlocked for dispatch.`
             : `Signed challan uploaded for ${transfer.transferNumber}. Delivery confirmed & stock cleared at ${grp.destinationName}.`,
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // JOB 2B: CLAIM NEARBY UNASSIGNED ORDER FOR DELIVERY
+    // -------------------------------------------------------------------------
+    if (action === 'CLAIM_NEARBY_ORDER') {
+      const { orderId } = body;
+      if (!orderId) {
+        return NextResponse.json({ success: false, error: 'orderId is required.' }, { status: 400 });
+      }
+      const core = readDb();
+      const ord = (core.orders || []).find((o: any) => o.id === orderId);
+      if (!ord) {
+        return NextResponse.json({ success: false, error: 'Order not found.' }, { status: 404 });
+      }
+      let ful = db.orderFulfillments.find((f) => f.orderId === orderId);
+      if (!ful) {
+        ful = {
+          id: `ful-${Date.now()}`,
+          orderId: ord.id,
+          orderNumber: ord.orderNumber,
+          sourceLocationId: ord.assignedWarehouseId || 'wh-hubballi',
+          sourceLocationKind: 'WAREHOUSE',
+          fulfillmentMode: 'DIRECT_TO_CUSTOMER',
+          status: 'OUT_FOR_DELIVERY',
+          customerOtpCode: String(Math.floor(100000 + Math.random() * 900000)),
+          customerOtpVerified: false,
+          legs: [],
+          createdAt: now,
+          updatedAt: now,
+        } as any;
+        db.orderFulfillments.push(ful!);
+      }
+      ful!.assignedDriverId = driverObj.id;
+      ful!.driverName = driverObj.name;
+      ful!.driverMobile = driverObj.phone;
+      ful!.vehicleNumber = driverObj.vehicleNo || '';
+      if (ful!.status === 'PENDING' || ful!.status === 'READY_FOR_DISPATCH' || ful!.status === 'ALLOCATED') {
+        ful!.status = 'OUT_FOR_DELIVERY';
+      }
+      ful!.updatedAt = now;
+      writePortalDb(db);
+      return NextResponse.json({
+        success: true,
+        message: `Order #${ord.orderNumber} assigned to you for delivery.`,
       });
     }
 

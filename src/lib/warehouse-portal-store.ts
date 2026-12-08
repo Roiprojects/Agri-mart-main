@@ -1813,6 +1813,26 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
     }))
   );
 
+  // Job 2c: Nearby Unassigned Orders at Driver's Warehouse / District
+  const assignedOrderIds = new Set(assignedOrders.map((o: any) => o.id));
+  const whDistrict = String(matchedWh.district || matchedWh.address || '').toLowerCase();
+  const nearbyOrders = (full.orders || [])
+    .filter((o: any) => {
+      if (assignedOrderIds.has(o.id)) return false;
+      const st = String(o.fulfillment?.status || o.status || '').toUpperCase();
+      if (['DELIVERED', 'COMPLETED', 'CANCELLED', 'RETURNED'].includes(st)) return false;
+      if (o.fulfillment?.assignedDriverId) return false;
+      const sameWh = o.assignedWarehouseId === matchedWh.id || o.fulfillment?.sourceLocationId === matchedWh.id;
+      const ordDist = String(o.shippingAddress?.district || '').toLowerCase();
+      const sameDistrict = whDistrict && ordDist && whDistrict.includes(ordDist);
+      return sameWh || sameDistrict || !o.assignedWarehouseId;
+    })
+    .slice(0, 15)
+    .map((o: any) => {
+      const detailed = devDb.getOrderWithDetails(o.id);
+      return detailed ? { ...o, ...detailed, fulfillment: o.fulfillment } : o;
+    });
+
   return {
     driver: {
       id: matchedDriver.id,
@@ -1830,6 +1850,7 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
     },
     assignedTransfers,
     assignedOrders,
+    nearbyOrders,
     assignedRentals,
     assignedServices,
     allDrivers,
