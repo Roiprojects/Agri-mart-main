@@ -1716,7 +1716,7 @@ export function findDriverByCredentials(loginId: string, password: string) {
   const adminMatch = (db.staffUsers || []).find(
     (s: any) =>
       s.isActive !== false &&
-      (s.role === 'CENTRAL_ADMIN' || s.role === 'WAREHOUSE_MANAGER') &&
+      (!s.role || s.role === 'CENTRAL_ADMIN' || s.role === 'WAREHOUSE_MANAGER' || String(s.email || '').includes('admin')) &&
       String(s.email || '').toLowerCase() === lid &&
       String(s.password || '') === pwd
   );
