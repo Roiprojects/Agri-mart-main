@@ -44,9 +44,10 @@ export default function GlobalFranchiseePortalPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
 
-  // Request Stock Modal
+  // Request Stock (STR) Modal — Simple Paid / Unpaid tag (NO wallet)
   const [requestModal, setRequestModal] = useState<{
     targetWarehouseId: string;
+    paymentTag: 'PAID' | 'UNPAID';
     notes: string;
     items: {
       productId: string;
@@ -56,6 +57,32 @@ export default function GlobalFranchiseePortalPage() {
       sku: string;
       requestedQty: number;
     }[];
+  } | null>(null);
+
+  // Simple Franchisee Stock In (or One-Time Opening Stock) Modal
+  const [stockInModal, setStockInModal] = useState<{
+    productId: string;
+    variantId: string;
+    productName: string;
+    variantName: string;
+    sku: string;
+    openingStockSet: boolean;
+    isOpening: boolean;
+    quantity: number;
+    note: string;
+  } | null>(null);
+
+  // Simple Franchisee Direct / Walk-in Sale Stock-Out Modal
+  const [saleModal, setSaleModal] = useState<{
+    productId: string;
+    variantId: string;
+    productName: string;
+    variantName: string;
+    sku: string;
+    available: number;
+    quantity: number;
+    customerName: string;
+    note: string;
   } | null>(null);
 
   // Receive & Delivery OTP Modals
@@ -156,6 +183,7 @@ export default function GlobalFranchiseePortalPage() {
     const targetVar = cv || portalState?.catalogVariants?.[0];
     setRequestModal({
       targetWarehouseId: sources[0]?.id || '',
+      paymentTag: 'UNPAID',
       notes: '',
       items: targetVar
         ? [
@@ -184,13 +212,14 @@ export default function GlobalFranchiseePortalPage() {
           targetWarehouseId: requestModal.targetWarehouseId,
           requestedByUserId: session.staff.id,
           requestedByName: session.staff.name,
+          paymentTag: requestModal.paymentTag,
           items: requestModal.items,
           notes: requestModal.notes,
         }),
       });
       const json = await res.json();
       if (!json.success) {
-        notify('err', json.error || 'Failed to submit request');
+        notify('err', json.error || 'Failed to submit STR');
         return;
       }
       notify('ok', json.message);
@@ -198,6 +227,74 @@ export default function GlobalFranchiseePortalPage() {
       await loadFranchiseeState(session.activeFranchisee.id);
     } catch (err: any) {
       notify('err', err.message || 'Request error');
+    }
+  };
+
+  const submitFranchiseeStockIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stockInModal || !session?.activeFranchisee) return;
+    try {
+      const res = await fetch('/api/franchisee/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'FRANCHISEE_STOCK_IN',
+          franchiseeId: session.activeFranchisee.id,
+          productId: stockInModal.productId,
+          variantId: stockInModal.variantId,
+          productName: stockInModal.productName,
+          variantName: stockInModal.variantName,
+          sku: stockInModal.sku,
+          quantity: stockInModal.quantity,
+          isOpening: stockInModal.isOpening,
+          note: stockInModal.note,
+          performedBy: session.staff.name,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Stock In failed');
+        return;
+      }
+      notify('ok', json.message);
+      setStockInModal(null);
+      await loadFranchiseeState(session.activeFranchisee.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Stock In error');
+    }
+  };
+
+  const submitFranchiseeDirectSale = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!saleModal || !session?.activeFranchisee) return;
+    try {
+      const res = await fetch('/api/franchisee/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'RECORD_FRANCHISEE_SALE',
+          franchiseeId: session.activeFranchisee.id,
+          productId: saleModal.productId,
+          variantId: saleModal.variantId,
+          productName: saleModal.productName,
+          variantName: saleModal.variantName,
+          sku: saleModal.sku,
+          quantity: saleModal.quantity,
+          customerName: saleModal.customerName,
+          note: saleModal.note,
+          performedBy: session.staff.name,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Direct sale failed');
+        return;
+      }
+      notify('ok', json.message);
+      setSaleModal(null);
+      await loadFranchiseeState(session.activeFranchisee.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Direct sale error');
     }
   };
 
@@ -250,39 +347,6 @@ export default function GlobalFranchiseePortalPage() {
               Sign In to Franchisee Portal
             </WmsButton>
           </form>
-
-          {directory.length > 0 && (
-            <div className="bg-[#f4f6f9] border border-[#e5e7eb] rounded p-3 space-y-1.5 text-[11px]">
-              <div className="font-semibold text-slate-700">Active Franchisee Accounts (Configured in Warehouse Portal):</div>
-              {directory.map((d, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-2 text-slate-600 border-t border-[#e5e7eb] pt-1.5">
-                  <div>
-                    <div className="font-semibold text-slate-800">{d.franchiseeName}</div>
-                    <div>
-                      ID: <code className="text-[#2585be] font-semibold">{d.loginId}</code> • Pass:{' '}
-                      <code className="text-slate-800 font-semibold">{d.password}</code>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoginId(d.loginId);
-                      setPassword(d.password || '');
-                    }}
-                    className="text-[#2585be] hover:underline font-semibold cursor-pointer shrink-0"
-                  >
-                    Fill &amp; Use
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="text-center pt-1">
-            <Link href="/warehouse/locations" className="text-xs text-[#2585be] hover:underline font-medium">
-              ← Back to Warehouse Management Portal
-            </Link>
-          </div>
         </div>
       </div>
     );
@@ -356,14 +420,6 @@ export default function GlobalFranchiseePortalPage() {
             <WmsButton variant="primary" size="md" onClick={() => openQuickRequest()} icon={<Send className="w-3.5 h-3.5" />}>
               Request Stock from Warehouse
             </WmsButton>
-
-            <Link
-              href="/warehouse/transfers"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-slate-50 border border-[#d2d6de] text-xs font-semibold text-slate-700 shadow-2xs"
-            >
-              <Warehouse className="w-3.5 h-3.5 text-[#2585be]" />
-              <span>Warehouse Portal</span>
-            </Link>
 
             <WmsButton
               variant="secondary"
@@ -482,10 +538,52 @@ export default function GlobalFranchiseePortalPage() {
                                   {available === 0 ? '0 (Empty)' : available}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-3 text-right">
-                                <WmsButton variant="primary" size="sm" onClick={() => openQuickRequest(cv)} icon={<Plus className="w-3 h-3" />}>
-                                  Request Stock
-                                </WmsButton>
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <WmsButton
+                                    variant="success"
+                                    size="sm"
+                                    onClick={() =>
+                                      setStockInModal({
+                                        productId: cv.productId,
+                                        variantId: cv.variantId,
+                                        productName: cv.productName,
+                                        variantName: cv.variantName,
+                                        sku: cv.sku,
+                                        openingStockSet: Boolean(row?.openingStockSet),
+                                        isOpening: false,
+                                        quantity: 10,
+                                        note: '',
+                                      })
+                                    }
+                                    icon={<Plus className="w-3 h-3" />}
+                                  >
+                                    Stock In
+                                  </WmsButton>
+                                  <WmsButton
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={available <= 0}
+                                    onClick={() =>
+                                      setSaleModal({
+                                        productId: cv.productId,
+                                        variantId: cv.variantId,
+                                        productName: cv.productName,
+                                        variantName: cv.variantName,
+                                        sku: cv.sku,
+                                        available,
+                                        quantity: 1,
+                                        customerName: '',
+                                        note: '',
+                                      })
+                                    }
+                                  >
+                                    Direct Sale
+                                  </WmsButton>
+                                  <WmsButton variant="primary" size="sm" onClick={() => openQuickRequest(cv)}>
+                                    Request STR
+                                  </WmsButton>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -577,6 +675,17 @@ export default function GlobalFranchiseePortalPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-semibold text-[#2585be]">{req.requestNumber}</span>
+                            {req.paymentTag && (
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                  req.paymentTag === 'PAID'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {req.paymentTag}
+                              </span>
+                            )}
                             <span className="px-1.5 py-0.5 rounded bg-[#e8f4fa] border border-[#b8dcf0] text-[#1f72a3] text-[10px] font-semibold">
                               Origin: {tierLabel}
                             </span>
@@ -711,7 +820,7 @@ export default function GlobalFranchiseePortalPage() {
                                 setDeliveryOtpModal(o);
                               }}
                             >
-                              Verify Customer OTP ({ful.customerOtpCode})
+                              Enter Customer OTP
                             </WmsButton>
                           )}
                           {ful.status === 'DELIVERED' && (
@@ -728,32 +837,55 @@ export default function GlobalFranchiseePortalPage() {
         )}
       </div>
 
-      {/* Request Stock Modal */}
+      {/* Request Stock (STR) Modal — Simple Paid / Unpaid Tag */}
       {requestModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#d2d6de] rounded shadow-xl w-full max-w-lg p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-semibold text-slate-800">Request Stock (Main HQ / Sub-Warehouse / Nearby Franchisee)</h3>
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1">Target Supply Source</label>
-              <select
-                value={requestModal.targetWarehouseId}
-                onChange={(e) => setRequestModal({ ...requestModal, targetWarehouseId: e.target.value })}
-                className="w-full border border-[#d2d6de] rounded px-2.5 py-1.5"
-              >
-                {(portalState?.supplySources || portalState?.linkedWarehouses || []).map((src: any) => {
-                  const tag =
-                    src.tier === 'MAIN'
-                      ? 'MAIN HQ'
-                      : src.tier === 'FRANCHISEE'
-                      ? 'NEARBY FRANCHISEE'
-                      : 'SUB-WAREHOUSE';
-                  return (
-                    <option key={src.id} value={src.id}>
-                      [{tag}] {src.name} {src.distanceKm ? `(${src.distanceKm} km)` : ''}
-                    </option>
-                  );
-                })}
-              </select>
+          <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-lg p-5 space-y-3 text-xs">
+            <h3 className="text-sm font-semibold text-slate-800">Create Stock Request — STR (Warehouse / Nearby Hub)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Target Supply Source</label>
+                <select
+                  value={requestModal.targetWarehouseId}
+                  onChange={(e) => setRequestModal({ ...requestModal, targetWarehouseId: e.target.value })}
+                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                >
+                  {(portalState?.supplySources || portalState?.linkedWarehouses || []).map((src: any) => {
+                    const tag =
+                      src.tier === 'MAIN'
+                        ? 'MAIN HQ'
+                        : src.tier === 'FRANCHISEE'
+                        ? 'NEARBY FRANCHISEE'
+                        : 'SUB-WAREHOUSE';
+                    return (
+                      <option key={src.id} value={src.id}>
+                        [{tag}] {src.name} {src.distanceKm ? `(${src.distanceKm} km)` : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Payment Status Tag</label>
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-lg">
+                  {(['UNPAID', 'PAID'] as const).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setRequestModal({ ...requestModal, paymentTag: tag })}
+                      className={`py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                        requestModal.paymentTag === tag
+                          ? tag === 'PAID'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-amber-500 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
             <div className="space-y-2">
               {requestModal.items.map((it, idx) => (
@@ -887,13 +1019,130 @@ export default function GlobalFranchiseePortalPage() {
         </div>
       )}
 
+      {/* Simple Franchisee Stock In / One-Time Opening Modal */}
+      {stockInModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form onSubmit={submitFranchiseeStockIn} className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md p-5 space-y-3 text-xs">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Stock In — {stockInModal.productName}</h3>
+              <p className="text-[11px] text-slate-500">{stockInModal.variantName} • SKU: {stockInModal.sku}</p>
+            </div>
+
+            <label className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs ${stockInModal.openingStockSet ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-50/70 border-amber-200 text-amber-900 cursor-pointer'}`}>
+              <input
+                type="checkbox"
+                disabled={stockInModal.openingStockSet}
+                checked={stockInModal.isOpening}
+                onChange={(e) => setStockInModal({ ...stockInModal, isOpening: e.target.checked })}
+              />
+              <span>
+                {stockInModal.openingStockSet
+                  ? 'One-Time Opening Stock already set (locked)'
+                  : 'Record as One-Time Opening Stock (locks after saving once)'}
+              </span>
+            </label>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Quantity to Add *</label>
+              <input
+                type="number"
+                min={1}
+                required
+                value={stockInModal.quantity}
+                onChange={(e) => setStockInModal({ ...stockInModal, quantity: Number(e.target.value) })}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+              <input
+                value={stockInModal.note}
+                onChange={(e) => setStockInModal({ ...stockInModal, note: e.target.value })}
+                placeholder="e.g. Received physical stock"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <WmsButton type="button" onClick={() => setStockInModal(null)}>Cancel</WmsButton>
+              <WmsButton type="submit" variant="success">Confirm Stock In</WmsButton>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Simple Franchisee Direct / Walk-in Sale Stock-Out Modal */}
+      {saleModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form onSubmit={submitFranchiseeDirectSale} className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md p-5 space-y-3 text-xs">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Direct Walk-in Sale (Stock Out)</h3>
+              <p className="text-[11px] text-slate-500">
+                {saleModal.productName} ({saleModal.variantName}) • Available: <strong className="text-emerald-700">{saleModal.available}</strong>
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Customer / Farmer Name *</label>
+              <input
+                required
+                value={saleModal.customerName}
+                onChange={(e) => setSaleModal({ ...saleModal, customerName: e.target.value })}
+                placeholder="e.g. Basavaraj Patil (Counter Sale)"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Quantity Sold *</label>
+              <input
+                type="number"
+                min={1}
+                max={saleModal.available}
+                required
+                value={saleModal.quantity}
+                onChange={(e) => setSaleModal({ ...saleModal, quantity: Number(e.target.value) })}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Receipt / Payment Note</label>
+              <input
+                value={saleModal.note}
+                onChange={(e) => setSaleModal({ ...saleModal, note: e.target.value })}
+                placeholder="e.g. Paid via UPI / Cash"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <WmsButton type="button" onClick={() => setSaleModal(null)}>Cancel</WmsButton>
+              <WmsButton type="submit" variant="primary">Confirm Sale &amp; Deduct Stock</WmsButton>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Verify Customer OTP Modal */}
       {deliveryOtpModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#d2d6de] rounded shadow-xl w-full max-w-sm p-5 space-y-3 text-xs">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3 text-xs">
             <h3 className="text-sm font-semibold text-slate-800">Verify Customer OTP (#{deliveryOtpModal.orderNumber})</h3>
-            <div>Customer OTP: <strong className="font-mono text-[#00a65a]">{deliveryOtpModal.fulfillment?.customerOtpCode}</strong></div>
-            <input placeholder="Enter Customer OTP" value={custOtpInput} onChange={(e) => setCustOtpInput(e.target.value)} className="w-full border border-[#d2d6de] rounded px-2.5 py-1.5" />
+            <p className="text-[11px] text-slate-500">
+              Ask the customer for the 6-digit Delivery Verification OTP displayed on their My Orders page.
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="Enter 6-digit Customer OTP"
+              value={custOtpInput}
+              onChange={(e) => setCustOtpInput(e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-center font-mono text-base tracking-widest font-bold"
+            />
             <div className="flex justify-end gap-2">
               <WmsButton onClick={() => setDeliveryOtpModal(null)}>Cancel</WmsButton>
               <WmsButton

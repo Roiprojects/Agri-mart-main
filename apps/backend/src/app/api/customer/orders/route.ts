@@ -2,6 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { dataStore } from '@/lib/store';
 import { requireAuth } from '@/lib/auth-server';
+import { getLocationName, readPortalDb } from '@/lib/warehouse-portal-store';
+
+function attachOrderFulfillment(order: any, portalDb: ReturnType<typeof readPortalDb>) {
+  const ful = (portalDb.orderFulfillments || []).find((f) => f.orderId === order.id);
+  const leg = ful?.legs?.[0] as any;
+  const assignedLocId = ful?.franchiseeId || ful?.sourceLocationId || order.assignedWarehouseId || '';
+  const isTerminal = ['DELIVERED', 'COMPLETED', 'CANCELLED', 'RETURNED'].includes(
+    String(ful?.status || order.status || '').toUpperCase()
+  );
+  return {
+    ...order,
+    status: ful?.status === 'DELIVERED' ? 'DELIVERED' : ful?.status === 'OUT_FOR_DELIVERY' ? 'OUT_FOR_DELIVERY' : ful?.status === 'IN_TRANSIT' ? 'DISPATCHED' : order.status,
+    fulfillmentStatus: ful?.status || null,
+    assignedWarehouseName: assignedLocId
+      ? getLocationName(portalDb, assignedLocId)
+      : order.assignedWarehouseName || null,
+    customerOtpCode: !isTerminal && ful?.customerOtpCode ? ful.customerOtpCode : null,
+    driverName: ful?.driverName || leg?.driverName || null,
+    driverMobile: ful?.driverMobile || leg?.driverMobile || null,
+    vehicleNumber: ful?.vehicleNumber || leg?.vehicleNumber || null,
+    carrierName: ful?.carrierName || null,
+    awbNumber: ful?.awbNumber || null,
+    trackingUrl: ful?.trackingUrl || null,
+    deliveryReceiptNumber: ful?.deliveryReceiptNumber || null,
+  };
+}
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -10,6 +36,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const orderId = searchParams.get('id');
   const currentUserId = auth.user.id;
+  const portalDb = readPortalDb();
 
   if (orderId) {
     const details = devDb.getOrderWithDetails(orderId);
@@ -188,7 +215,7 @@ export async function GET(request: NextRequest) {
     if ((target as any).userId !== currentUserId && !isPrivilegedRole) {
       return NextResponse.json({ success: false, message: 'Forbidden: Order belongs to another user' }, { status: 403 });
     }
-    return NextResponse.json({ success: true, data: target });
+    return NextResponse.json({ success: true, data: attachOrderFulfillment(target, portalDb) });
   }
 
   // 1. Shop Product Orders
@@ -197,7 +224,7 @@ export async function GET(request: NextRequest) {
     .map((o) => devDb.getOrderWithDetails(o.id))
     .filter(Boolean)
     .map((o: any) => ({
-      ...o,
+      ...attachOrderFulfillment(o, portalDb),
       orderType: 'PRODUCT',
       originLabel: 'Shop Product',
     }));
@@ -206,7 +233,7 @@ export async function GET(request: NextRequest) {
   const memOrders = dataStore.orders
     .filter((o: any) => o.userId === currentUserId && !seenOrderIds.has(o.id))
     .map((o: any) => ({
-      ...o,
+      ...attachOrderFulfillment(o, portalDb),
       orderType: 'PRODUCT',
       originLabel: 'Shop Product',
     }));

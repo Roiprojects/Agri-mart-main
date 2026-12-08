@@ -172,23 +172,34 @@ export function AdminPortalShell({
     }
   };
 
+  if (portalId === 'warehouse') {
+    return (
+      <div className="min-h-screen bg-[#f4f6f9] text-slate-800">
+        {!hasPermission('VIEW') ? (
+          <div className="p-12 text-center space-y-3">
+            <div className="text-base font-bold text-slate-900">
+              Access Restricted for {activeStaff?.name}
+            </div>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              The <strong>VIEW</strong> checkbox is not selected for {activeStaff?.name}.
+            </p>
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen bg-[#F8FAF8] text-slate-800 overflow-hidden">
-      <AdminSidebar
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((c) => !c)}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        <AdminTopbar onMobileMenuOpen={() => setMobileOpen(true)} />
-
-        {/* SUPER ADMIN PORTAL CONTROL BAR */}
+        {/* STANDALONE PORTAL TOP BAR (Isolated per Portal) */}
         <div className="bg-slate-900 text-white px-4 sm:px-6 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Controlled Portal</span>
+              <span>{portalId.toUpperCase()} Portal</span>
             </span>
 
             {config && (
@@ -242,16 +253,8 @@ export function AdminPortalShell({
               className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-white/15"
             >
               <Edit3 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Edit Portal Config</span>
+              <span>Portal Settings</span>
             </button>
-
-            <Link
-              href={`/admin/portals?tab=${portalId}`}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-xs"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Master Admin Editor ({portalId.toUpperCase()})</span>
-            </Link>
           </div>
         </div>
 

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getFranchiseePortalState,
   getLocationName,
+  getOrCreateStockRow,
   readPortalDb,
+  reconcileWaitingOrdersForLocation,
   writePortalDb,
 } from '@/lib/warehouse-portal-store';
 
@@ -13,7 +15,6 @@ export async function GET(request: NextRequest) {
     const db = readPortalDb();
 
     if (!franchiseeId) {
-      // Return active franchisee login directory with configured credentials for dev/testing
       const directory = (db.staffUsers || [])
         .filter((u) => u.status === 'ACTIVE' && u.assignments?.some((a) => a.locationKind === 'FRANCHISEE'))
         .map((u) => {
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'CREATE_STOCK_REQUEST') {
-      const { franchiseeId, targetWarehouseId, requestedByUserId, requestedByName, items, notes } = body;
+      const { franchiseeId, targetWarehouseId, requestedByUserId, requestedByName, items, notes, paymentTag } = body;
       if (!franchiseeId || !targetWarehouseId || !Array.isArray(items) || items.length === 0) {
         return NextResponse.json(
           { success: false, error: 'franchiseeId, targetWarehouseId, and at least one product are required' },
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
         ? ('MAIN' as const)
         : ('BRANCH' as const);
 
-      const requestNumber = `REQ-${new Date().getFullYear()}-${String(db.stockRequests.length + 1).padStart(4, '0')}`;
+      const requestNumber = `STR-${new Date().getFullYear()}-${String(db.stockRequests.length + 1).padStart(4, '0')}`;
       const newReq = {
         id: `req-${Date.now()}`,
         requestNumber,
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
           requestedQty: Math.max(1, Number(it.requestedQty) || 1),
         })),
         notes: notes || '',
+        paymentTag: paymentTag === 'PAID' ? ('PAID' as const) : ('UNPAID' as const),
         status: 'PENDING' as const,
         createdAt: now,
         updatedAt: now,
@@ -139,8 +141,106 @@ export async function POST(request: NextRequest) {
       writePortalDb(db);
       return NextResponse.json({
         success: true,
-        message: `Stock request ${requestNumber} sent to ${newReq.targetWarehouseName}.`,
+        message: `Stock request ${requestNumber} (${newReq.paymentTag}) sent to ${newReq.targetWarehouseName}.`,
         request: newReq,
+      });
+    }
+
+    // Simple Franchisee Stock In (or One-Time Opening Stock) — NO complex wallet!
+    if (action === 'FRANCHISEE_STOCK_IN') {
+      const { franchiseeId, productId, variantId, productName, variantName, sku, quantity, isOpening, note, performedBy } = body;
+      const qty = Math.floor(Number(quantity) || 0);
+      if (!franchiseeId || !productId || !variantId || qty <= 0) {
+        return NextResponse.json({ success: false, error: 'Franchisee, product, and quantity (> 0) are required.' }, { status: 400 });
+      }
+      const fr = db.franchisees.find((f) => f.id === franchiseeId);
+      if (!fr) return NextResponse.json({ success: false, error: 'Franchisee not found.' }, { status: 404 });
+
+      const row = getOrCreateStockRow(db, franchiseeId, 'FRANCHISEE', productId, variantId);
+      if (isOpening) {
+        if (row.openingStockSet) {
+          return NextResponse.json(
+            { success: false, error: 'Opening stock already set once for this SKU. Use regular Stock In instead.' },
+            { status: 400 }
+          );
+        }
+        row.onHand = qty;
+        row.openingStockSet = true;
+      } else {
+        row.onHand += qty;
+      }
+      row.updatedAt = now;
+
+      db.adjustmentLogs.unshift({
+        id: `fr-in-${Date.now()}`,
+        locationId: franchiseeId,
+        locationName: fr.name,
+        productId,
+        variantId,
+        productName: productName || productId,
+        variantName: variantName || 'Standard',
+        sku: sku || '',
+        delta: qty,
+        balanceAfter: row.onHand,
+        type: isOpening ? 'OPENING' : 'STOCK_IN',
+        reason: note?.trim() || (isOpening ? 'Franchisee one-time opening stock' : 'Franchisee direct stock in'),
+        performedBy: performedBy || fr.name,
+        createdAt: now,
+      });
+      reconcileWaitingOrdersForLocation(db, franchiseeId, now);
+      writePortalDb(db);
+      return NextResponse.json({
+        success: true,
+        message: isOpening
+          ? `Opening stock set to ${qty} units (locked as one-time setup).`
+          : `Added +${qty} units to ${fr.name} stock.`,
+        stock: row,
+      });
+    }
+
+    // Simple Franchisee Walk-in / Direct Sale Stock-Out
+    if (action === 'RECORD_FRANCHISEE_SALE') {
+      const { franchiseeId, productId, variantId, productName, variantName, sku, quantity, customerName, note, performedBy } = body;
+      const qty = Math.floor(Number(quantity) || 0);
+      if (!franchiseeId || !productId || !variantId || qty <= 0) {
+        return NextResponse.json({ success: false, error: 'Franchisee, product, and sale quantity (> 0) are required.' }, { status: 400 });
+      }
+      const fr = db.franchisees.find((f) => f.id === franchiseeId);
+      if (!fr) return NextResponse.json({ success: false, error: 'Franchisee not found.' }, { status: 404 });
+
+      const row = getOrCreateStockRow(db, franchiseeId, 'FRANCHISEE', productId, variantId);
+      const available = Math.max(0, row.onHand - row.reserved);
+      if (qty > available) {
+        return NextResponse.json(
+          { success: false, error: `Insufficient stock at ${fr.name}: available ${available}, requested ${qty}.` },
+          { status: 400 }
+        );
+      }
+
+      row.onHand -= qty;
+      row.updatedAt = now;
+      db.adjustmentLogs.unshift({
+        id: `fr-sale-${Date.now()}`,
+        locationId: franchiseeId,
+        locationName: fr.name,
+        productId,
+        variantId,
+        productName: productName || productId,
+        variantName: variantName || 'Standard',
+        sku: sku || '',
+        delta: -qty,
+        balanceAfter: row.onHand,
+        type: 'FRANCHISEE_SALE',
+        counterpartyName: customerName?.trim() || 'Walk-in Customer',
+        reason: `Franchisee direct sale (${customerName?.trim() || 'Counter Sale'})${note ? ` — ${note}` : ''}`,
+        performedBy: performedBy || fr.name,
+        createdAt: now,
+      });
+      writePortalDb(db);
+      return NextResponse.json({
+        success: true,
+        message: `Direct sale of ${qty} units recorded. Remaining stock: ${row.onHand}.`,
+        stock: row,
       });
     }
 

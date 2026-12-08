@@ -95,6 +95,7 @@ const navTree: NavGroup[] = [
     group: 'Overview',
     items: [
       { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+      { label: 'Warehouses', href: '/admin/configuration/warehouses', icon: Warehouse },
       { label: 'Staff', href: '/admin/staff', icon: Users },
     ],
   },
@@ -193,6 +194,7 @@ const navTree: NavGroup[] = [
         href: '/admin/configuration',
         icon: FaCogsIcon,
         children: [
+          { label: 'Warehouses', href: '/admin/configuration/warehouses', icon: Warehouse },
           {
             label: 'Settings',
             href: '/admin/configuration/settings',
@@ -277,9 +279,7 @@ function NavSubItemRow({
   const isDirectActive = pathname === child.href;
   const isSelected = isDirectActive || isChildActive;
 
-  const [isOpen, setIsOpen] = useState(
-    !!isChildActive || child.label === 'Settings'
-  );
+  const [isOpen, setIsOpen] = useState(!!isChildActive);
 
   useEffect(() => {
     if (isChildActive) {

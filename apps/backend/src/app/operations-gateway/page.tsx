@@ -13,10 +13,26 @@ export default function BackendGatewayPage() {
     {
       title: 'Dark Warehouse Fulfillment',
       href: '/warehouse',
-      desc: 'Multi-hub inventory ledger, proximity allocation, packing slips, and carrier dispatch.',
+      desc: 'Multi-hub inventory ledger, GPS order assignment, STR/STO transfers, rental stock, and GST tax invoicing.',
       icon: '🏢',
       color: 'border-blue-200 hover:border-blue-500 bg-white hover:bg-blue-50/20',
       badge: 'Operations Hub',
+    },
+    {
+      title: 'Driver Delivery Portal',
+      href: '/driver',
+      desc: 'Standalone driver login to upload receiver-signed transfer challans and verify 6-digit customer delivery OTPs.',
+      icon: '🚚',
+      color: 'border-emerald-200 hover:border-emerald-500 bg-white hover:bg-emerald-50/20',
+      badge: 'Fleet Driver App',
+    },
+    {
+      title: 'Franchisee & Local Hub Portal',
+      href: '/franchisee',
+      desc: 'Simple franchisee hub for stock requests (STR Paid/Unpaid), stock in, walk-in sales, and customer OTP delivery.',
+      icon: '🏪',
+      color: 'border-sky-200 hover:border-sky-500 bg-white hover:bg-sky-50/20',
+      badge: 'Franchisee Hub',
     },
     {
       title: 'Procurement & Agronomy Tracker',
@@ -95,7 +111,7 @@ export default function BackendGatewayPage() {
         <section className="mb-10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-slate-900">Enterprise Operations Portals (Admin Controlled & Editable)</h2>
-            <span className="text-xs text-slate-500">6 Connected Portals</span>
+            <span className="text-xs text-slate-500">{portals.length} Connected Portals</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {portals.map((p) => (

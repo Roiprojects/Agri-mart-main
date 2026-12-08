@@ -18,6 +18,10 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  KeyRound,
+  Eye,
+  EyeOff,
+  ExternalLink,
 } from 'lucide-react';
 
 interface WarehouseData {
@@ -45,6 +49,10 @@ interface WarehouseData {
   addressLocation?: string;
   latitude?: number;
   longitude?: number;
+  tier?: 'MAIN' | 'BRANCH';
+  managerStaffId?: string;
+  managerLoginId?: string;
+  managerPassword?: string;
   isActive?: boolean;
   createdAt?: string;
 }
@@ -116,10 +124,16 @@ function WarehousesContent() {
     serviceRadiusKm: 75,
     servicedPincodes: '580020, 580021, 580023, 580024',
     addressLocation: 'Agri Logistics Zone, Karnataka',
+    latitude: '15.3647',
+    longitude: '75.1240',
+    tier: 'BRANCH' as 'MAIN' | 'BRANCH',
+    managerLoginId: '',
+    managerPassword: '',
     isActive: true,
   });
 
   const [saving, setSaving] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
 
   // Fetch warehouses
   const fetchWarehouses = useCallback(async () => {
@@ -206,8 +220,14 @@ function WarehousesContent() {
       serviceRadiusKm: 75,
       servicedPincodes: '580020, 580021, 580023, 580024',
       addressLocation: 'Agri Logistics Zone, Karnataka',
+      latitude: '15.3647',
+      longitude: '75.1240',
+      tier: 'BRANCH',
+      managerLoginId: '',
+      managerPassword: '',
       isActive: true,
     });
+    setShowPwd(false);
 
     if (updateUrl && typeof window !== 'undefined') {
       window.history.pushState(null, '', '?action=create');
@@ -242,8 +262,14 @@ function WarehousesContent() {
       serviceRadiusKm: wh.serviceRadiusKm ?? 75,
       servicedPincodes: wh.servicedPincodes || '580020, 580021, 580023, 580024',
       addressLocation: wh.addressLocation || wh.address1 || 'Agri Logistics Zone, Karnataka',
+      latitude: String(wh.latitude ?? 15.3647),
+      longitude: String(wh.longitude ?? 75.124),
+      tier: wh.tier === 'MAIN' ? 'MAIN' : 'BRANCH',
+      managerLoginId: wh.managerLoginId || '',
+      managerPassword: wh.managerPassword || '',
       isActive: wh.isActive !== undefined ? wh.isActive : true,
     });
+    setShowPwd(false);
 
     if (updateUrl && typeof window !== 'undefined') {
       window.history.pushState(null, '', `?edit=${wh.id}`);
@@ -297,6 +323,11 @@ function WarehousesContent() {
         serviceRadiusKm: parseInt(String(form.serviceRadiusKm), 10) || 75,
         servicedPincodes: form.servicedPincodes.trim(),
         addressLocation: form.addressLocation.trim(),
+        latitude: parseFloat(String(form.latitude)) || 15.3647,
+        longitude: parseFloat(String(form.longitude)) || 75.124,
+        tier: form.tier,
+        managerLoginId: form.managerLoginId.trim(),
+        managerPassword: form.managerPassword.trim(),
         isActive: form.isActive,
       };
 
@@ -853,6 +884,128 @@ function WarehousesContent() {
                 />
               </div>
 
+              {/* Warehouse Portal Login Credentials & Tier (One-Step Creation) */}
+              <div className="p-4 bg-sky-50/60 border border-sky-200 rounded space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-sky-900 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-sky-700" />
+                    Warehouse Tier &amp; Manager Portal Login Credentials (/warehouse)
+                  </span>
+                  <span className="text-[11px] text-sky-700">
+                    Creates ready-to-use login scoped strictly to this warehouse
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                      Warehouse Tier *
+                    </label>
+                    <select
+                      value={form.tier}
+                      onChange={(e) => setForm({ ...form, tier: e.target.value as 'MAIN' | 'BRANCH' })}
+                      className="w-full border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800 bg-white"
+                    >
+                      <option value="BRANCH">BRANCH (Sub-Warehouse)</option>
+                      <option value="MAIN">MAIN (Central Main Warehouse)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                      Manager Login ID (Email or Mobile)
+                    </label>
+                    <input
+                      type="text"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={form.managerLoginId}
+                      onChange={(e) => setForm({ ...form, managerLoginId: e.target.value })}
+                      placeholder="e.g. dharwad.mgr@agrimart.in"
+                      className="w-full border border-slate-300 rounded px-3 py-1.5 text-xs font-mono text-slate-800 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                      Manager Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPwd ? 'text' : 'password'}
+                        value={form.managerPassword}
+                        onChange={(e) => setForm({ ...form, managerPassword: e.target.value })}
+                        placeholder="Default: warehouse@123"
+                        className="w-full border border-slate-300 rounded px-3 py-1.5 pr-8 text-xs font-mono text-slate-800 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwd((v) => !v)}
+                        aria-label={showPwd ? 'Hide password' : 'Show password'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* GPS Coordinates (Required for Nearest Warehouse Order Assignment) */}
+              <div className="p-3 bg-emerald-50/50 border border-emerald-200 rounded space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+                    GPS Coordinates (Used for Nearest Warehouse Ranking) *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                          (pos) => {
+                            setForm((f) => ({
+                              ...f,
+                              latitude: pos.coords.latitude.toFixed(6),
+                              longitude: pos.coords.longitude.toFixed(6),
+                            }));
+                            showToast('GPS coordinates captured from browser.');
+                          },
+                          () => showToast('Unable to read device GPS. Enter Latitude & Longitude manually.', 'error')
+                        );
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                  >
+                    Use Current GPS
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">GPS Latitude *</label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={form.latitude}
+                      onChange={(e) => setForm({ ...form, latitude: e.target.value })}
+                      placeholder="e.g. 15.3647"
+                      className="w-full border border-slate-300 rounded px-3 py-1.5 text-xs font-mono text-slate-800 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">GPS Longitude *</label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={form.longitude}
+                      onChange={(e) => setForm({ ...form, longitude: e.target.value })}
+                      placeholder="e.g. 75.1240"
+                      className="w-full border border-slate-300 rounded px-3 py-1.5 text-xs font-mono text-slate-800 bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Checkbox: Active Node (Receives Proximity Allocations) */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded">
                 <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -887,8 +1040,16 @@ function WarehousesContent() {
               </p>
             </div>
 
-            {/* Top Right: Add new button */}
+            {/* Top Right: Open Portal + Add new button */}
             <div className="flex items-center gap-2">
+              <Link
+                href="/warehouse"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded shadow-2xs transition-colors"
+              >
+                <span>Open /warehouse Portal</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
               <button
                 type="button"
                 onClick={() => openCreate(true)}
@@ -952,7 +1113,18 @@ function WarehousesContent() {
                       <tr key={wh.id} className="hover:bg-slate-50 transition-colors">
                         {/* Name & Location */}
                         <td className="py-3 px-4">
-                          <div className="font-medium text-slate-800">{wh.name}</div>
+                          <div className="font-medium text-slate-800 flex items-center gap-1.5 flex-wrap">
+                            <span>{wh.name}</span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${
+                                wh.tier === 'MAIN'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              {wh.tier || 'BRANCH'}
+                            </span>
+                          </div>
                           <div className="text-[11px] text-slate-500">
                             {wh.city || wh.stateProvince || wh.addressLocation || 'Karnataka, India'}
                           </div>
@@ -963,12 +1135,22 @@ function WarehousesContent() {
                           {wh.code}
                         </td>
 
-                        {/* Manager & Contact */}
+                        {/* Manager & Portal Login */}
                         <td className="py-3 px-4 text-slate-700">
                           <div>{wh.managerName || 'Operations Lead'}</div>
                           <div className="text-[11px] font-mono text-slate-500">
                             {wh.contactNumber || wh.phoneNumber || '—'}
                           </div>
+                          {wh.managerLoginId ? (
+                            <div className="text-[11px] font-mono text-sky-700 mt-0.5 flex items-center gap-1">
+                              <KeyRound className="w-3 h-3 shrink-0" />
+                              <span>{wh.managerLoginId}</span>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-amber-600 mt-0.5">
+                              No portal login — click Edit to set
+                            </div>
+                          )}
                         </td>
 
                         {/* Service Radius */}

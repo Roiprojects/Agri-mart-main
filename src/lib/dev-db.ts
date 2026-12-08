@@ -195,6 +195,17 @@ export interface DbProduct {
   accessoriesInfo?: string;
   accessoriesAvailable?: boolean;
   sparePartsAvailable?: boolean;
+  // Vendor procurement & future multi-vendor/aggregator dispatch provision
+  vendorIds?: string[];
+  fulfillmentMode?: 'IN_HOUSE' | 'VENDOR_DIRECT';
+  // Tax, unit & batch tracking (DMS)
+  hsnCode?: string;
+  gstRate?: number;
+  unit?: 'piece' | 'box' | 'carton';
+  piecesPerBox?: number;
+  isBatchTracked?: boolean;
+  hasShelfLife?: boolean;
+  shelfLifeDays?: number;
   createdAt: string;
   updatedAt: string;
 }

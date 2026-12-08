@@ -2,31 +2,29 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShoppingCart, Eye, Filter, RefreshCw, AlertCircle } from 'lucide-react';
+import { ShoppingCart, Eye, Filter, RefreshCw, AlertCircle, MapPin, CheckCircle2 } from 'lucide-react';
 import { DataTable, Column } from '@/components/admin/DataTable';
 import { StatusBadge } from '@/components/admin/StatusBadge';
+import { AssignOrderModal } from '@/components/wms/AssignOrderModal';
 
 interface OrderRow {
   id: string;
   orderNumber: string;
-  orderType?: 'PRODUCT' | 'RENTAL' | 'SERVICE';
-  originLabel?: string;
   customerName: string;
   customerMobile: string;
   totalAmount: number;
   itemCount: number;
+  items?: any[];
+  shippingAddress?: any;
   status: string;
   paymentStatus: string;
   paymentMethod: string;
+  assignedLocationId?: string;
+  assignedLocationName?: string;
+  fulfillmentStatus?: string;
+  assignedViaOutOfStockOverride?: boolean;
   createdAt: string;
 }
-
-const CHANNEL_TABS = [
-  { id: 'ALL', label: 'All B2C Orders' },
-  { id: 'PRODUCT', label: 'Shop Product' },
-  { id: 'RENTAL', label: 'Rent Equipment' },
-  { id: 'SERVICE', label: 'Rent Service' },
-];
 
 const STATUS_TABS = [
   'ALL',
@@ -36,8 +34,6 @@ const STATUS_TABS = [
   'DISPATCHED',
   'OUT_FOR_DELIVERY',
   'DELIVERED',
-  'PENDING_APPROVAL',
-  'REQUESTED',
   'CANCELLED',
 ];
 
@@ -46,18 +42,17 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState('ALL');
-  const [selectedChannel, setSelectedChannel] = useState('ALL');
+  const [assigningOrder, setAssigningOrder] = useState<OrderRow | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const fetchOrders = async (statusFilter = selectedStatus, channelFilter = selectedChannel) => {
+  const fetchOrders = async (statusFilter = selectedStatus) => {
     try {
       setLoading(true);
       setError(null);
-      const params = new URLSearchParams();
-      if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (channelFilter !== 'ALL') params.set('orderType', channelFilter);
-      const qs = params.toString();
-      const url = qs ? `/api/admin/orders?${qs}` : '/api/admin/orders';
-      const res = await fetch(url, { cache: 'no-store' });
+      const url = statusFilter === 'ALL'
+        ? '/api/admin/orders'
+        : `/api/admin/orders?status=${statusFilter}`;
+      const res = await fetch(url);
       const json = await res.json();
       if (json.success) {
         setOrders(json.data || []);
@@ -72,10 +67,8 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    fetchOrders(selectedStatus, selectedChannel);
-  }, [selectedStatus, selectedChannel]);
-
-  const getOrderHref = (row: OrderRow) => `/admin/orders/${row.id}`;
+    fetchOrders(selectedStatus);
+  }, [selectedStatus]);
 
   const columns: Column<OrderRow>[] = [
     {
@@ -84,31 +77,12 @@ export default function AdminOrdersPage() {
       sortable: true,
       render: (row) => (
         <Link
-          href={getOrderHref(row)}
+          href={`/admin/orders/${row.id}`}
           className="font-semibold text-xs font-mono text-emerald-700 hover:text-emerald-800 hover:underline"
         >
           {row.orderNumber}
         </Link>
       ),
-    },
-    {
-      key: 'originLabel',
-      header: 'Channel',
-      sortable: true,
-      render: (row) => {
-        const label = row.originLabel || 'Shop Product';
-        const badgeClass =
-          row.orderType === 'RENTAL'
-            ? 'bg-teal-50 text-teal-800 border-teal-200'
-            : row.orderType === 'SERVICE'
-            ? 'bg-amber-50 text-amber-800 border-amber-200'
-            : 'bg-emerald-50 text-emerald-800 border-emerald-200';
-        return (
-          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}`}>
-            {label}
-          </span>
-        );
-      },
     },
     {
       key: 'customerName',
@@ -120,6 +94,25 @@ export default function AdminOrdersPage() {
           <div className="text-xs text-slate-500 font-mono">{row.customerMobile || '—'}</div>
         </div>
       ),
+    },
+    {
+      key: 'assignedLocationName',
+      header: 'Assigned Hub',
+      sortable: true,
+      render: (row) =>
+        row.assignedLocationName ? (
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">
+              <MapPin className="w-3 h-3" />
+              {row.assignedLocationName}
+            </span>
+            {row.fulfillmentStatus === 'WAITING_FOR_STOCK' && (
+              <div className="text-[10px] font-semibold text-amber-700">Waiting for Stock (STR)</div>
+            )}
+          </div>
+        ) : (
+          <span className="text-xs text-slate-400">Unassigned</span>
+        ),
     },
     {
       key: 'totalAmount',
@@ -164,11 +157,13 @@ export default function AdminOrdersPage() {
       sortable: true,
       render: (row) => (
         <span className="text-xs text-slate-500">
-          {row.createdAt ? new Date(row.createdAt).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          }) : '—'}
+          {row.createdAt
+            ? new Date(row.createdAt).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : '—'}
         </span>
       ),
     },
@@ -176,6 +171,13 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-6">
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 shadow-lg text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -189,34 +191,17 @@ export default function AdminOrdersPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Manage customer orders, allocations, tracking, and fulfillment updates.
+            Assign customer orders to the nearest Warehouse or Franchisee using live GPS proximity &amp; stock check.
           </p>
         </div>
 
         <button
-          onClick={() => fetchOrders(selectedStatus, selectedChannel)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-2xs"
+          onClick={() => fetchOrders(selectedStatus)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-2xs cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
           Refresh
         </button>
-      </div>
-
-      {/* B2C Channel Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {CHANNEL_TABS.map((ch) => (
-          <button
-            key={ch.id}
-            onClick={() => setSelectedChannel(ch.id)}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-              selectedChannel === ch.id
-                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            {ch.label}
-          </button>
-        ))}
       </div>
 
       {/* Filter Tabs */}
@@ -226,7 +211,7 @@ export default function AdminOrdersPage() {
           <button
             key={tab}
             onClick={() => setSelectedStatus(tab)}
-            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
               selectedStatus === tab
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -254,21 +239,45 @@ export default function AdminOrdersPage() {
         <DataTable
           data={orders}
           columns={columns}
-          rowKey={(r) => `${r.orderType || 'PRODUCT'}-${r.id}`}
-          searchPlaceholder="Search order #, channel, customer, mobile..."
-          searchKeys={['orderNumber', 'originLabel', 'customerName', 'customerMobile']}
+          rowKey={(r) => r.id}
+          searchPlaceholder="Search order #, customer, mobile..."
+          searchKeys={['orderNumber', 'customerName', 'customerMobile']}
           pageSize={15}
           actions={(row) => (
-            <Link
-              href={getOrderHref(row)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition"
-            >
-              <Eye className="h-3 w-3" />
-              View
-            </Link>
+            <div className="inline-flex items-center gap-1.5">
+              {!['DELIVERED', 'CANCELLED', 'OUT_FOR_DELIVERY', 'DISPATCHED'].includes(String(row.status || '').toUpperCase()) && (
+                <button
+                  type="button"
+                  onClick={() => setAssigningOrder(row)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer"
+                >
+                  <MapPin className="h-3 w-3" />
+                  {row.assignedLocationName ? 'Reassign' : 'Assign Order'}
+                </button>
+              )}
+              <Link
+                href={`/admin/orders/${row.id}`}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition"
+              >
+                <Eye className="h-3 w-3" />
+                View
+              </Link>
+            </div>
           )}
         />
       )}
+
+      {/* GPS Assign Order Modal (Nearest Warehouse/Franchisee + Live Stock + Zero-Stock Confirmation) */}
+      <AssignOrderModal
+        open={Boolean(assigningOrder)}
+        onClose={() => setAssigningOrder(null)}
+        order={assigningOrder}
+        onAssigned={(msg) => {
+          setToastMsg(msg);
+          setTimeout(() => setToastMsg(null), 4500);
+          fetchOrders(selectedStatus);
+        }}
+      />
     </div>
   );
 }

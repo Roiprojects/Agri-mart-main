@@ -1,0 +1,849 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Truck,
+  KeyRound,
+  LogOut,
+  RefreshCw,
+  FileUp,
+  CheckCircle2,
+  XCircle,
+  Package,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Wrench,
+  Sprout,
+  Upload,
+} from 'lucide-react';
+import { WmsButton } from '@/components/wms/WmsButton';
+import { WmsDialog } from '@/components/wms/WmsDialog';
+
+type DriverTab = 'transfers' | 'customers';
+
+const SESSION_KEY = 'agrimart_driver_session_v1';
+
+export default function DriverDeliveryPortalPage() {
+  const [driverSession, setDriverSession] = useState<{
+    driver: { id: string; name: string; phone: string; licenseNo: string; vehicleNo: string; loginId: string };
+    warehouse: { id: string; name: string; code: string; address: string };
+  } | null>(null);
+
+  const [portalState, setPortalState] = useState<{
+    assignedTransfers: { transfer: any; group: any }[];
+    assignedOrders: any[];
+    assignedRentals: any[];
+    assignedServices: any[];
+  } | null>(null);
+
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [loadingState, setLoadingState] = useState(false);
+  const [activeTab, setActiveTab] = useState<DriverTab>('transfers');
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Job 1 Modal: Upload Signed Challan Copy
+  const [challanUploadModal, setChallanUploadModal] = useState<{ transfer: any; group: any } | null>(null);
+  const [signedFileName, setSignedFileName] = useState('');
+  const [receivedByName, setReceivedByName] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Job 2 Modal: Enter Customer 6-Digit OTP
+  const [otpModal, setOtpModal] = useState<{
+    taskType: 'ORDER' | 'RENTAL' | 'SERVICE';
+    id: string;
+    refNumber: string;
+    customerName: string;
+    subtitle: string;
+  } | null>(null);
+  const [otpInput, setOtpInput] = useState('');
+
+  const notify = (type: 'ok' | 'err', text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 5000);
+  };
+
+  const loadDriverState = useCallback(async (driverId: string, warehouseId?: string) => {
+    setLoadingState(true);
+    try {
+      const qs = new URLSearchParams({ driverId });
+      if (warehouseId) qs.set('warehouseId', warehouseId);
+      const res = await fetch(`/api/driver/portal?${qs.toString()}`);
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Failed to load driver trips');
+        return;
+      }
+      setDriverSession({ driver: json.driver, warehouse: json.warehouse });
+      setPortalState({
+        assignedTransfers: json.assignedTransfers || [],
+        assignedOrders: json.assignedOrders || [],
+        assignedRentals: json.assignedRentals || [],
+        assignedServices: json.assignedServices || [],
+      });
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setLoadingState(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.driverId) {
+          loadDriverState(parsed.driverId, parsed.warehouseId);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [loadDriverState]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'LOGIN', loginId: loginId.trim(), password }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Invalid Driver credentials');
+        return;
+      }
+      setDriverSession({ driver: json.driver, warehouse: json.warehouse });
+      setPortalState({
+        assignedTransfers: json.assignedTransfers || [],
+        assignedOrders: json.assignedOrders || [],
+        assignedRentals: json.assignedRentals || [],
+        assignedServices: json.assignedServices || [],
+      });
+      try {
+        window.sessionStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ driverId: json.driver.id, warehouseId: json.warehouse.id })
+        );
+      } catch {
+        // ignore
+      }
+      notify('ok', json.message || `Signed in as ${json.driver.name}`);
+    } catch (err: any) {
+      notify('err', err.message || 'Sign in failed');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    setDriverSession(null);
+    setPortalState(null);
+    setPassword('');
+    try {
+      window.sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const submitSignedChallan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverSession || !challanUploadModal) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'DRIVER_UPLOAD_SIGNED_CHALLAN',
+          driverId: driverSession.driver.id,
+          transferId: challanUploadModal.transfer.id,
+          groupId: challanUploadModal.group.id,
+          signedCopyAttachment: signedFileName.trim(),
+          receivedByName: receivedByName.trim(),
+          notes: deliveryNotes.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Upload failed');
+        return;
+      }
+      notify('ok', json.message || 'Signed challan uploaded and delivery confirmed.');
+      setChallanUploadModal(null);
+      await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitCustomerOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverSession || !otpModal) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'DRIVER_VERIFY_CUSTOMER_OTP',
+          driverId: driverSession.driver.id,
+          taskType: otpModal.taskType,
+          orderId: otpModal.id,
+          taskId: otpModal.id,
+          otpCode: otpInput.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'OTP verification failed');
+        return;
+      }
+      notify('ok', json.message || 'Customer OTP verified — marked Delivered!');
+      setOtpModal(null);
+      setOtpInput('');
+      await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ==================== LOGIN SCREEN (NO QUICK-LOGIN BUTTONS) ====================
+  if (!driverSession) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        {toast && (
+          <div
+            role="status"
+            className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 ${
+              toast.type === 'ok'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}
+          >
+            {toast.type === 'ok' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <XCircle className="w-4 h-4 text-rose-600" />
+            )}
+            <span>{toast.text}</span>
+          </div>
+        )}
+
+        <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6 space-y-5">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900">Driver Delivery Portal</h1>
+              <p className="text-xs text-slate-500">
+                Sign in with your Warehouse Driver ID &amp; Password
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4 text-xs">
+            <div>
+              <label htmlFor="drv-login-id" className="block font-semibold text-slate-700 mb-1">
+                Driver Login ID or Registered Mobile
+              </label>
+              <input
+                id="drv-login-id"
+                type="text"
+                required
+                autoComplete="username"
+                autoCorrect="off"
+                spellCheck={false}
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                placeholder="Enter your Login ID or 10-digit mobile"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:border-emerald-500 outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="drv-login-pwd" className="block font-semibold text-slate-700 mb-1">
+                Password
+              </label>
+              <input
+                id="drv-login-pwd"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:border-emerald-500 outline-none"
+              />
+            </div>
+
+            <WmsButton
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={authLoading}
+              className="w-full py-2.5"
+              icon={<KeyRound className="w-4 h-4" />}
+            >
+              Sign In to Driver Portal
+            </WmsButton>
+          </form>
+
+          <p className="text-[11px] text-slate-400 text-center pt-1">
+            Credentials are created by your Warehouse Manager under Locations &amp; Drivers.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== AUTHENTICATED DRIVER DASHBOARD ====================
+  const transfers = portalState?.assignedTransfers || [];
+  const orders = portalState?.assignedOrders || [];
+  const rentals = portalState?.assignedRentals || [];
+  const services = portalState?.assignedServices || [];
+
+  const pendingTransferCount = transfers.filter(({ group }) => group.status !== 'RECEIVED').length;
+  const pendingCustomerCount =
+    orders.filter((o) => o.fulfillment?.status !== 'DELIVERED').length +
+    rentals.filter((r) => !['DELIVERED', 'COMPLETED'].includes(r.status)).length +
+    services.filter((s) => s.status !== 'COMPLETED').length;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 p-4 sm:p-6">
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 ${
+            toast.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {toast.type === 'ok' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          ) : (
+            <XCircle className="w-4 h-4 text-rose-600" />
+          )}
+          <span>{toast.text}</span>
+        </div>
+      )}
+
+      <div className="max-w-5xl mx-auto space-y-4">
+        {/* Clean Modern Driver Header */}
+        <header className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-slate-900">{driverSession.driver.name}</h1>
+              <p className="text-xs text-slate-500">
+                {driverSession.warehouse.name} • Vehicle{' '}
+                <span className="font-mono font-semibold text-slate-700">
+                  {driverSession.driver.vehicleNo || 'Assigned Fleet'}
+                </span>{' '}
+                • {driverSession.driver.phone}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <WmsButton
+              variant="secondary"
+              size="sm"
+              loading={loadingState}
+              onClick={() => loadDriverState(driverSession.driver.id, driverSession.warehouse.id)}
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
+            >
+              Refresh Trips
+            </WmsButton>
+            <WmsButton
+              variant="danger"
+              size="sm"
+              onClick={handleSignOut}
+              icon={<LogOut className="w-3.5 h-3.5" />}
+            >
+              Sign Out
+            </WmsButton>
+          </div>
+        </header>
+
+        {/* Two Core Jobs Tab Switcher */}
+        <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs p-1.5 grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('transfers')}
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'transfers' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <FileUp className="w-4 h-4" />
+            <span>1. Stock Transfers — Upload Signed Challan</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                activeTab === 'transfers' ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {pendingTransferCount} pending
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('customers')}
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'customers' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>2. Customer Deliveries — Verify OTP</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                activeTab === 'customers' ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {pendingCustomerCount} pending
+            </span>
+          </button>
+        </div>
+
+        {/* JOB 1: WH -> WH / FRANCHISEE STOCK TRANSFER TRIPS */}
+        {activeTab === 'transfers' && (
+          <div className="space-y-3">
+            {transfers.length === 0 ? (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-10 text-center space-y-1.5">
+                <Truck className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-sm font-semibold text-slate-700">No Stock Transfer Trips Assigned</p>
+                <p className="text-xs text-slate-500">
+                  When your warehouse dispatches a WH → WH or Franchisee stock transfer with you as driver, it will appear here.
+                </p>
+              </div>
+            ) : (
+              transfers.map(({ transfer, group }) => {
+                const isDone = group.status === 'RECEIVED';
+                const canUpload = ['IN_TRANSIT', 'PENDING_SIGNED_COPY', 'PARTIAL_RECEIPT'].includes(group.status);
+                return (
+                  <div
+                    key={group.id}
+                    className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-sm font-bold text-slate-900">
+                            {transfer.transferNumber}
+                          </span>
+                          {group.challan?.challanNumber && (
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                              Challan: {group.challan.challanNumber}
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              isDone
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {isDone ? 'DELIVERED & STOCK CLEARED' : group.status}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-600 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>
+                            <strong>{transfer.sourceWarehouseName}</strong> →{' '}
+                            <strong className="text-slate-900">{group.destinationName}</strong> ({group.destinationKind})
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        {canUpload && (
+                          <WmsButton
+                            variant="success"
+                            size="md"
+                            icon={<Upload className="w-3.5 h-3.5" />}
+                            onClick={() => {
+                              setSignedFileName('');
+                              setReceivedByName(group.destinationName || '');
+                              setDeliveryNotes('');
+                              setChallanUploadModal({ transfer, group });
+                            }}
+                          >
+                            Upload Received Signed Challan
+                          </WmsButton>
+                        )}
+                        {group.status === 'PREPARED' && (
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">
+                            Awaiting Pickup OTP Gate-Out at Source Hub
+                          </span>
+                        )}
+                        {isDone && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Signed Copy: {group.challan?.signedCopyAttachment || 'Uploaded'}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                      {(group.items || []).map((it: any) => (
+                        <span
+                          key={it.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-700"
+                        >
+                          <Package className="w-3 h-3 text-slate-400" />
+                          <span className="font-medium">{it.productName}</span>
+                          <span className="text-slate-400">({it.variantName})</span>
+                          <strong className="text-slate-900">× {it.packedQty || it.requestedQty}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* JOB 2: DIRECT-TO-CUSTOMER DELIVERIES (ORDERS / RENTALS / SERVICES) */}
+        {activeTab === 'customers' && (
+          <div className="space-y-4">
+            {orders.length === 0 && rentals.length === 0 && services.length === 0 ? (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-10 text-center space-y-1.5">
+                <ShieldCheck className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-sm font-semibold text-slate-700">No Customer Deliveries Assigned</p>
+                <p className="text-xs text-slate-500">
+                  Direct customer orders, rental equipment deliveries, and service dispatches assigned to you will appear here.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* E-Commerce Customer Orders */}
+                {orders.map((o: any) => {
+                  const ful = o.fulfillment;
+                  const isDelivered = ful?.status === 'DELIVERED';
+                  return (
+                    <div
+                      key={o.id}
+                      className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[10px] font-bold">
+                            PRODUCT ORDER
+                          </span>
+                          <span className="font-mono text-sm font-bold text-slate-900">#{o.orderNumber}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              isDelivered
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {ful?.status || o.status}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-700 font-semibold">
+                          {o.shippingAddress?.fullName || 'Customer'}{' '}
+                          {o.shippingAddress?.mobile && (
+                            <span className="font-mono font-normal text-slate-500 ml-1.5 inline-flex items-center gap-1">
+                              <Phone className="w-3 h-3" /> {o.shippingAddress.mobile}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {o.shippingAddress?.addressLine}
+                          {o.shippingAddress?.district ? `, ${o.shippingAddress.district}` : ''}
+                          {o.shippingAddress?.pincode ? ` — ${o.shippingAddress.pincode}` : ''}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {(o.items || []).map((it: any) => `${it.productName} × ${it.quantity}`).join(', ')}
+                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        {isDelivered ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                            <CheckCircle2 className="w-4 h-4" /> Delivered ({ful.deliveryReceiptNumber || 'OTP Verified'})
+                          </span>
+                        ) : (
+                          <WmsButton
+                            variant="success"
+                            size="md"
+                            icon={<ShieldCheck className="w-4 h-4" />}
+                            onClick={() => {
+                              setOtpInput('');
+                              setOtpModal({
+                                taskType: 'ORDER',
+                                id: o.id,
+                                refNumber: `#${o.orderNumber}`,
+                                customerName: o.shippingAddress?.fullName || 'Customer',
+                                subtitle: 'Ask the customer for their 6-digit Delivery OTP to confirm handover.',
+                              });
+                            }}
+                          >
+                            Enter Customer OTP
+                          </WmsButton>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Rental Product Deliveries */}
+                {rentals.map((rb: any) => {
+                  const isDelivered = rb.status === 'DELIVERED' || rb.status === 'COMPLETED';
+                  return (
+                    <div
+                      key={rb.id}
+                      className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 text-[10px] font-bold">
+                            <Wrench className="w-3 h-3" /> RENT PRODUCT
+                          </span>
+                          <span className="font-mono text-sm font-bold text-slate-900">
+                            {rb.bookingNumber || rb.id}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                            {rb.status}
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800">
+                          {rb.equipmentName || rb.productName || 'Rental Equipment'} — {rb.customerName}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {rb.customerPhone || ''} {rb.deliveryAddress ? `• ${rb.deliveryAddress}` : ''}
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        {isDelivered ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                            <CheckCircle2 className="w-4 h-4" /> Delivered
+                          </span>
+                        ) : (
+                          <WmsButton
+                            variant="success"
+                            size="md"
+                            icon={<ShieldCheck className="w-4 h-4" />}
+                            onClick={() => {
+                              setOtpInput('');
+                              setOtpModal({
+                                taskType: 'RENTAL',
+                                id: rb.id,
+                                refNumber: rb.bookingNumber || rb.id,
+                                customerName: rb.customerName || 'Customer',
+                                subtitle: 'Enter the customer 6-digit Rental Handover OTP to mark equipment delivered.',
+                              });
+                            }}
+                          >
+                            Enter Customer OTP
+                          </WmsButton>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Rent Service Dispatches */}
+                {services.map((sr: any) => {
+                  const isDone = sr.status === 'COMPLETED';
+                  return (
+                    <div
+                      key={sr.id}
+                      className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold">
+                            <Sprout className="w-3 h-3" /> RENT SERVICE
+                          </span>
+                          <span className="font-mono text-sm font-bold text-slate-900">
+                            {sr.requestNumber || sr.id}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                            {sr.status}
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800">
+                          {sr.serviceName || sr.serviceType || 'Field Service'} — {sr.farmerName || sr.customerName}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {sr.phone || sr.customerPhone || ''} {sr.village ? `• ${sr.village}` : ''}
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        {isDone ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                            <CheckCircle2 className="w-4 h-4" /> Completed
+                          </span>
+                        ) : (
+                          <WmsButton
+                            variant="success"
+                            size="md"
+                            icon={<ShieldCheck className="w-4 h-4" />}
+                            onClick={() => {
+                              setOtpInput('');
+                              setOtpModal({
+                                taskType: 'SERVICE',
+                                id: sr.id,
+                                refNumber: sr.requestNumber || sr.id,
+                                customerName: sr.farmerName || sr.customerName || 'Farmer',
+                                subtitle: 'Enter the 6-digit Customer OTP after finishing the service.',
+                              });
+                            }}
+                          >
+                            Enter Customer OTP
+                          </WmsButton>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Modal 1: Upload Received Signed Challan Copy */}
+      <WmsDialog
+        open={Boolean(challanUploadModal)}
+        onClose={() => setChallanUploadModal(null)}
+        title={
+          challanUploadModal
+            ? `Upload Signed Challan — ${challanUploadModal.transfer.transferNumber}`
+            : 'Upload Signed Challan'
+        }
+        subtitle={
+          challanUploadModal
+            ? `Destination: ${challanUploadModal.group.destinationName} • Credits destination stock & clears your custody`
+            : undefined
+        }
+        maxWidthClass="max-w-md"
+      >
+        {challanUploadModal && (
+          <form onSubmit={submitSignedChallan} className="space-y-3">
+            <div>
+              <label htmlFor="pod-file" className="block font-semibold text-slate-700 mb-1">
+                Photo / PDF of Receiver-Signed Challan Copy *
+              </label>
+              <input
+                id="pod-file"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setSignedFileName(file.name);
+                }}
+                className="w-full text-xs border border-slate-200 rounded-lg p-2 bg-slate-50"
+              />
+              <input
+                type="text"
+                required
+                value={signedFileName}
+                onChange={(e) => setSignedFileName(e.target.value)}
+                placeholder="Or enter scanned filename / POD reference (e.g. challan-signed.jpg)"
+                className="w-full mt-2 border border-slate-200 rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="pod-recv" className="block font-semibold text-slate-700 mb-1">
+                Received By (Warehouse / Franchisee Staff Name) *
+              </label>
+              <input
+                id="pod-recv"
+                required
+                value={receivedByName}
+                onChange={(e) => setReceivedByName(e.target.value)}
+                placeholder="Name of receiver who signed the challan"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="pod-notes" className="block font-semibold text-slate-700 mb-1">
+                Delivery Notes (Optional)
+              </label>
+              <input
+                id="pod-notes"
+                value={deliveryNotes}
+                onChange={(e) => setDeliveryNotes(e.target.value)}
+                placeholder="e.g. Handed over intact at gate"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <WmsButton type="button" onClick={() => setChallanUploadModal(null)}>
+                Cancel
+              </WmsButton>
+              <WmsButton type="submit" variant="success" loading={submitting} icon={<Upload className="w-3.5 h-3.5" />}>
+                Confirm Delivery &amp; Clear Stock
+              </WmsButton>
+            </div>
+          </form>
+        )}
+      </WmsDialog>
+
+      {/* Modal 2: Verify Customer 6-Digit OTP */}
+      <WmsDialog
+        open={Boolean(otpModal)}
+        onClose={() => setOtpModal(null)}
+        title={otpModal ? `Verify Customer OTP — ${otpModal.refNumber}` : 'Verify Customer OTP'}
+        subtitle={otpModal?.subtitle}
+        maxWidthClass="max-w-sm"
+      >
+        {otpModal && (
+          <form onSubmit={submitCustomerOtp} className="space-y-3">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              Customer: <strong className="text-slate-900">{otpModal.customerName}</strong>
+            </div>
+            <div>
+              <label htmlFor="drv-cust-otp" className="block font-semibold text-slate-700 mb-1">
+                6-Digit Customer OTP *
+              </label>
+              <input
+                id="drv-cust-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                maxLength={6}
+                value={otpInput}
+                onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="Enter 6-digit OTP"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-center font-mono text-lg tracking-widest font-bold"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <WmsButton type="button" onClick={() => setOtpModal(null)}>
+                Cancel
+              </WmsButton>
+              <WmsButton type="submit" variant="success" loading={submitting} icon={<ShieldCheck className="w-3.5 h-3.5" />}>
+                Verify &amp; Mark Delivered
+              </WmsButton>
+            </div>
+          </form>
+        )}
+      </WmsDialog>
+    </div>
+  );
+}

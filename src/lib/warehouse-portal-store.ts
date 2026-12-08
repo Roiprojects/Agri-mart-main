@@ -38,23 +38,401 @@ export type ExceptionType =
   | 'DELIVERY_FAILED'
   | 'CANCELLED_RETURN';
 
+export interface WarehouseDriver {
+  id: string;
+  name: string;
+  phone: string;
+  licenseNo?: string;
+  vehicleNo?: string;
+  loginId?: string;
+  password?: string;
+  isActive?: boolean;
+}
+
+export interface RentalLocationStock {
+  id: string;
+  warehouseId: string;
+  rentalProductId: string;
+  rentalProductName: string;
+  onHand: number;
+  rentedOut: number;
+  openingStockSet: boolean;
+  updatedAt: string;
+}
+
 export interface PortalWarehouseMeta {
   warehouseId: string;
   tier: WarehouseTier;
   district: string;
   operatingContact: string;
+  contactNumber2?: string;
+  zone?: string;
+  city?: string;
+  state?: string;
+  stateCode?: string;
+  pincode?: string;
+  gstin?: string;
+  pan?: string;
+  billingAddress?: string;
+  shippingAddress?: string;
+  sameAsBilling?: boolean;
+  // DMS Billing, Bank & Fleet Master Settings
+  invoiceAutoGenerate?: boolean;
+  invoicePrefix?: string;
+  invoiceSequence?: number;
+  ewayBillAutoGenerate?: boolean;
+  defaultSupplyType?: 'B2B' | 'B2C' | 'SEZ' | 'DEEMED_EXPORT';
+  bankName?: string;
+  bankAccountName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankBranch?: string;
+  drivers?: WarehouseDriver[];
+}
+
+export type ShelfLifeBucket = 'FRESH_GT_90D' | 'MID_30_90D' | 'NEAR_EXPIRY_LT_30D' | 'NO_EXPIRY';
+
+export interface BatchShelfSplit {
+  shelfBucket: ShelfLifeBucket;
+  quantity: number;
+  binCode?: string;
+}
+
+export interface StockBatchRecord {
+  id: string;
+  locationId: string;
+  locationKind: LocationKind;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  inwardInvoiceId?: string;
+  inwardInvoiceNumber?: string;
+  batchNumber: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
+  billedQty: number;
+  bonusQty: number;
+  initialQty: number;
+  remainingQty: number;
+  shelfSplits: BatchShelfSplit[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmsInwardInvoiceItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  hsnCode?: string;
+  unit?: string;
+  billedQty: number;
+  bonusQty: number;
+  totalQty: number;
+  unitPrice: number;
+  gstRate: number;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  lineTotal: number;
+  batches: {
+    batchNumber: string;
+    manufacturingDate?: string;
+    expiryDate?: string;
+    quantity: number;
+    shelfSplits: BatchShelfSplit[];
+  }[];
+}
+
+export interface DmsInwardInvoice {
+  id: string;
+  invoiceNumber: string;
+  sourceType: 'FACTORY' | 'VENDOR';
+  warehouseId: string;
+  warehouseName: string;
+  supplierId?: string;
+  supplierName: string;
+  supplierGstin?: string;
+  supplierStateCode?: string;
+  linkedFactoryRequestId?: string;
+  linkedFactoryRequestNumber?: string;
+  grnNumber?: string;
+  invoiceDate: string;
+  dueDate: string;
+  isInterState: boolean;
+  items: DmsInwardInvoiceItem[];
+  subTotal: number;
+  cgstTotal: number;
+  sgstTotal: number;
+  igstTotal: number;
+  grandTotal: number;
+  amountPaid: number;
+  paymentStatus: 'PENDING' | 'PARTIAL' | 'PAID';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmsOutboundPOItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  hsnCode?: string;
+  unit?: string;
+  gstRate: number;
+  orderedQty: number;
+  dispatchedQty: number;
+  unitPrice: number;
+}
+
+export interface DmsOutboundPO {
+  id: string;
+  poNumber: string;
+  warehouseId: string;
+  warehouseName: string;
+  buyerType: 'VENDOR' | 'FRANCHISEE' | 'CHANNEL_PARTNER';
+  buyerId: string;
+  buyerName: string;
+  buyerGstin?: string;
+  buyerStateCode?: string;
+  buyerPhone?: string;
+  buyerEmail?: string;
+  billingAddress: string;
+  shippingAddress: string;
+  destinationWarehouseName?: string;
+  poDocumentName?: string;
+  poDocumentDataUrl?: string;
+  poDate: string;
+  slaDueAt: string;
+  items: DmsOutboundPOItem[];
+  linkedInvoiceIds: string[];
+  status: 'PENDING' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmsSalesInvoiceItem {
+  id: string;
+  poItemId?: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  hsnCode?: string;
+  unit?: string;
+  quantity: number;
+  unitPrice: number;
+  gstRate: number;
+  taxableAmount: number;
+  cgstRate: number;
+  sgstRate: number;
+  igstRate: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  lineTotal: number;
+}
+
+export interface DmsInvoiceEditEntry {
+  id: string;
+  editedAt: string;
+  editedBy: string;
+  reason: string;
+  changes: {
+    itemId: string;
+    productName: string;
+    variantName: string;
+    sku: string;
+    oldQty: number;
+    newQty: number;
+    diffQty: number;
+  }[];
+  oldGrandTotal: number;
+  newGrandTotal: number;
+}
+
+export interface DmsSalesInvoice {
+  id: string;
+  invoiceNumber: string;
+  invoiceNumberMode: 'AUTO' | 'MANUAL';
+  invoiceDate: string;
+  dueDate: string;
+  warehouseId: string;
+  warehouseName: string;
+  sellerName: string;
+  sellerGstin?: string;
+  sellerPan?: string;
+  sellerState?: string;
+  sellerStateCode?: string;
+  sellerAddress?: string;
+  sellerBank?: {
+    bankName?: string;
+    accountName?: string;
+    accountNumber?: string;
+    ifsc?: string;
+    branch?: string;
+  };
+  poId?: string;
+  poNumber?: string;
+  poDate?: string;
+  trancheNumber: number;
+  buyerType: 'VENDOR' | 'FRANCHISEE' | 'CHANNEL_PARTNER';
+  buyerId: string;
+  buyerName: string;
+  buyerGstin?: string;
+  buyerStateCode?: string;
+  buyerPhone?: string;
+  buyerEmail?: string;
+  billingAddress: string;
+  shippingAddress: string;
+  consigneeName?: string;
+  supplyType: 'B2B' | 'B2C' | 'SEZ' | 'DEEMED_EXPORT';
+  isInterState: boolean;
+  // Fleet / Part-B
+  vehicleNumber?: string;
+  driverName?: string;
+  driverPhone?: string;
+  driverLicenseNo?: string;
+  dcNumber?: string;
+  dispatchedThrough?: string;
+  approxDistanceKm?: number;
+  // Statutory e-Way Bill & E-Invoice
+  ewayBillMode: 'AUTO' | 'MANUAL' | 'SKIPPED';
+  ewayBillNumber?: string;
+  irn?: string;
+  ackNo?: string;
+  ackDate?: string;
+  ewayBillGeneratedAt?: string;
+  ewayBillValidUpto: string;
+  gstSynced: boolean;
+  gstSyncedAt?: string;
+  // Items & Totals
+  items: DmsSalesInvoiceItem[];
+  subTotal: number;
+  cgstTotal: number;
+  sgstTotal: number;
+  igstTotal: number;
+  grandTotal: number;
+  // 24h / Cutoff Stock Correction Audit
+  isEdited: boolean;
+  editHistory: DmsInvoiceEditEntry[];
+  // Payments
+  amountPaid: number;
+  paymentStatus: 'PENDING' | 'PARTIAL' | 'PAID';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmsReturnRecordItem {
+  id: string;
+  invoiceItemId: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  invoicedQty: number;
+  returnedQty: number;
+  restockedQty: number;
+  writtenOffQty: number;
+  pendingInspectionQty: number;
+  unitPrice: number;
+}
+
+export interface DmsReturnInspectionEntry {
+  id: string;
+  inspectedAt: string;
+  inspectedBy: string;
+  itemId: string;
+  productName: string;
+  action: 'RESTOCK' | 'WRITE_OFF';
+  quantity: number;
+  note?: string;
+}
+
+export interface DmsReturnRecord {
+  id: string;
+  returnNumber: string;
+  warehouseId: string;
+  warehouseName: string;
+  salesInvoiceId: string;
+  salesInvoiceNumber: string;
+  poNumber?: string;
+  buyerId: string;
+  buyerName: string;
+  reason: string;
+  status: 'IN_RETURN_BUFFER' | 'PARTIALLY_PROCESSED' | 'COMPLETED';
+  items: DmsReturnRecordItem[];
+  inspections: DmsReturnInspectionEntry[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmsPaymentEvent {
+  id: string;
+  receiptNumber: string;
+  invoiceKind: 'INWARD' | 'SALES';
+  invoiceId: string;
+  invoiceNumber: string;
+  warehouseId: string;
+  warehouseName: string;
+  counterpartyName: string;
+  amount: number;
+  paymentMode: 'CASH' | 'UPI' | 'NEFT' | 'CHEQUE';
+  paymentDate: string;
+  referenceNo?: string;
+  note?: string;
+  recordedBy: string;
+  createdAt: string;
 }
 
 export interface FranchiseeProfile {
   id: string;
   name: string;
   code: string;
+  firmName?: string;
+  ownerName?: string;
+  email?: string;
+  emergencyContact?: string;
   address: string;
+  city?: string;
   district: string;
+  state?: string;
+  stateCode?: string;
+  zone?: string;
+  pincode?: string;
+  gstin?: string;
+  pan?: string;
+  bankName?: string;
+  bankAccountName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankBranch?: string;
+  tradeLicenseNo?: string;
+  creditLimit?: number;
+  minStockThreshold?: number;
+  maxStockThreshold?: number;
+  invoicePrefix?: string;
   latitude: number;
   longitude: number;
   contact: string;
   linkedWarehouseIds: string[];
+  mappedChannelPartnerIds?: string[];
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -99,6 +477,7 @@ export interface FranchiseeStockRequest {
     requestedQty: number;
   }[];
   notes: string;
+  paymentTag?: 'PAID' | 'UNPAID';
   status: 'PENDING' | 'APPROVED' | 'DISPATCHED' | 'RECEIVED' | 'REJECTED';
   warehouseNote?: string;
   linkedTransferId?: string;
@@ -112,9 +491,134 @@ export interface DeliveryCarrier {
   name: string;
   code: string;
   mode: 'MANUAL' | 'CONNECTED';
+  partnerType?: 'courier' | 'dealer' | 'shop' | 'online_platform';
+  channel?: 'online' | 'offline' | 'both';
   trackingUrlTemplate: string;
+  contactPerson?: string;
   contactMobile: string;
+  gstin?: string;
+  pan?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  notes?: string;
   isActive: boolean;
+}
+
+export interface PortalVendor {
+  id: string;
+  name: string;
+  code: string;
+  vendorType?: 'PROCUREMENT' | 'DEALER_BUYER' | 'AGGREGATOR' | 'BOTH';
+  contactPerson: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  panNumber?: string;
+  address: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  paymentTerms?: string;
+  loginUsername?: string;
+  loginPassword?: string;
+  notes?: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface FactoryStockRequestItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  requestedQty: number;
+  dispatchedQty: number;
+  receivedGoodQty: number;
+  receivedDamagedQty: number;
+}
+
+export interface FactoryStockRequest {
+  id: string;
+  requestNumber: string;
+  warehouseId: string;
+  warehouseName: string;
+  requestedByUserId: string;
+  requestedByName: string;
+  priority: 'NORMAL' | 'URGENT';
+  notes: string;
+  items: FactoryStockRequestItem[];
+  status: 'PENDING' | 'DISPATCHED' | 'RECEIVED' | 'REJECTED';
+  factoryNote?: string;
+  dispatchedBy?: string;
+  dispatchedAt?: string;
+  challanNumber?: string;
+  ewayBillNo?: string;
+  batchNumber?: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
+  vehicleNumber?: string;
+  driverName?: string;
+  driverMobile?: string;
+  receiptOtpCode?: string;
+  grnNumber?: string;
+  receivedBy?: string;
+  receivedAt?: string;
+  receiptNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VendorOutboundItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  hsnCode?: string;
+  unit?: string;
+  gstRate?: number;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface VendorOutboundDispatch {
+  id: string;
+  dispatchNumber: string;
+  dispatchType: 'B2B_SALE' | 'RETURN_TO_VENDOR';
+  sourceWarehouseId: string;
+  sourceWarehouseName: string;
+  vendorId: string;
+  vendorName: string;
+  vendorGstin?: string;
+  vendorAddress?: string;
+  vendorPhone?: string;
+  transportMethod: TransportMethod;
+  vehicleNumber?: string;
+  driverName?: string;
+  driverMobile?: string;
+  carrierId?: string;
+  carrierName?: string;
+  waybillNumber?: string;
+  ewayBillNo?: string;
+  challanNumber: string;
+  invoiceReference?: string;
+  items: VendorOutboundItem[];
+  totalAmount: number;
+  status: 'DISPATCHED' | 'DELIVERED' | 'CANCELLED';
+  notes?: string;
+  createdBy: string;
+  dispatchedAt: string;
+  deliveredAt?: string;
+  deliveredBy?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface LocationVariantStock {
@@ -126,6 +630,8 @@ export interface LocationVariantStock {
   onHand: number;
   reserved: number;
   held: number;
+  returnedBuffer?: number;
+  openingStockSet?: boolean;
   reorderThreshold: number;
   updatedAt: string;
 }
@@ -133,12 +639,51 @@ export interface LocationVariantStock {
 export interface StockAdjustmentLog {
   id: string;
   locationId: string;
+  locationName?: string;
   productId: string;
   variantId: string;
   productName: string;
   variantName: string;
+  sku?: string;
   delta: number;
-  type: 'OPENING' | 'ADJUST' | 'TRANSFER_PREPARE' | 'TRANSFER_OUT' | 'TRANSFER_IN' | 'HELD' | 'RELEASE' | 'RETURN_INSPECT';
+  balanceAfter?: number;
+  type:
+    | 'OPENING'
+    | 'ADJUST'
+    | 'STOCK_IN'
+    | 'INWARD_INVOICE'
+    | 'FACTORY_IN'
+    | 'TRANSFER_PREPARE'
+    | 'TRANSFER_OUT'
+    | 'TRANSFER_IN'
+    | 'VENDOR_OUT'
+    | 'VENDOR_RETURN'
+    | 'SALES_INVOICE_OUT'
+    | 'STOCK_CORRECTION'
+    | 'RETURN_BUFFER_IN'
+    | 'RETURN_RESTOCK'
+    | 'RETURN_WRITEOFF'
+    | 'FRANCHISEE_SALE'
+    | 'RENTAL_OPENING'
+    | 'RENTAL_IN'
+    | 'RENTAL_OUT'
+    | 'RENTAL_RETURN'
+    | 'ORDER_OUT'
+    | 'HELD'
+    | 'RELEASE'
+    | 'RETURN_INSPECT';
+  stockInMode?: 'IN_HOUSE' | 'VENDOR' | 'FACTORY';
+  vendorId?: string;
+  vendorName?: string;
+  counterpartyName?: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  invoiceAmount?: number;
+  challanNumber?: string;
+  ewayBillNumber?: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
+  batchNumber?: string;
   reason: string;
   referenceId?: string;
   performedBy: string;
@@ -219,12 +764,15 @@ export interface DispatchGroup {
   status: TransferStatus;
   items: TransferLineItem[];
   // Own vehicle fields
+  assignedDriverId?: string;
   vehicleRegistration?: string;
   vehicleType?: string;
   driverName?: string;
   driverReference?: string;
   driverMobile?: string;
   driverAcknowledged?: boolean;
+  driverSignedChallanUploaded?: boolean;
+  driverDeliveredAt?: string;
   challan?: ChallanRecord;
   pickupOtpCode?: string;
   pickupOtpVerified?: boolean;
@@ -302,6 +850,13 @@ export interface OrderFulfillmentRecord {
     | 'CANCELLED';
   assignedDeliveryStaffId?: string;
   assignedDeliveryStaffName?: string;
+  assignedDriverId?: string;
+  driverName?: string;
+  driverMobile?: string;
+  vehicleNumber?: string;
+  assignedViaOutOfStockOverride?: boolean;
+  carrierDeliveredManually?: boolean;
+  carrierDeliveryNote?: string;
   customerOtpCode?: string;
   customerOtpVerified?: boolean;
   deliveryReceiptNumber?: string;
@@ -338,12 +893,22 @@ export interface PortalExceptionCase {
 export interface WarehousePortalDb {
   warehouseMeta: PortalWarehouseMeta[];
   franchisees: FranchiseeProfile[];
+  vendors?: PortalVendor[];
   staffUsers: PortalStaffUser[];
   carriers: DeliveryCarrier[];
   stocks: LocationVariantStock[];
+  rentalStocks?: RentalLocationStock[];
+  stockBatches?: StockBatchRecord[];
+  inwardInvoices?: DmsInwardInvoice[];
+  outboundPOs?: DmsOutboundPO[];
+  salesInvoices?: DmsSalesInvoice[];
+  returnRecords?: DmsReturnRecord[];
+  paymentEvents?: DmsPaymentEvent[];
   adjustmentLogs: StockAdjustmentLog[];
   transfers: StockTransfer[];
   stockRequests?: FranchiseeStockRequest[];
+  factoryRequests?: FactoryStockRequest[];
+  vendorOutbounds?: VendorOutboundDispatch[];
   orderFulfillments: OrderFulfillmentRecord[];
   exceptions: PortalExceptionCase[];
 }
@@ -508,17 +1073,52 @@ function buildInitialPortalDb(): WarehousePortalDb {
       onHand: ws.quantity,
       reserved: ws.reservedQuantity || 0,
       held: 0,
+      returnedBuffer: 0,
       reorderThreshold: ws.reorderThreshold || 5,
       updatedAt: now,
     });
   }
 
+  const vendors: PortalVendor[] = [
+    {
+      id: 'ven-01',
+      name: 'KisanKraft Agro Industries',
+      code: 'VEN-KK-01',
+      contactPerson: 'Ramesh Gowda',
+      phone: '9845098450',
+      email: 'supply@kisankraft-agro.in',
+      gstin: '29AABCK1234F1Z5',
+      address: 'Peenya Industrial Area, Bengaluru, Karnataka',
+      isActive: true,
+      createdAt: now,
+    },
+    {
+      id: 'ven-02',
+      name: 'AgriPro Machinery Distributors',
+      code: 'VEN-AP-02',
+      contactPerson: 'Suresh Patil',
+      phone: '9900112233',
+      email: 'orders@agripro-dist.in',
+      gstin: '29AABCA5678G1Z2',
+      address: 'Gokul Road, Hubballi, Karnataka',
+      isActive: true,
+      createdAt: now,
+    },
+  ];
+
   return {
     warehouseMeta,
     franchisees,
+    vendors,
     staffUsers,
     carriers,
     stocks,
+    stockBatches: [],
+    inwardInvoices: [],
+    outboundPOs: [],
+    salesInvoices: [],
+    returnRecords: [],
+    paymentEvents: [],
     adjustmentLogs: [],
     transfers: [],
     stockRequests: [],
@@ -536,6 +1136,58 @@ export function readPortalDb(): WarehousePortalDb {
       if (fs.existsSync(p)) {
         const raw = fs.readFileSync(p, 'utf-8');
         const parsed = JSON.parse(raw) as WarehousePortalDb;
+        if (!Array.isArray(parsed.vendors)) {
+          parsed.vendors = [
+            {
+              id: 'ven-01',
+              name: 'KisanKraft Agro Industries',
+              code: 'VEN-KK-01',
+              contactPerson: 'Ramesh Gowda',
+              phone: '9845098450',
+              email: 'supply@kisankraft-agro.in',
+              gstin: '29AABCK1234F1Z5',
+              address: 'Peenya Industrial Area, Bengaluru, Karnataka',
+              isActive: true,
+              createdAt: new Date().toISOString(),
+            },
+            {
+              id: 'ven-02',
+              name: 'AgriPro Machinery Distributors',
+              code: 'VEN-AP-02',
+              contactPerson: 'Suresh Patil',
+              phone: '9900112233',
+              email: 'orders@agripro-dist.in',
+              gstin: '29AABCA5678G1Z2',
+              address: 'Gokul Road, Hubballi, Karnataka',
+              isActive: true,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+        }
+        if (!Array.isArray(parsed.rentalStocks)) parsed.rentalStocks = [];
+        if (!Array.isArray(parsed.stockBatches)) parsed.stockBatches = [];
+        if (!Array.isArray(parsed.inwardInvoices)) parsed.inwardInvoices = [];
+        if (!Array.isArray(parsed.outboundPOs)) parsed.outboundPOs = [];
+        if (!Array.isArray(parsed.salesInvoices)) parsed.salesInvoices = [];
+        if (!Array.isArray(parsed.returnRecords)) parsed.returnRecords = [];
+        if (!Array.isArray(parsed.paymentEvents)) parsed.paymentEvents = [];
+        // Ensure Main Warehouse has at least one registered driver with login credentials for Driver Portal
+        const hasAnyDriver = (parsed.warehouseMeta || []).some((m) => Array.isArray(m.drivers) && m.drivers.length > 0);
+        if (!hasAnyDriver && parsed.warehouseMeta && parsed.warehouseMeta.length > 0) {
+          const mainMeta = parsed.warehouseMeta.find((m) => m.tier === 'MAIN') || parsed.warehouseMeta[0];
+          mainMeta.drivers = [
+            {
+              id: 'drv-main-01',
+              name: 'Ramesh Naik',
+              phone: '9845071234',
+              licenseNo: 'KA2520190011223',
+              vehicleNo: 'KA-25-AB-4421',
+              loginId: 'driver.hubballi@agrimart.in',
+              password: 'driver@123',
+              isActive: true,
+            },
+          ];
+        }
         globalPortalState.__warehousePortalDb = parsed;
         return parsed;
       }
@@ -589,6 +1241,16 @@ export function getIncomingQtyForVariant(
       }
     }
   }
+  for (const fr of db.factoryRequests || []) {
+    if (fr.warehouseId === locationId && fr.status === 'DISPATCHED') {
+      for (const item of fr.items || []) {
+        if (item.productId === productId && item.variantId === variantId) {
+          const accounted = (item.receivedGoodQty || 0) + (item.receivedDamagedQty || 0);
+          total += Math.max(0, (item.dispatchedQty || item.requestedQty) - accounted);
+        }
+      }
+    }
+  }
   return total;
 }
 
@@ -612,6 +1274,7 @@ export function getOrCreateStockRow(
       onHand: 0,
       reserved: 0,
       held: 0,
+      returnedBuffer: 0,
       reorderThreshold: 5,
       updatedAt: new Date().toISOString(),
     };
@@ -660,6 +1323,28 @@ export function getFullPortalState() {
       tier: meta?.tier || 'BRANCH',
       district: meta?.district || w.address.split(',').pop()?.trim() || '',
       operatingContact: meta?.operatingContact || w.contactNumber,
+      contactNumber2: meta?.contactNumber2 || '',
+      zone: meta?.zone || '',
+      city: meta?.city || '',
+      state: meta?.state || 'Karnataka',
+      stateCode: meta?.stateCode || '29',
+      pincode: meta?.pincode || '',
+      gstin: meta?.gstin || '',
+      pan: meta?.pan || '',
+      billingAddress: meta?.billingAddress || w.address,
+      shippingAddress: meta?.shippingAddress || w.address,
+      sameAsBilling: meta?.sameAsBilling !== undefined ? meta.sameAsBilling : true,
+      invoiceAutoGenerate: meta?.invoiceAutoGenerate !== undefined ? meta.invoiceAutoGenerate : true,
+      invoicePrefix: meta?.invoicePrefix || `AGM/${w.code || 'WH'}/`,
+      invoiceSequence: meta?.invoiceSequence || 0,
+      ewayBillAutoGenerate: meta?.ewayBillAutoGenerate !== undefined ? meta.ewayBillAutoGenerate : true,
+      defaultSupplyType: meta?.defaultSupplyType || 'B2B',
+      bankName: meta?.bankName || 'Union Bank of India',
+      bankAccountName: meta?.bankAccountName || `Agri-Mart Logistics — ${w.name}`,
+      bankAccountNumber: meta?.bankAccountNumber || '',
+      bankIfsc: meta?.bankIfsc || '',
+      bankBranch: meta?.bankBranch || '',
+      drivers: Array.isArray(meta?.drivers) ? meta.drivers : [],
     };
   });
 
@@ -677,8 +1362,13 @@ export function getFullPortalState() {
           variantName: 'Standard',
           sku: p.sku,
           price: p.price,
+          hsnCode: p.hsnCode || '',
+          gstRate: p.gstRate || 0,
+          unit: p.unit || 'piece',
           categoryId: p.categoryId || '',
           categoryName,
+          vendorIds: p.vendorIds || [],
+          fulfillmentMode: p.fulfillmentMode || 'IN_HOUSE',
         },
       ];
     }
@@ -689,8 +1379,13 @@ export function getFullPortalState() {
       variantName: v.variantName || v.title || 'Standard',
       sku: v.sku || p.sku,
       price: v.price || p.price,
+      hsnCode: p.hsnCode || '',
+      gstRate: p.gstRate || 0,
+      unit: p.unit || 'piece',
       categoryId: p.categoryId || '',
       categoryName,
+      vendorIds: p.vendorIds || [],
+      fulfillmentMode: p.fulfillmentMode || 'IN_HOUSE',
     }));
   });
 
@@ -711,18 +1406,62 @@ export function getFullPortalState() {
     pickupLocations: coreDb.pickupLocations || [],
   };
 
+  const popDeliverables = (coreDb.farmerProfiles || []).flatMap((fp: any) =>
+    (fp.cropEntries || []).flatMap((ce: any) =>
+      (ce.requirements || []).map((req: any, idx: number) => ({
+        id: `pop-${fp.id}-${ce.id || idx}-${idx}`,
+        farmerName: fp.farmerName || fp.name || 'Farmer',
+        farmerPhone: fp.mobile || fp.phone || '',
+        village: fp.village || fp.district || '',
+        cropName: ce.cropName || 'Crop',
+        itemType: req.serviceType ? 'SERVICE' : 'PRODUCT',
+        itemName: req.productName || req.serviceType || req.category || 'POP Deliverable',
+        quantity: req.quantity || 1,
+        scheduledDate: req.recommendedDate || req.appliedDate || ce.sowingDate || '',
+        assignedWarehouseId: req.assignedWarehouseId || '',
+        assignedWarehouseName: req.assignedWarehouseName || '',
+        status: req.warehouseStatus || 'PENDING',
+      }))
+    )
+  );
+
+  const enrichedAdjustmentLogs = (db.adjustmentLogs || []).slice(0, 500).map((log) => {
+    const cv = catalogVariants.find(
+      (c) => c.productId === log.productId && c.variantId === log.variantId
+    );
+    return {
+      ...log,
+      locationName: log.locationName || getLocationName(db, log.locationId),
+      sku: log.sku || cv?.sku || '',
+    };
+  });
+
   return {
     warehouses: enrichedWarehouses,
     franchisees: db.franchisees,
+    vendors: db.vendors || [],
     staffUsers: db.staffUsers,
     carriers: db.carriers,
     categories: categories.map((c: any) => ({ id: c.id, name: c.name })),
     catalogVariants,
     stocks: db.stocks,
-    adjustmentLogs: db.adjustmentLogs.slice(0, 100),
+    rentalStocks: db.rentalStocks || [],
+    stockBatches: db.stockBatches || [],
+    inwardInvoices: db.inwardInvoices || [],
+    outboundPOs: db.outboundPOs || [],
+    salesInvoices: db.salesInvoices || [],
+    returnRecords: db.returnRecords || [],
+    paymentEvents: db.paymentEvents || [],
+    adjustmentLogs: enrichedAdjustmentLogs,
     transfers: db.transfers,
     stockRequests: db.stockRequests || [],
+    factoryRequests: db.factoryRequests || [],
+    vendorOutbounds: db.vendorOutbounds || [],
     orders,
+    rentalProducts: coreDb.rentalProducts || [],
+    rentalBookings: coreDb.rentalBookings || [],
+    serviceRequests: coreDb.serviceRequests || [],
+    popDeliverables,
     orderFulfillments: db.orderFulfillments,
     exceptions: db.exceptions,
     superAdminShipping,
@@ -964,6 +1703,161 @@ export function computeOrderRoutePreview(orderId: string) {
     franchiseePreviews,
     routes,
   };
+}
+
+export function findDriverByCredentials(loginId: string, password: string) {
+  const db = readPortalDb();
+  const core = readDb();
+  const lid = String(loginId || '').trim().toLowerCase();
+  const pwd = String(password || '').trim();
+  if (!lid || !pwd) return null;
+
+  for (const meta of db.warehouseMeta || []) {
+    for (const drv of meta.drivers || []) {
+      if (drv.isActive === false) continue;
+      const matchesId =
+        String(drv.loginId || '').toLowerCase() === lid ||
+        String(drv.phone || '').replace(/\D/g, '').endsWith(lid.replace(/\D/g, '') || '__nomatch__');
+      const expectedPwd = drv.password || 'driver@123';
+      if (matchesId && expectedPwd === pwd) {
+        const wh = (core.warehouses || []).find((w) => w.id === meta.warehouseId);
+        return {
+          driver: drv,
+          warehouseId: meta.warehouseId,
+          warehouseName: wh?.name || getLocationName(db, meta.warehouseId),
+        };
+      }
+    }
+  }
+  return null;
+}
+
+export function getDriverPortalState(driverId: string, warehouseId?: string) {
+  const full = getFullPortalState();
+  let matchedDriver: any = null;
+  let matchedWh: any = null;
+
+  for (const wh of full.warehouses || []) {
+    if (warehouseId && wh.id !== warehouseId) continue;
+    const found = (wh.drivers || []).find((d: any) => d.id === driverId);
+    if (found) {
+      matchedDriver = found;
+      matchedWh = wh;
+      break;
+    }
+  }
+
+  if (!matchedDriver) return null;
+  const driverPhoneNorm = String(matchedDriver.phone || '').replace(/\D/g, '').slice(-10);
+  const driverNameLower = String(matchedDriver.name || '').trim().toLowerCase();
+
+  // Job 1: Assigned Warehouse-to-Warehouse / Warehouse-to-Franchisee Stock Transfer Trips
+  const assignedTransfers: { transfer: any; group: any }[] = [];
+  for (const t of full.transfers || []) {
+    for (const g of t.groups || []) {
+      if (g.transportMethod !== 'OWN_VEHICLE') continue;
+      if (['DRAFT', 'CANCELLED'].includes(g.status)) continue;
+      const matchById = g.assignedDriverId === matchedDriver.id;
+      const matchByPhone =
+        !g.assignedDriverId &&
+        driverPhoneNorm &&
+        String(g.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
+      const matchByName =
+        !g.assignedDriverId &&
+        !driverPhoneNorm &&
+        String(g.driverName || '').trim().toLowerCase() === driverNameLower;
+      if (matchById || matchByPhone || matchByName) {
+        assignedTransfers.push({ transfer: t, group: g });
+      }
+    }
+  }
+
+  // Job 2: Assigned Direct-to-Customer Orders (E-Commerce)
+  const assignedOrders = (full.orders || []).filter((o: any) => {
+    const f = o.fulfillment;
+    if (!f) return false;
+    if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
+    const leg = f.legs?.[0];
+    const matchById = f.assignedDriverId === matchedDriver.id;
+    const matchByPhone =
+      !f.assignedDriverId &&
+      driverPhoneNorm &&
+      String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
+    return matchById || matchByPhone;
+  });
+
+  // Job 2b: Assigned Rental & Service Dispatches
+  const assignedRentals = (full.rentalBookings || []).filter(
+    (rb: any) => rb.assignedDriverId === matchedDriver.id
+  );
+  const assignedServices = (full.serviceRequests || []).filter(
+    (sr: any) => sr.assignedDriverId === matchedDriver.id
+  );
+
+  return {
+    driver: {
+      id: matchedDriver.id,
+      name: matchedDriver.name,
+      phone: matchedDriver.phone,
+      licenseNo: matchedDriver.licenseNo || '',
+      vehicleNo: matchedDriver.vehicleNo || '',
+      loginId: matchedDriver.loginId || '',
+    },
+    warehouse: {
+      id: matchedWh.id,
+      name: matchedWh.name,
+      code: matchedWh.code,
+      address: matchedWh.address,
+    },
+    assignedTransfers,
+    assignedOrders,
+    assignedRentals,
+    assignedServices,
+  };
+}
+
+export function reconcileWaitingOrdersForLocation(
+  db: WarehousePortalDb,
+  locationId: string,
+  now = new Date().toISOString()
+): string[] {
+  const unblocked: string[] = [];
+  if (!locationId || !Array.isArray(db.orderFulfillments)) return unblocked;
+
+  const isFranchisee = (db.franchisees || []).some((f) => f.id === locationId);
+  const waiting = db.orderFulfillments.filter(
+    (f) => f.status === 'WAITING_FOR_STOCK' && (f.franchiseeId === locationId || (!f.franchiseeId && f.sourceLocationId === locationId))
+  );
+
+  for (const ful of waiting) {
+    const order = devDb.getOrderWithDetails(ful.orderId);
+    const items = order?.items || [];
+    if (items.length === 0) continue;
+
+    let allCovered = true;
+    for (const it of items) {
+      const varId = it.variantId || `default-${it.productId}`;
+      const row = db.stocks.find(
+        (s) => s.locationId === locationId && s.productId === it.productId && s.variantId === varId
+      );
+      const avail = row ? Math.max(0, (row.onHand || 0) - (row.reserved || 0)) : 0;
+      if (avail < (it.quantity || 1)) {
+        allCovered = false;
+        break;
+      }
+    }
+
+    if (allCovered) {
+      const nextStatus = isFranchisee ? 'READY_FOR_DELIVERY' : 'READY_FOR_DISPATCH';
+      ful.status = nextStatus;
+      ful.updatedAt = now;
+      if (ful.legs?.[0]) {
+        ful.legs[0].status = nextStatus;
+      }
+      unblocked.push(ful.orderNumber);
+    }
+  }
+  return unblocked;
 }
 
 export { generateOtp, syncCoreWarehouseStock };

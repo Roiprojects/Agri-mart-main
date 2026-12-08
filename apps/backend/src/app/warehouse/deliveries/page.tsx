@@ -7,7 +7,7 @@ import { WmsEmptyState } from '@/components/wms/WmsEmptyState';
 import { WmsButton } from '@/components/wms/WmsButton';
 
 export default function DeliveriesModulePage() {
-  const { loading, portalData, activeLocationId, activeStaff, postAction } = useWmsContext();
+  const { loading, portalData, activeLocationId, isCentralAdmin, assignedLocationIds, activeStaff, postAction } = useWmsContext();
   const [deliveryOtpModal, setDeliveryOtpModal] = useState<any>(null);
   const [failedDeliveryModal, setFailedDeliveryModal] = useState<any>(null);
   const [custOtpInput, setCustOtpInput] = useState('');
@@ -16,22 +16,30 @@ export default function DeliveriesModulePage() {
 
   const deliveryOrders = useMemo(() => {
     return (portalData?.orders || []).filter((o: any) => {
-      if (!o.fulfillment?.franchiseeId) return false;
-      if (activeLocationId !== 'ALL' && o.fulfillment.franchiseeId !== activeLocationId) return false;
+      const ful = o.fulfillment;
+      if (!ful) return false;
+      const isFranchiseeDelivery = Boolean(ful.franchiseeId);
+      const isWarehouseDirect = ful.routePattern === 'MAIN_DIRECT' || ful.routePattern === 'BRANCH_DIRECT';
+      if (!isFranchiseeDelivery && !isWarehouseDirect) return false;
+      const ownerLocs = [ful.franchiseeId, isWarehouseDirect ? ful.sourceLocationId : ''].filter(Boolean);
+      if (!isCentralAdmin && !ownerLocs.some((id: string) => assignedLocationIds.includes(id))) return false;
+      if (activeLocationId !== 'ALL') {
+        if (!ownerLocs.includes(activeLocationId)) return false;
+      }
       return true;
     });
-  }, [portalData, activeLocationId]);
+  }, [portalData, activeLocationId, isCentralAdmin, assignedLocationIds]);
 
   if (loading && !portalData) {
-    return <WmsLoadingState label="Loading Franchisee Deliveries..." />;
+    return <WmsLoadingState label="Loading Outbound & Franchisee Deliveries..." />;
   }
 
   return (
     <div className="space-y-4">
       {deliveryOrders.length === 0 ? (
         <WmsEmptyState
-          title="No franchisee deliveries assigned"
-          description="Route an order to a franchisee in Orders → Dispatch to manage doorstep delivery and customer OTP verification here."
+          title="No active doorstep deliveries"
+          description="Dispatch an order via In-House Transport or route an order to a franchisee in 05. Orders → Dispatch to verify Customer OTP delivery here."
         />
       ) : (
         <div className="space-y-3">
@@ -50,7 +58,7 @@ export default function DeliveriesModulePage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {waiting && <span className="text-xs text-slate-500">Waiting for incoming warehouse receipt</span>}
-                  {ful.status === 'READY_FOR_DELIVERY' && (
+                  {(ful.status === 'READY_FOR_DELIVERY' || ful.status === 'FAILED_ATTEMPT') && (
                     <WmsButton
                       variant="primary"
                       size="sm"
@@ -63,7 +71,7 @@ export default function DeliveriesModulePage() {
                         })
                       }
                     >
-                      Mark Out for Delivery
+                      {ful.status === 'FAILED_ATTEMPT' ? 'Retry / Mark Out for Delivery' : 'Mark Out for Delivery'}
                     </WmsButton>
                   )}
                   {ful.status === 'OUT_FOR_DELIVERY' && (
