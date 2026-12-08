@@ -236,6 +236,65 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
+    // JOB 2A: TRIGGER CUSTOMER DELIVERY OTP (SAVES OTP + NOTIFIES CUSTOMER ACCOUNT)
+    // -------------------------------------------------------------------------
+    if (action === 'TRIGGER_CUSTOMER_OTP') {
+      const { taskType = 'ORDER', orderId, taskId } = body;
+      const core = readDb();
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      let targetUserId = '';
+      let refLabel = '';
+
+      if (taskType === 'RENTAL') {
+        const rb = (core.rentalBookings || []).find((r: any) => r.id === (taskId || orderId));
+        if (!rb) return NextResponse.json({ success: false, error: 'Rental booking not found.' }, { status: 404 });
+        (rb as any).customerOtpCode = otpCode;
+        targetUserId = String((rb as any).userId || '');
+        refLabel = `Rental #${(rb as any).bookingNumber || (rb as any).bookingCode || rb.id}`;
+        writeDb(core);
+      } else if (taskType === 'SERVICE') {
+        const sr = (core.serviceRequests || []).find((s: any) => s.id === (taskId || orderId));
+        if (!sr) return NextResponse.json({ success: false, error: 'Service request not found.' }, { status: 404 });
+        (sr as any).customerOtpCode = otpCode;
+        targetUserId = String((sr as any).userId || '');
+        refLabel = `Service #${(sr as any).requestNumber || (sr as any).requestCode || sr.id}`;
+        writeDb(core);
+      } else {
+        const targetOrderId = orderId || taskId;
+        const ful = db.orderFulfillments.find((f) => f.orderId === targetOrderId);
+        if (!ful) {
+          return NextResponse.json({ success: false, error: 'Order fulfillment record not found.' }, { status: 404 });
+        }
+        ful.customerOtpCode = otpCode;
+        ful.updatedAt = now;
+        writePortalDb(db);
+        const ord = (core.orders || []).find((o: any) => o.id === targetOrderId);
+        targetUserId = String(ord?.userId || '');
+        refLabel = `Order #${ful.orderNumber || targetOrderId}`;
+      }
+
+      if (targetUserId) {
+        if (!Array.isArray((core as any).notifications)) (core as any).notifications = [];
+        (core as any).notifications.unshift({
+          id: `ntf-${Date.now()}`,
+          userId: targetUserId,
+          title: `Delivery OTP for ${refLabel}`,
+          message: `Your 6-digit Delivery Verification OTP is ${otpCode}. Share this with your driver upon receiving the delivery.`,
+          type: 'DELIVERY_OTP',
+          isRead: false,
+          createdAt: now,
+        });
+        writeDb(core);
+      }
+
+      return NextResponse.json({
+        success: true,
+        otpCode,
+        message: `Delivery OTP triggered and sent to customer account (${refLabel}).`,
+      });
+    }
+
+    // -------------------------------------------------------------------------
     // JOB 2: DIRECT-TO-CUSTOMER DELIVERY VIA CUSTOMER OTP (ORDERS / RENTALS / SERVICES)
     // -------------------------------------------------------------------------
     if (action === 'DRIVER_VERIFY_CUSTOMER_OTP') {

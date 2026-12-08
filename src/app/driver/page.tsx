@@ -61,6 +61,8 @@ export default function DriverDeliveryPortalPage() {
     customerOtpCode?: string;
   } | null>(null);
   const [otpInput, setOtpInput] = useState('');
+  const [triggeredOtp, setTriggeredOtp] = useState<string | null>(null);
+  const [triggeringOtp, setTriggeringOtp] = useState(false);
 
   const notify = (type: 'ok' | 'err', text: string) => {
     setToast({ type, text });
@@ -184,6 +186,35 @@ export default function DriverDeliveryPortalPage() {
       notify('err', err.message || 'Network error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const triggerCustomerOtp = async () => {
+    if (!driverSession || !otpModal) return;
+    setTriggeringOtp(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'TRIGGER_CUSTOMER_OTP',
+          driverId: driverSession.driver.id,
+          taskType: otpModal.taskType,
+          orderId: otpModal.id,
+          taskId: otpModal.id,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Failed to trigger OTP');
+        return;
+      }
+      setTriggeredOtp(String(json.otpCode || ''));
+      notify('ok', json.message || 'OTP sent to customer account!');
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setTriggeringOtp(false);
     }
   };
 
@@ -589,6 +620,7 @@ export default function DriverDeliveryPortalPage() {
                             icon={<ShieldCheck className="w-4 h-4" />}
                             onClick={() => {
                               setOtpInput('');
+                              setTriggeredOtp(null);
                               setOtpModal({
                                 taskType: 'ORDER',
                                 id: o.id,
@@ -646,6 +678,7 @@ export default function DriverDeliveryPortalPage() {
                             icon={<ShieldCheck className="w-4 h-4" />}
                             onClick={() => {
                               setOtpInput('');
+                              setTriggeredOtp(null);
                               setOtpModal({
                                 taskType: 'RENTAL',
                                 id: rb.id,
@@ -703,6 +736,7 @@ export default function DriverDeliveryPortalPage() {
                             icon={<ShieldCheck className="w-4 h-4" />}
                             onClick={() => {
                               setOtpInput('');
+                              setTriggeredOtp(null);
                               setOtpModal({
                                 taskType: 'SERVICE',
                                 id: sr.id,
@@ -817,22 +851,32 @@ export default function DriverDeliveryPortalPage() {
       >
         {otpModal && (
           <form onSubmit={submitCustomerOtp} className="space-y-3">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-              Customer: <strong className="text-slate-900">{otpModal.customerName}</strong>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2">
+              <span>
+                Customer: <strong className="text-slate-900">{otpModal.customerName}</strong>
+              </span>
+              <button
+                type="button"
+                disabled={triggeringOtp}
+                onClick={triggerCustomerOtp}
+                className="px-2.5 py-1 rounded-md bg-[#2489c5] hover:bg-[#1f72a3] text-white font-semibold text-[11px] transition cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                {triggeringOtp ? 'Triggering...' : 'Trigger OTP'}
+              </button>
             </div>
-            {otpModal.customerOtpCode && (
+            {triggeredOtp && (
               <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs">
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-                    Delivery OTP
+                    OTP Sent to Customer Account
                   </div>
                   <div className="font-mono text-base font-extrabold tracking-widest text-emerald-900">
-                    {otpModal.customerOtpCode}
+                    {triggeredOtp}
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setOtpInput(String(otpModal.customerOtpCode || ''))}
+                  onClick={() => setOtpInput(triggeredOtp)}
                   className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer"
                 >
                   Use OTP
