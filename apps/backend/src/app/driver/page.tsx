@@ -58,6 +58,7 @@ export default function DriverDeliveryPortalPage() {
     refNumber: string;
     customerName: string;
     subtitle: string;
+    customerOtpCode?: string;
   } | null>(null);
   const [otpInput, setOtpInput] = useState('');
 
@@ -594,6 +595,7 @@ export default function DriverDeliveryPortalPage() {
                                 refNumber: `#${o.orderNumber}`,
                                 customerName: o.shippingAddress?.fullName || 'Customer',
                                 subtitle: 'Ask the customer for their 6-digit Delivery OTP to confirm handover.',
+                                customerOtpCode: o.fulfillment?.customerOtpCode,
                               });
                             }}
                           >
@@ -650,6 +652,7 @@ export default function DriverDeliveryPortalPage() {
                                 refNumber: rb.bookingNumber || rb.id,
                                 customerName: rb.customerName || 'Customer',
                                 subtitle: 'Enter the customer 6-digit Rental Handover OTP to mark equipment delivered.',
+                                customerOtpCode: rb.customerOtpCode,
                               });
                             }}
                           >
@@ -706,6 +709,7 @@ export default function DriverDeliveryPortalPage() {
                                 refNumber: sr.requestNumber || sr.id,
                                 customerName: sr.farmerName || sr.customerName || 'Farmer',
                                 subtitle: 'Enter the 6-digit Customer OTP after finishing the service.',
+                                customerOtpCode: sr.customerOtpCode,
                               });
                             }}
                           >
@@ -816,6 +820,25 @@ export default function DriverDeliveryPortalPage() {
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
               Customer: <strong className="text-slate-900">{otpModal.customerName}</strong>
             </div>
+            {otpModal.customerOtpCode && (
+              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+                    Delivery OTP
+                  </div>
+                  <div className="font-mono text-base font-extrabold tracking-widest text-emerald-900">
+                    {otpModal.customerOtpCode}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOtpInput(String(otpModal.customerOtpCode || ''))}
+                  className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer"
+                >
+                  Use OTP
+                </button>
+              </div>
+            )}
             <div>
               <label htmlFor="drv-cust-otp" className="block font-semibold text-slate-700 mb-1">
                 6-Digit Customer OTP *
