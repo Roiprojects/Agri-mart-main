@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
+import { getLocationName, readPortalDb } from '@/lib/warehouse-portal-store';
 
 export async function GET(request: Request) {
   try {
@@ -8,6 +9,7 @@ export async function GET(request: Request) {
     const paymentStatus = searchParams.get('paymentStatus');
     
     const allUsers = (devDb as any).data?.users || [];
+    const portalDb = readPortalDb();
     let orders = devDb.getOrders();
     
     if (status && status !== 'ALL') {
@@ -20,6 +22,8 @@ export async function GET(request: Request) {
     const enriched = orders.map((o) => {
       const user = allUsers.find((u: any) => u.id === o.userId);
       const orderItems = (devDb as any).data?.orderItems?.filter((i: any) => i.orderId === o.id) || [];
+      const fulfillment = (portalDb.orderFulfillments || []).find((f) => f.orderId === o.id) || null;
+      const assignedLocId = fulfillment?.franchiseeId || fulfillment?.sourceLocationId || (o as any).assignedWarehouseId || '';
       return {
         ...o,
         customerName: o.shippingAddress?.fullName || user?.name || 'Customer',
@@ -27,6 +31,10 @@ export async function GET(request: Request) {
         customerEmail: user?.email || '',
         itemCount: orderItems.length || 1,
         items: orderItems,
+        assignedLocationId: assignedLocId,
+        assignedLocationName: assignedLocId ? getLocationName(portalDb, assignedLocId) : '',
+        fulfillmentStatus: fulfillment?.status || '',
+        assignedViaOutOfStockOverride: Boolean(fulfillment?.assignedViaOutOfStockOverride),
       };
     });
     

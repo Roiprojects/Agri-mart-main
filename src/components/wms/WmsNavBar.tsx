@@ -4,71 +4,60 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Users,
+  MapPin,
   Package,
-  ArrowLeftRight,
-  Inbox,
   ShoppingBag,
-  Truck,
-  AlertTriangle,
+  ArrowLeftRight,
+  FileText,
 } from 'lucide-react';
 import { useWmsContext } from './WmsContext';
-import { WmsBadge } from './WmsBadge';
 
 interface NavModule {
   id: string;
   label: string;
   href: string;
+  matchPrefixes: string[];
   icon: React.ComponentType<{ className?: string }>;
-  countKey?: 'incoming' | 'ordersDispatch' | 'deliveries' | 'exceptions';
+  countKey?: 'ordersDispatch' | 'incoming';
 }
 
 const NAV_MODULES: NavModule[] = [
   {
-    id: 'locations',
-    label: '01. Locations & Access',
-    href: '/warehouse/locations',
-    icon: Users,
-  },
-  {
-    id: 'stock',
-    label: '02. Stock & Availability',
-    href: '/warehouse/stock',
-    icon: Package,
-  },
-  {
-    id: 'transfers',
-    label: '03–04. Stock Transfers & Challans',
-    href: '/warehouse/transfers',
-    icon: ArrowLeftRight,
-  },
-  {
-    id: 'incoming',
-    label: '05. Incoming',
-    href: '/warehouse/incoming',
-    icon: Inbox,
-    countKey: 'incoming',
-  },
-  {
     id: 'orders',
-    label: '06–07. Orders → Dispatch',
+    label: '1. Orders & Dispatch',
     href: '/warehouse/orders',
+    matchPrefixes: ['/warehouse/orders', '/warehouse/deliveries'],
     icon: ShoppingBag,
     countKey: 'ordersDispatch',
   },
   {
-    id: 'deliveries',
-    label: '08. My Deliveries',
-    href: '/warehouse/deliveries',
-    icon: Truck,
-    countKey: 'deliveries',
+    id: 'stock',
+    label: '2. Stock & Rentals',
+    href: '/warehouse/stock',
+    matchPrefixes: ['/warehouse/stock'],
+    icon: Package,
   },
   {
-    id: 'exceptions',
-    label: '10. Exceptions & Returns',
-    href: '/warehouse/exceptions',
-    icon: AlertTriangle,
-    countKey: 'exceptions',
+    id: 'transfers',
+    label: '3. STR & Transfers',
+    href: '/warehouse/transfers',
+    matchPrefixes: ['/warehouse/transfers', '/warehouse/incoming'],
+    icon: ArrowLeftRight,
+    countKey: 'incoming',
+  },
+  {
+    id: 'reports',
+    label: '4. Stock Ledger',
+    href: '/warehouse/reports',
+    matchPrefixes: ['/warehouse/reports', '/warehouse/exceptions', '/warehouse/outbound', '/warehouse/invoices'],
+    icon: FileText,
+  },
+  {
+    id: 'locations',
+    label: '5. Warehouses & Drivers',
+    href: '/warehouse/locations',
+    matchPrefixes: ['/warehouse/locations'],
+    icon: MapPin,
   },
 ];
 
@@ -79,30 +68,39 @@ export function WmsNavBar() {
   return (
     <nav
       aria-label="Warehouse Management Modules"
-      className="bg-white border border-[#d2d6de] rounded shadow-2xs p-2 overflow-x-auto"
+      className="bg-white border border-slate-200/80 rounded-xl shadow-xs px-2 py-1.5 overflow-x-auto no-scrollbar print:hidden"
     >
-      <div className="flex flex-wrap items-center gap-1.5 min-w-max sm:min-w-0">
+      <div className="flex items-center gap-1 min-w-max">
         {NAV_MODULES.map((mod) => {
           const Icon = mod.icon;
-          const isActive =
-            pathname === mod.href || pathname.startsWith(`${mod.href}/`);
-          const count = mod.countKey ? counts[mod.countKey] : undefined;
+          const isActive = mod.matchPrefixes.some(
+            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+          );
+          const count = mod.countKey && !loading ? counts[mod.countKey] : 0;
 
           return (
             <Link
               key={mod.id}
               href={mod.href}
               aria-current={isActive ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold transition whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#2585be] text-white shadow-2xs'
-                  : 'bg-[#f4f6f9] text-slate-700 border border-[#e5e7eb] hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
               <span>{mod.label}</span>
-              {count !== undefined && (
-                <WmsBadge count={loading ? 0 : count} active={isActive} />
+              {mod.countKey && count > 0 && (
+                <span
+                  className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold tabular-nums ${
+                    isActive
+                      ? 'bg-emerald-500/20 text-emerald-200'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  {count}
+                </span>
               )}
             </Link>
           );

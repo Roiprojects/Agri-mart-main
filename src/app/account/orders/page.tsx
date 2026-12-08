@@ -19,6 +19,8 @@ import {
   Phone,
   AlertTriangle,
   X,
+  KeyRound,
+  Truck,
 } from 'lucide-react';
 
 const ON_THE_WAY_STATUSES = new Set([
@@ -524,13 +526,52 @@ export default function CustomerOrdersPage() {
                           ₹{Number(order.totalAmount || 0).toLocaleString('en-IN')}
                         </div>
 
-                        {/* Status + Actions */}
+                        {/* Status + Delivery OTP + Actions */}
                         <div className="md:col-span-5 space-y-2">
                           <div className="flex items-center gap-2 font-bold text-slate-900">
                             <span className={`w-2.5 h-2.5 rounded-full ${statusInfo.dotClass}`} />
                             <span>{statusInfo.title}</span>
                           </div>
                           <div className="text-[11px] text-slate-500">{statusInfo.desc}</div>
+
+                          {/* Customer Delivery OTP Box (Share with Driver or Franchisee at Handover) */}
+                          {order.customerOtpCode && !DELIVERED_STATUSES.has(st) && !CANCELLED_STATUSES.has(st) && (
+                            <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <KeyRound className="w-4 h-4 text-emerald-700 shrink-0" />
+                                <div>
+                                  <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+                                    Delivery Verification OTP
+                                  </div>
+                                  <div className="text-[10px] text-emerald-700">
+                                    Share with Driver / Franchisee upon receipt
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="font-mono text-base font-extrabold tracking-widest text-emerald-900 bg-white px-2.5 py-1 rounded-md border border-emerald-300">
+                                {order.customerOtpCode}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Assigned Driver or Channel Partner Info */}
+                          {(order.driverName || order.carrierName) && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
+                              <Truck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                              {order.driverName ? (
+                                <span>
+                                  Driver: <strong className="text-slate-800">{order.driverName}</strong>
+                                  {order.driverMobile ? ` (${order.driverMobile})` : ''}
+                                  {order.vehicleNumber ? ` • ${order.vehicleNumber}` : ''}
+                                </span>
+                              ) : (
+                                <span>
+                                  Courier: <strong className="text-slate-800">{order.carrierName}</strong>
+                                  {order.awbNumber ? ` • Waybill ${order.awbNumber}` : ''}
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             {isProduct && (

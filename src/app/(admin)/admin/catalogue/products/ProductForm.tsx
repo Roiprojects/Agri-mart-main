@@ -151,6 +151,8 @@ export interface ProductFormData {
   customerRoles?: string;
   limitedToStores?: string;
   vendor?: string;
+  vendorIds?: string[];
+  fulfillmentMode?: 'IN_HOUSE' | 'VENDOR_DIRECT';
   requireOtherProducts?: boolean;
   requiredProductIds?: string[];
   automaticallyAddRequiredProducts?: boolean;
@@ -356,6 +358,8 @@ export function ProductForm({
     customerRoles: initialValues?.customerRoles || '',
     limitedToStores: initialValues?.limitedToStores || '',
     vendor: initialValues?.vendor || 'Agri-Mart Direct',
+    vendorIds: Array.isArray(initialValues?.vendorIds) ? initialValues.vendorIds : [],
+    fulfillmentMode: initialValues?.fulfillmentMode || 'IN_HOUSE',
     requireOtherProducts: Boolean(initialValues?.requireOtherProducts),
     requiredProductIds: Array.isArray(initialValues?.requiredProductIds)
       ? initialValues.requiredProductIds
@@ -670,10 +674,19 @@ export function ProductForm({
   const [catalogueProducts, setCatalogueProducts] = useState<{ id: string; name: string; sku: string; price?: number; images?: string[] }[]>([]);
   const [reqProductSearch, setReqProductSearch] = useState('');
   const [availableDiscounts, setAvailableDiscounts] = useState<AdminDiscountRecord[]>([]);
+  const [availableVendors, setAvailableVendors] = useState<{ id: string; name: string; code: string }[]>([]);
 
   useEffect(() => {
     fetchMergedDiscounts()
       .then((list) => setAvailableDiscounts(list))
+      .catch(() => {});
+    fetch('/api/warehouse/portal', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.vendors)) {
+          setAvailableVendors(json.vendors.filter((v: any) => v.isActive !== false));
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -816,6 +829,8 @@ export function ProductForm({
       manufacturerPartNumber:
         initialValues.manufacturerPartNumber || `${initialValues.sku || prev.sku}-IND`,
       vendor: initialValues.vendor || prev.vendor || 'Agri-Mart Direct',
+      vendorIds: Array.isArray(initialValues.vendorIds) ? initialValues.vendorIds : (prev.vendorIds || []),
+      fulfillmentMode: initialValues.fulfillmentMode || prev.fulfillmentMode || 'IN_HOUSE',
       disableBuyButton:
         initialValues.disableBuyButton !== undefined
           ? Boolean(initialValues.disableBuyButton)
@@ -1824,6 +1839,55 @@ export function ProductForm({
                         <option value="UPL Limited">UPL Limited</option>
                         <option value="IFFCO Organic">IFFCO Organic</option>
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Procurement Vendors & Future Aggregator Dispatch Provision */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 items-start gap-2 pt-1">
+                    <div className="sm:col-span-3 flex items-center justify-start sm:justify-end gap-1 font-medium text-slate-700 pt-1">
+                      <span>Procurement Vendors</span>
+                      <Tooltip text="Bind one or more procurement vendors to this product. Also configures future vendor-direct dispatch provision." />
+                    </div>
+                    <div className="sm:col-span-9 space-y-2">
+                      <div className="border border-[#d2d6de] rounded p-2.5 bg-slate-50/50 space-y-1.5 max-h-32 overflow-y-auto">
+                        {availableVendors.length === 0 ? (
+                          <div className="text-[11px] text-slate-500">
+                            No vendors configured yet. Add vendors in Warehouse → Locations &amp; Access.
+                          </div>
+                        ) : (
+                          availableVendors.map((v) => {
+                            const selected = (formData.vendorIds || []).includes(v.id);
+                            return (
+                              <label key={v.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  onChange={(e) => {
+                                    const next = new Set(formData.vendorIds || []);
+                                    if (e.target.checked) next.add(v.id);
+                                    else next.delete(v.id);
+                                    handleChange('vendorIds', Array.from(next));
+                                  }}
+                                  className="rounded text-[#3c8dbc]"
+                                />
+                                <span className="font-semibold">{v.name}</span>
+                                <span className="text-[10px] font-mono text-slate-500">({v.code})</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-medium text-slate-600">Dispatch Provision:</span>
+                        <select
+                          value={formData.fulfillmentMode || 'IN_HOUSE'}
+                          onChange={(e) => handleChange('fulfillmentMode', e.target.value as 'IN_HOUSE' | 'VENDOR_DIRECT')}
+                          className="text-xs px-2.5 py-1.5 rounded border border-[#d2d6de] bg-white text-slate-700"
+                        >
+                          <option value="IN_HOUSE">In-House / Warehouse Dispatch (Active)</option>
+                          <option value="VENDOR_DIRECT">Direct Vendor Dispatch (Aggregator Provision)</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
 

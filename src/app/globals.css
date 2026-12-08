@@ -68,6 +68,24 @@
   display: none;
 }
 
+/* Native modal dialog scroll containment (modern-web-guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+/* Dual-document Tax Invoice + Form GST EWB-01 print pagination */
+@media print {
+  .dms-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
 /* Strict respect for prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

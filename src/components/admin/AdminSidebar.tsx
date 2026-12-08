@@ -94,6 +94,7 @@ const navTree: NavGroup[] = [
     group: 'Overview',
     items: [
       { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+      { label: 'Warehouses', href: '/admin/configuration/warehouses', icon: Warehouse },
       { label: 'Staff', href: '/admin/staff', icon: Users },
     ],
   },
@@ -130,19 +131,6 @@ const navTree: NavGroup[] = [
     items: [
       { label: 'Customer List', href: '/admin/customers', icon: Users },
       { label: 'Staff', href: '/admin/staff', icon: Users },
-    ],
-  },
-  {
-    group: 'Operations & Portals',
-    items: [
-      { label: 'All Portals Control', href: '/admin/portals', icon: Sliders, badge: 'Master' },
-      { label: 'Finance Portal', href: '/finance', icon: Coins },
-      { label: 'Procurement & Agronomy', href: '/procurement', icon: Leaf },
-      { label: 'Farmer POP Forms', href: '/procurement/pop-forms', icon: FileText },
-      { label: 'Crop Guidance', href: '/procurement/crop-guidance', icon: Leaf },
-      { label: 'Workshop & Repairs', href: '/repairs', icon: Wrench },
-      { label: 'Field Sales CRM', href: '/sales', icon: Users },
-      { label: 'Dark Warehouse & Stock', href: '/warehouse', icon: Warehouse },
     ],
   },
   {
@@ -190,6 +178,7 @@ const navTree: NavGroup[] = [
         href: '/admin/configuration',
         icon: FaCogsIcon,
         children: [
+          { label: 'Warehouses', href: '/admin/configuration/warehouses', icon: Warehouse },
           {
             label: 'Settings',
             href: '/admin/configuration/settings',
@@ -273,9 +262,7 @@ function NavSubItemRow({
   const isDirectActive = pathname === child.href;
   const isSelected = isDirectActive || isChildActive;
 
-  const [isOpen, setIsOpen] = useState(
-    !!isChildActive || child.label === 'Settings'
-  );
+  const [isOpen, setIsOpen] = useState(!!isChildActive);
 
   useEffect(() => {
     if (isChildActive) {
@@ -531,14 +518,6 @@ export function AdminSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }:
         >
           <ExternalLink className="h-4 w-4 flex-shrink-0 text-slate-400" />
           {!collapsed && <span>Customer Website ↗</span>}
-        </Link>
-        <Link
-          href="/operations-gateway"
-          title={collapsed ? 'Backend Gateway' : undefined}
-          className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-        >
-          <Settings className="h-4 w-4 flex-shrink-0 text-slate-400" />
-          {!collapsed && <span>Backend Gateway</span>}
         </Link>
       </div>
     </div>

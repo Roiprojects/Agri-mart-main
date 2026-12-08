@@ -149,8 +149,24 @@ export default function RepairsPortalPage() {
     }
   };
 
+  const [warehouseStockSummary, setWarehouseStockSummary] = useState<any[]>([]);
+
   useEffect(() => {
     loadData();
+    fetch('/api/warehouse/portal')
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success) {
+          const rows = (json.catalogVariants || []).slice(0, 12).map((cv: any) => {
+            const totalOnHand = (json.stocks || [])
+              .filter((s: any) => s.productId === cv.productId && s.variantId === cv.variantId)
+              .reduce((sum: number, s: any) => sum + (Number(s.onHand) || 0), 0);
+            return { ...cv, totalOnHand };
+          });
+          setWarehouseStockSummary(rows);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Filtered Job Cards
@@ -1285,6 +1301,27 @@ export default function RepairsPortalPage() {
               </tbody>
             </table>
           </div>
+
+          {warehouseStockSummary.length > 0 && (
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                Live Warehouse Stock Reference (Synced)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {warehouseStockSummary.map((ws: any) => (
+                  <div key={`${ws.productId}-${ws.variantId}`} className="border border-slate-200 rounded-lg p-2.5 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+                    <div className="truncate">
+                      <div className="font-semibold text-slate-800 truncate">{ws.productName}</div>
+                      <div className="text-[10px] font-mono text-slate-500">{ws.sku}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded font-bold text-[10px] shrink-0 ${ws.totalOnHand > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                      {ws.totalOnHand} in WH
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1325,6 +1362,27 @@ export default function RepairsPortalPage() {
               </tbody>
             </table>
           </div>
+
+          {warehouseStockSummary.length > 0 && (
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                Live Warehouse Stock Reference (Synced)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {warehouseStockSummary.map((ws: any) => (
+                  <div key={`${ws.productId}-${ws.variantId}`} className="border border-slate-200 rounded-lg p-2.5 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+                    <div className="truncate">
+                      <div className="font-semibold text-slate-800 truncate">{ws.productName}</div>
+                      <div className="text-[10px] font-mono text-slate-500">{ws.sku}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded font-bold text-[10px] shrink-0 ${ws.totalOnHand > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                      {ws.totalOnHand} in WH
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1383,6 +1441,27 @@ export default function RepairsPortalPage() {
               </tbody>
             </table>
           </div>
+
+          {warehouseStockSummary.length > 0 && (
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                Live Warehouse Stock Reference (Synced)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {warehouseStockSummary.map((ws: any) => (
+                  <div key={`${ws.productId}-${ws.variantId}`} className="border border-slate-200 rounded-lg p-2.5 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+                    <div className="truncate">
+                      <div className="font-semibold text-slate-800 truncate">{ws.productName}</div>
+                      <div className="text-[10px] font-mono text-slate-500">{ws.sku}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded font-bold text-[10px] shrink-0 ${ws.totalOnHand > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                      {ws.totalOnHand} in WH
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

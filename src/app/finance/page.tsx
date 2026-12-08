@@ -24,7 +24,8 @@ import {
 import { DbDealerProfile, DbCommissionTarget, DbPayoutRecord, DbFinanceAuditLog, DealerTierName } from '@/lib/repair-finance-types';
 
 export default function FinancePortalPage() {
-  const [activeTab, setActiveTab] = useState<'DEALERS' | 'COMMISSIONS' | 'PAYOUTS' | 'LEADERBOARD' | 'AUDIT'>('DEALERS');
+  const [activeTab, setActiveTab] = useState<'DEALERS' | 'COMMISSIONS' | 'PAYOUTS' | 'VENDOR_PAYABLES' | 'LEADERBOARD' | 'AUDIT'>('DEALERS');
+  const [vendorInvoices, setVendorInvoices] = useState<any[]>([]);
 
   const [dealers, setDealers] = useState<DbDealerProfile[]>([]);
   const [selectedDealer, setSelectedDealer] = useState<DbDealerProfile | null>(null);
@@ -70,6 +71,10 @@ export default function FinancePortalPage() {
       if (payoutRes.success) {
         setPayoutVouchers(payoutRes.vouchers || []);
         setAuditLogs(payoutRes.auditLogs || []);
+      }
+      const wmsRes = await fetch('/api/warehouse/portal').then((r) => r.json()).catch(() => null);
+      if (wmsRes?.success) {
+        setVendorInvoices((wmsRes.adjustmentLogs || []).filter((l: any) => l.stockInMode === 'VENDOR'));
       }
     } catch (err: any) {
       notify('error', 'Error loading finance data: ' + err.message);
@@ -291,6 +296,7 @@ export default function FinancePortalPage() {
           { key: 'DEALERS', label: 'Dealer Network & Targets', icon: Users },
           { key: 'COMMISSIONS', label: 'Commission Tiers & Calculations', icon: TrendingUp },
           { key: 'PAYOUTS', label: 'Finance Payout Review & Vouchers', icon: CreditCard },
+          { key: 'VENDOR_PAYABLES', label: `Vendor Payables (${vendorInvoices.length})`, icon: FileText },
           { key: 'LEADERBOARD', label: 'Dealer Leaderboard', icon: Award },
           { key: 'AUDIT', label: 'Audit Trail & Compliance', icon: History },
         ].map((t) => {
@@ -704,6 +710,72 @@ export default function FinancePortalPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* TAB 3B: VENDOR PAYABLES (Synced with Warehouse Stock-In) */}
+      {activeTab === 'VENDOR_PAYABLES' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">Vendor Procurement Invoices &amp; Payables</h3>
+              <p className="text-xs text-slate-500">Synced with Warehouse Vendor Stock-In invoices.</p>
+            </div>
+          </div>
+          {vendorInvoices.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500">
+              No Vendor Stock-In invoices recorded yet.
+            </div>
+          ) : (
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] text-slate-500 uppercase font-bold">
+                  <tr>
+                    <th className="p-3">Invoice #</th>
+                    <th className="p-3">Vendor</th>
+                    <th className="p-3">Product &amp; Qty</th>
+                    <th className="p-3 text-right">Amount</th>
+                    <th className="p-3 text-center">Status</th>
+                    <th className="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {vendorInvoices.map((inv: any) => (
+                    <tr key={inv.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-mono font-bold text-slate-800">{inv.invoiceNumber || '—'}</td>
+                      <td className="p-3 font-semibold">{inv.vendorName || 'Vendor'}</td>
+                      <td className="p-3">{inv.productName} (+{inv.delta})</td>
+                      <td className="p-3 text-right font-bold">{inv.invoiceAmount ? `₹${Number(inv.invoiceAmount).toLocaleString('en-IN')}` : '—'}</td>
+                      <td className="p-3 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${inv.paymentStatus === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
+                          {inv.paymentStatus || 'PENDING'}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await fetch('/api/warehouse/portal', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ action: 'TOGGLE_VENDOR_INVOICE_PAID', logId: inv.id }),
+                            }).then((res) => res.json());
+                            if (r.success) {
+                              notify('success', r.message);
+                              loadFinanceData();
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-semibold text-xs cursor-pointer"
+                        >
+                          {inv.paymentStatus === 'PAID' ? 'Mark Pending' : 'Mark Paid'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
