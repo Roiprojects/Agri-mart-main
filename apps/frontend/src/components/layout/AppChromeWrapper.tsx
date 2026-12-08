@@ -10,6 +10,8 @@ const PORTAL_PREFIXES = [
   '/procurement',
   '/warehouse',
   '/franchisee',
+  '/driver',
+  '/vendor',
   '/sales',
   '/repairs',
   '/finance',
