@@ -148,19 +148,43 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (action === 'DELETE_DRIVER') {
+      const { driverId: targetDriverId } = body;
+      if (!targetDriverId) {
+        return NextResponse.json({ success: false, error: 'driverId is required.' }, { status: 400 });
+      }
+      const db = readPortalDb();
+      let removed = false;
+      for (const meta of db.warehouseMeta || []) {
+        const before = (meta.drivers || []).length;
+        meta.drivers = (meta.drivers || []).filter((d) => d.id !== targetDriverId);
+        if (meta.drivers.length < before) removed = true;
+      }
+      if (!removed) {
+        return NextResponse.json({ success: false, error: 'Driver not found.' }, { status: 404 });
+      }
+      writePortalDb(db);
+      return NextResponse.json({ success: true, message: 'Driver removed.' });
+    }
+
     const db = readPortalDb();
     const { driverId } = body;
     if (!driverId) {
       return NextResponse.json({ success: false, error: 'driverId is required for authenticated driver actions.' }, { status: 401 });
     }
 
-    // Locate driver profile across warehouses
-    let driverObj: any = null;
-    for (const meta of db.warehouseMeta || []) {
-      const found = (meta.drivers || []).find((d) => d.id === driverId);
-      if (found) {
-        driverObj = found;
-        break;
+    // Locate driver profile across warehouses (or allow Super Admin session)
+    let driverObj: any =
+      driverId === 'super-admin'
+        ? { id: 'super-admin', name: 'Central Operations Admin', phone: '9480100001', vehicleNo: 'ALL FLEET', isSuperAdmin: true }
+        : null;
+    if (!driverObj) {
+      for (const meta of db.warehouseMeta || []) {
+        const found = (meta.drivers || []).find((d) => d.id === driverId);
+        if (found) {
+          driverObj = found;
+          break;
+        }
       }
     }
     if (!driverObj) {

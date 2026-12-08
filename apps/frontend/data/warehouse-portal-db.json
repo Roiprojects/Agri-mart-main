@@ -4,31 +4,36 @@
       "warehouseId": "wh-hubballi",
       "tier": "MAIN",
       "district": "Hubballi",
-      "operatingContact": "+91 94481 22334"
+      "operatingContact": "+91 94481 22334",
+      "drivers": []
     },
     {
       "warehouseId": "wh-dharwad",
       "tier": "BRANCH",
       "district": "Dharwad",
-      "operatingContact": "+91 94481 55667"
+      "operatingContact": "+91 94481 55667",
+      "drivers": []
     },
     {
       "warehouseId": "wh-belagavi",
       "tier": "BRANCH",
       "district": "Belagavi",
-      "operatingContact": "+91 94481 88990"
+      "operatingContact": "+91 94481 88990",
+      "drivers": []
     },
     {
       "warehouseId": "wh-davanagere",
       "tier": "BRANCH",
       "district": "Davanagere",
-      "operatingContact": "+91 94482 11223"
+      "operatingContact": "+91 94482 11223",
+      "drivers": []
     },
     {
       "warehouseId": "wh-haveri",
       "tier": "BRANCH",
       "district": "Haveri",
-      "operatingContact": "+91 94482 44556"
+      "operatingContact": "+91 94482 44556",
+      "drivers": []
     }
   ],
   "franchisees": [

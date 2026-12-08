@@ -1712,6 +1712,31 @@ export function findDriverByCredentials(loginId: string, password: string) {
   const pwd = String(password || '').trim();
   if (!lid || !pwd) return null;
 
+  // Allow Super Admin / Central Operations Admin single login to Driver Management Dashboard
+  const adminMatch = (db.staffUsers || []).find(
+    (s: any) =>
+      s.isActive !== false &&
+      (s.role === 'CENTRAL_ADMIN' || s.role === 'WAREHOUSE_MANAGER') &&
+      String(s.email || '').toLowerCase() === lid &&
+      String(s.password || '') === pwd
+  );
+  if (adminMatch) {
+    const wh = (core.warehouses || []).find((w) => w.id === (adminMatch.warehouseId || 'wh-hubballi')) || core.warehouses?.[0];
+    return {
+      driver: {
+        id: 'super-admin',
+        name: `${adminMatch.name} (Super Admin)`,
+        phone: adminMatch.mobile || '9480100001',
+        licenseNo: 'SUPER-ADMIN',
+        vehicleNo: 'ALL FLEET',
+        loginId: adminMatch.email,
+        isSuperAdmin: true,
+      },
+      warehouseId: wh?.id || 'wh-hubballi',
+      warehouseName: wh?.name || 'All Warehouses',
+    };
+  }
+
   for (const meta of db.warehouseMeta || []) {
     for (const drv of meta.drivers || []) {
       if (drv.isActive === false) continue;
@@ -1734,16 +1759,31 @@ export function findDriverByCredentials(loginId: string, password: string) {
 
 export function getDriverPortalState(driverId: string, warehouseId?: string) {
   const full = getFullPortalState();
-  let matchedDriver: any = null;
-  let matchedWh: any = null;
+  const isSuperAdmin = driverId === 'super-admin';
+  let matchedDriver: any = isSuperAdmin
+    ? {
+        id: 'super-admin',
+        name: 'Central Operations Admin (Super Admin)',
+        phone: '9480100001',
+        licenseNo: 'SUPER-ADMIN',
+        vehicleNo: 'ALL FLEET',
+        loginId: 'central.admin@agrimart.in',
+        isSuperAdmin: true,
+      }
+    : null;
+  let matchedWh: any = isSuperAdmin
+    ? (full.warehouses || []).find((w: any) => w.id === (warehouseId || 'wh-hubballi')) || full.warehouses?.[0]
+    : null;
 
-  for (const wh of full.warehouses || []) {
-    if (warehouseId && wh.id !== warehouseId) continue;
-    const found = (wh.drivers || []).find((d: any) => d.id === driverId);
-    if (found) {
-      matchedDriver = found;
-      matchedWh = wh;
-      break;
+  if (!isSuperAdmin) {
+    for (const wh of full.warehouses || []) {
+      if (warehouseId && wh.id !== warehouseId) continue;
+      const found = (wh.drivers || []).find((d: any) => d.id === driverId);
+      if (found) {
+        matchedDriver = found;
+        matchedWh = wh;
+        break;
+      }
     }
   }
 
@@ -1766,7 +1806,7 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
         !g.assignedDriverId &&
         !driverPhoneNorm &&
         String(g.driverName || '').trim().toLowerCase() === driverNameLower;
-      if (matchById || matchByPhone || matchByName) {
+      if (isSuperAdmin || matchById || matchByPhone || matchByName) {
         assignedTransfers.push({ transfer: t, group: g });
       }
     }
@@ -1778,6 +1818,7 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
       const f = o.fulfillment;
       if (!f) return false;
       if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
+      if (isSuperAdmin) return true;
       const leg = f.legs?.[0];
       const matchById = f.assignedDriverId === matchedDriver.id;
       const matchByPhone =

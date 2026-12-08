@@ -329,6 +329,32 @@ export default function DriverDeliveryPortalPage() {
     }
   };
 
+  const handleDeleteDriver = async (targetDriverId: string) => {
+    if (!driverSession) return;
+    setSavingDriver(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'DELETE_DRIVER',
+          driverId: targetDriverId,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Could not remove driver');
+        return;
+      }
+      notify('ok', 'Driver removed.');
+      await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSavingDriver(false);
+    }
+  };
+
   const handleSaveDriverCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!driverSession) return;
@@ -1159,27 +1185,38 @@ export default function DriverDeliveryPortalPage() {
                         {drv.licenseNo ? ` • Lic: ${drv.licenseNo}` : ''}
                       </div>
                       <div className="text-[11px] text-emerald-800 font-mono mt-0.5">
-                        Email / Login ID: <strong>{drv.loginId || 'Not Assigned'}</strong>
+                        Phone Login: <strong>{drv.phone}</strong> • Alt ID: <strong>{drv.loginId || drv.phone}</strong>
                       </div>
                     </div>
-                    <WmsButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        setDriverForm({
-                          driverId: drv.id,
-                          name: drv.name || '',
-                          phone: drv.phone || '',
-                          address: drv.address || '',
-                          vehicleNo: drv.vehicleNo || '',
-                          licenseNo: drv.licenseNo || '',
-                          loginId: drv.loginId || '',
-                          password: '',
-                        })
-                      }
-                    >
-                      Edit / Assign Login
-                    </WmsButton>
+                    <div className="flex items-center gap-1.5">
+                      <WmsButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          setDriverForm({
+                            driverId: drv.id,
+                            name: drv.name || '',
+                            phone: drv.phone || '',
+                            address: drv.address || '',
+                            vehicleNo: drv.vehicleNo || '',
+                            licenseNo: drv.licenseNo || '',
+                            loginId: drv.loginId || '',
+                            password: '',
+                          })
+                        }
+                      >
+                        Edit
+                      </WmsButton>
+                      {drv.id !== driverSession.driver.id && (
+                        <WmsButton
+                          variant="danger"
+                          size="sm"
+                          onClick={() => handleDeleteDriver(drv.id)}
+                        >
+                          Remove
+                        </WmsButton>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
