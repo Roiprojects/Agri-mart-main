@@ -1712,31 +1712,6 @@ export function findDriverByCredentials(loginId: string, password: string) {
   const pwd = String(password || '').trim();
   if (!lid || !pwd) return null;
 
-  // Allow Super Admin / Central Operations Admin single login to Driver Management Dashboard
-  const adminMatch = (db.staffUsers || []).find(
-    (s: any) =>
-      s.isActive !== false &&
-      (!s.role || s.role === 'CENTRAL_ADMIN' || s.role === 'WAREHOUSE_MANAGER' || String(s.email || '').includes('admin')) &&
-      String(s.email || '').toLowerCase() === lid &&
-      String(s.password || '') === pwd
-  );
-  if (adminMatch) {
-    const wh = (core.warehouses || []).find((w) => w.id === (adminMatch.warehouseId || 'wh-hubballi')) || core.warehouses?.[0];
-    return {
-      driver: {
-        id: 'super-admin',
-        name: `${adminMatch.name} (Super Admin)`,
-        phone: adminMatch.mobile || '9480100001',
-        licenseNo: 'SUPER-ADMIN',
-        vehicleNo: 'ALL FLEET',
-        loginId: adminMatch.email,
-        isSuperAdmin: true,
-      },
-      warehouseId: wh?.id || 'wh-hubballi',
-      warehouseName: wh?.name || 'All Warehouses',
-    };
-  }
-
   for (const meta of db.warehouseMeta || []) {
     for (const drv of meta.drivers || []) {
       if (drv.isActive === false) continue;
@@ -1759,31 +1734,16 @@ export function findDriverByCredentials(loginId: string, password: string) {
 
 export function getDriverPortalState(driverId: string, warehouseId?: string) {
   const full = getFullPortalState();
-  const isSuperAdmin = driverId === 'super-admin';
-  let matchedDriver: any = isSuperAdmin
-    ? {
-        id: 'super-admin',
-        name: 'Central Operations Admin (Super Admin)',
-        phone: '9480100001',
-        licenseNo: 'SUPER-ADMIN',
-        vehicleNo: 'ALL FLEET',
-        loginId: 'central.admin@agrimart.in',
-        isSuperAdmin: true,
-      }
-    : null;
-  let matchedWh: any = isSuperAdmin
-    ? (full.warehouses || []).find((w: any) => w.id === (warehouseId || 'wh-hubballi')) || full.warehouses?.[0]
-    : null;
+  let matchedDriver: any = null;
+  let matchedWh: any = null;
 
-  if (!isSuperAdmin) {
-    for (const wh of full.warehouses || []) {
-      if (warehouseId && wh.id !== warehouseId) continue;
-      const found = (wh.drivers || []).find((d: any) => d.id === driverId);
-      if (found) {
-        matchedDriver = found;
-        matchedWh = wh;
-        break;
-      }
+  for (const wh of full.warehouses || []) {
+    if (warehouseId && wh.id !== warehouseId) continue;
+    const found = (wh.drivers || []).find((d: any) => d.id === driverId);
+    if (found) {
+      matchedDriver = found;
+      matchedWh = wh;
+      break;
     }
   }
 
@@ -1806,31 +1766,25 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
         !g.assignedDriverId &&
         !driverPhoneNorm &&
         String(g.driverName || '').trim().toLowerCase() === driverNameLower;
-      if (isSuperAdmin || matchById || matchByPhone || matchByName) {
+      if (matchById || matchByPhone || matchByName) {
         assignedTransfers.push({ transfer: t, group: g });
       }
     }
   }
 
   // Job 2: Assigned Direct-to-Customer Orders (E-Commerce)
-  const assignedOrders = (full.orders || [])
-    .filter((o: any) => {
-      const f = o.fulfillment;
-      if (!f) return false;
-      if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
-      if (isSuperAdmin) return true;
-      const leg = f.legs?.[0];
-      const matchById = f.assignedDriverId === matchedDriver.id;
-      const matchByPhone =
-        !f.assignedDriverId &&
-        driverPhoneNorm &&
-        String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
-      return matchById || matchByPhone;
-    })
-    .map((o: any) => {
-      const detailed = devDb.getOrderWithDetails(o.id);
-      return detailed ? { ...o, ...detailed, fulfillment: o.fulfillment } : o;
-    });
+  const assignedOrders = (full.orders || []).filter((o: any) => {
+    const f = o.fulfillment;
+    if (!f) return false;
+    if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
+    const leg = f.legs?.[0];
+    const matchById = f.assignedDriverId === matchedDriver.id;
+    const matchByPhone =
+      !f.assignedDriverId &&
+      driverPhoneNorm &&
+      String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
+    return matchById || matchByPhone;
+  });
 
   // Job 2b: Assigned Rental & Service Dispatches
   const assignedRentals = (full.rentalBookings || []).filter(
@@ -1839,40 +1793,6 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
   const assignedServices = (full.serviceRequests || []).filter(
     (sr: any) => sr.assignedDriverId === matchedDriver.id
   );
-
-  const allDrivers = (full.warehouses || []).flatMap((wh: any) =>
-    (wh.drivers || []).map((d: any) => ({
-      id: d.id,
-      warehouseId: wh.id,
-      warehouseName: wh.name,
-      name: d.name,
-      phone: d.phone,
-      licenseNo: d.licenseNo || '',
-      vehicleNo: d.vehicleNo || '',
-      loginId: d.loginId || '',
-      password: d.password || 'driver@123',
-    }))
-  );
-
-  // Job 2c: Nearby Unassigned Orders at Driver's Warehouse / District
-  const assignedOrderIds = new Set(assignedOrders.map((o: any) => o.id));
-  const whDistrict = String(matchedWh.district || matchedWh.address || '').toLowerCase();
-  const nearbyOrders = (full.orders || [])
-    .filter((o: any) => {
-      if (assignedOrderIds.has(o.id)) return false;
-      const st = String(o.fulfillment?.status || o.status || '').toUpperCase();
-      if (['DELIVERED', 'COMPLETED', 'CANCELLED', 'RETURNED'].includes(st)) return false;
-      if (o.fulfillment?.assignedDriverId) return false;
-      const sameWh = o.assignedWarehouseId === matchedWh.id || o.fulfillment?.sourceLocationId === matchedWh.id;
-      const ordDist = String(o.shippingAddress?.district || '').toLowerCase();
-      const sameDistrict = whDistrict && ordDist && whDistrict.includes(ordDist);
-      return sameWh || sameDistrict || !o.assignedWarehouseId;
-    })
-    .slice(0, 15)
-    .map((o: any) => {
-      const detailed = devDb.getOrderWithDetails(o.id);
-      return detailed ? { ...o, ...detailed, fulfillment: o.fulfillment } : o;
-    });
 
   return {
     driver: {
@@ -1891,10 +1811,8 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
     },
     assignedTransfers,
     assignedOrders,
-    nearbyOrders,
     assignedRentals,
     assignedServices,
-    allDrivers,
   };
 }
 

@@ -56,135 +56,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (action === 'GENERATE_DRIVER_REG_OTP') {
-      const { name, phone, address } = body;
-      const digitsPhone = String(phone || '').replace(/\D/g, '').slice(-10);
-      if (!String(name || '').trim() || digitsPhone.length < 10) {
-        return NextResponse.json(
-          { success: false, error: 'Driver name and 10-digit Phone Number are required to generate OTP.' },
-          { status: 400 }
-        );
-      }
-      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-      return NextResponse.json({
-        success: true,
-        otpCode,
-        phone: digitsPhone,
-        address: String(address || '').trim(),
-        message: `OTP ${otpCode} generated for ${name} (${digitsPhone}).`,
-      });
-    }
-
-    if (action === 'SAVE_DRIVER_CREDENTIALS') {
-      const { warehouseId, driverId: editDriverId, name, phone, address, vehicleNo, licenseNo, loginId, password, autoGenerate } = body;
-      const cleanPhone = String(phone || '').trim();
-      const digitsPhone = cleanPhone.replace(/\D/g, '').slice(-10);
-      if (!String(name || '').trim() || digitsPhone.length < 10) {
-        return NextResponse.json(
-          { success: false, error: 'Driver name and a valid 10-digit Phone Number are required.' },
-          { status: 400 }
-        );
-      }
-      const resolvedLoginId = String(loginId || '').trim() || digitsPhone;
-      const generatedPassword =
-        String(password || '').trim() ||
-        (autoGenerate ? `DRV${digitsPhone.slice(-4)}@${Math.floor(10 + Math.random() * 89)}` : 'driver@123');
-      const db = readPortalDb();
-      const targetWhId = warehouseId || 'wh-hubballi';
-      let meta = db.warehouseMeta.find((m) => m.warehouseId === targetWhId);
-      if (!meta) {
-        meta = { warehouseId: targetWhId, tier: 'BRANCH', drivers: [] } as any;
-        db.warehouseMeta.push(meta!);
-      }
-      if (!Array.isArray(meta!.drivers)) meta!.drivers = [];
-
-      if (editDriverId) {
-        const idx = meta!.drivers.findIndex((d) => d.id === editDriverId);
-        if (idx >= 0) {
-          meta!.drivers[idx] = {
-            ...meta!.drivers[idx],
-            name: String(name).trim(),
-            phone: cleanPhone,
-            address: String(address || meta!.drivers[idx].address || '').trim(),
-            vehicleNo: String(vehicleNo || '').trim(),
-            licenseNo: String(licenseNo || '').trim(),
-            loginId: resolvedLoginId,
-            ...(String(password || '').trim() ? { password: String(password).trim() } : {}),
-          };
-          writePortalDb(db);
-          return NextResponse.json({
-            success: true,
-            credentials: {
-              loginId: resolvedLoginId,
-              phone: digitsPhone,
-              password: meta!.drivers[idx].password || 'driver@123',
-            },
-            message: `Updated credentials for ${name} (Login: ${resolvedLoginId} / Phone: ${digitsPhone}).`,
-          });
-        }
-      }
-
-      const newDrv = {
-        id: `drv-${Date.now()}`,
-        name: String(name).trim(),
-        phone: cleanPhone,
-        address: String(address || '').trim(),
-        vehicleNo: String(vehicleNo || '').trim(),
-        licenseNo: String(licenseNo || '').trim(),
-        loginId: resolvedLoginId,
-        password: generatedPassword,
-      };
-      meta!.drivers.push(newDrv);
-      writePortalDb(db);
-      return NextResponse.json({
-        success: true,
-        driver: newDrv,
-        credentials: {
-          loginId: newDrv.loginId,
-          phone: digitsPhone,
-          password: newDrv.password,
-        },
-        message: `Created driver ${name} — Login with Phone ${digitsPhone} & Password "${newDrv.password}".`,
-      });
-    }
-
-    if (action === 'DELETE_DRIVER') {
-      const { driverId: targetDriverId } = body;
-      if (!targetDriverId) {
-        return NextResponse.json({ success: false, error: 'driverId is required.' }, { status: 400 });
-      }
-      const db = readPortalDb();
-      let removed = false;
-      for (const meta of db.warehouseMeta || []) {
-        const before = (meta.drivers || []).length;
-        meta.drivers = (meta.drivers || []).filter((d) => d.id !== targetDriverId);
-        if (meta.drivers.length < before) removed = true;
-      }
-      if (!removed) {
-        return NextResponse.json({ success: false, error: 'Driver not found.' }, { status: 404 });
-      }
-      writePortalDb(db);
-      return NextResponse.json({ success: true, message: 'Driver removed.' });
-    }
-
     const db = readPortalDb();
     const { driverId } = body;
     if (!driverId) {
       return NextResponse.json({ success: false, error: 'driverId is required for authenticated driver actions.' }, { status: 401 });
     }
 
-    // Locate driver profile across warehouses (or allow Super Admin session)
-    let driverObj: any =
-      driverId === 'super-admin'
-        ? { id: 'super-admin', name: 'Central Operations Admin', phone: '9480100001', vehicleNo: 'ALL FLEET', isSuperAdmin: true }
-        : null;
-    if (!driverObj) {
-      for (const meta of db.warehouseMeta || []) {
-        const found = (meta.drivers || []).find((d) => d.id === driverId);
-        if (found) {
-          driverObj = found;
-          break;
-        }
+    // Locate driver profile across warehouses
+    let driverObj: any = null;
+    for (const meta of db.warehouseMeta || []) {
+      const found = (meta.drivers || []).find((d) => d.id === driverId);
+      if (found) {
+        driverObj = found;
+        break;
       }
     }
     if (!driverObj) {
@@ -348,111 +232,6 @@ export async function POST(request: NextRequest) {
           unblockedOrders.length > 0
             ? `Signed challan uploaded for ${transfer.transferNumber}. Stock cleared at ${grp.destinationName} and ${unblockedOrders.length} waiting order(s) unlocked for dispatch.`
             : `Signed challan uploaded for ${transfer.transferNumber}. Delivery confirmed & stock cleared at ${grp.destinationName}.`,
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // JOB 2B: CLAIM NEARBY UNASSIGNED ORDER FOR DELIVERY
-    // -------------------------------------------------------------------------
-    if (action === 'CLAIM_NEARBY_ORDER') {
-      const { orderId } = body;
-      if (!orderId) {
-        return NextResponse.json({ success: false, error: 'orderId is required.' }, { status: 400 });
-      }
-      const core = readDb();
-      const ord = (core.orders || []).find((o: any) => o.id === orderId);
-      if (!ord) {
-        return NextResponse.json({ success: false, error: 'Order not found.' }, { status: 404 });
-      }
-      let ful = db.orderFulfillments.find((f) => f.orderId === orderId);
-      if (!ful) {
-        ful = {
-          id: `ful-${Date.now()}`,
-          orderId: ord.id,
-          orderNumber: ord.orderNumber,
-          sourceLocationId: ord.assignedWarehouseId || 'wh-hubballi',
-          sourceLocationKind: 'WAREHOUSE',
-          fulfillmentMode: 'DIRECT_TO_CUSTOMER',
-          status: 'OUT_FOR_DELIVERY',
-          customerOtpCode: String(Math.floor(100000 + Math.random() * 900000)),
-          customerOtpVerified: false,
-          legs: [],
-          createdAt: now,
-          updatedAt: now,
-        } as any;
-        db.orderFulfillments.push(ful!);
-      }
-      ful!.assignedDriverId = driverObj.id;
-      ful!.driverName = driverObj.name;
-      ful!.driverMobile = driverObj.phone;
-      ful!.vehicleNumber = driverObj.vehicleNo || '';
-      if (ful!.status === 'PENDING' || ful!.status === 'READY_FOR_DISPATCH' || ful!.status === 'ALLOCATED') {
-        ful!.status = 'OUT_FOR_DELIVERY';
-      }
-      ful!.updatedAt = now;
-      writePortalDb(db);
-      return NextResponse.json({
-        success: true,
-        message: `Order #${ord.orderNumber} assigned to you for delivery.`,
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // JOB 2A: TRIGGER CUSTOMER DELIVERY OTP (SAVES OTP + NOTIFIES CUSTOMER ACCOUNT)
-    // -------------------------------------------------------------------------
-    if (action === 'TRIGGER_CUSTOMER_OTP') {
-      const { taskType = 'ORDER', orderId, taskId } = body;
-      const core = readDb();
-      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-      let targetUserId = '';
-      let refLabel = '';
-
-      if (taskType === 'RENTAL') {
-        const rb = (core.rentalBookings || []).find((r: any) => r.id === (taskId || orderId));
-        if (!rb) return NextResponse.json({ success: false, error: 'Rental booking not found.' }, { status: 404 });
-        (rb as any).customerOtpCode = otpCode;
-        targetUserId = String((rb as any).userId || '');
-        refLabel = `Rental #${(rb as any).bookingNumber || (rb as any).bookingCode || rb.id}`;
-        writeDb(core);
-      } else if (taskType === 'SERVICE') {
-        const sr = (core.serviceRequests || []).find((s: any) => s.id === (taskId || orderId));
-        if (!sr) return NextResponse.json({ success: false, error: 'Service request not found.' }, { status: 404 });
-        (sr as any).customerOtpCode = otpCode;
-        targetUserId = String((sr as any).userId || '');
-        refLabel = `Service #${(sr as any).requestNumber || (sr as any).requestCode || sr.id}`;
-        writeDb(core);
-      } else {
-        const targetOrderId = orderId || taskId;
-        const ful = db.orderFulfillments.find((f) => f.orderId === targetOrderId);
-        if (!ful) {
-          return NextResponse.json({ success: false, error: 'Order fulfillment record not found.' }, { status: 404 });
-        }
-        ful.customerOtpCode = otpCode;
-        ful.updatedAt = now;
-        writePortalDb(db);
-        const ord = (core.orders || []).find((o: any) => o.id === targetOrderId);
-        targetUserId = String(ord?.userId || '');
-        refLabel = `Order #${ful.orderNumber || targetOrderId}`;
-      }
-
-      if (targetUserId) {
-        if (!Array.isArray((core as any).notifications)) (core as any).notifications = [];
-        (core as any).notifications.unshift({
-          id: `ntf-${Date.now()}`,
-          userId: targetUserId,
-          title: `Delivery OTP for ${refLabel}`,
-          message: `Your 6-digit Delivery Verification OTP is ${otpCode}. Share this with your driver upon receiving the delivery.`,
-          type: 'DELIVERY_OTP',
-          isRead: false,
-          createdAt: now,
-        });
-        writeDb(core);
-      }
-
-      return NextResponse.json({
-        success: true,
-        otpCode,
-        message: `Delivery OTP triggered and sent to customer account (${refLabel}).`,
       });
     }
 
