@@ -154,6 +154,39 @@ export async function PUT(request: Request) {
   }
 }
 
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const list = ensureGstProfiles();
+    const profile = list.find((g: any) => g.id === body.id);
+    if (!profile) {
+      return NextResponse.json({ success: false, error: 'GST profile not found.' }, { status: 404 });
+    }
+    const products = (devDb as any).data.products || [];
+    for (const p of products) {
+      p.taxCategory = profile.name;
+      p.gstDisplayName = profile.name;
+      p.gstRate = Number(profile.gstRate ?? 5);
+      p.cgstRate = Number(profile.cgstRate ?? 2.5);
+      p.sgstRate = Number(profile.sgstRate ?? 2.5);
+      if (profile.hsnCode) p.hsnCode = profile.hsnCode;
+      p.showGstOnInvoice = profile.showGstOnInvoice !== false;
+      p.showHsnOnInvoice = profile.showHsnOnInvoice !== false;
+    }
+    list.forEach((g: any) => {
+      g.isDefault = g.id === profile.id;
+    });
+    (devDb as any).save?.();
+    return NextResponse.json({
+      success: true,
+      updatedCount: products.length,
+      message: `Applied "${profile.name}" to all ${products.length} products in the catalogue.`,
+    });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err?.message || 'Failed to apply GST globally' }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

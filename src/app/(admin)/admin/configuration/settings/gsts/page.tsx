@@ -161,6 +161,25 @@ export default function AdminGstsPage() {
     fetchGsts();
   };
 
+  const handleApplyToAll = async (g: GstProfile) => {
+    setSaving(true);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/gsts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: g.id }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setNotice(json.message || `Applied "${g.name}" to all products.`);
+        fetchGsts();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-4 max-w-full text-slate-800 pb-20 font-sans relative">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -329,6 +348,14 @@ export default function AdminGstsPage() {
                   <td className="py-3 px-4 font-mono">{g.cgstRate}%</td>
                   <td className="py-3 px-4 font-mono text-slate-600">{g.hsnCode || '—'}</td>
                   <td className="py-3 px-4 text-right space-x-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleApplyToAll(g)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Apply to All
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEdit(g)}
