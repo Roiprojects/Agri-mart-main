@@ -56,6 +56,54 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (action === 'SAVE_DRIVER_CREDENTIALS') {
+      const { warehouseId, driverId: editDriverId, name, phone, vehicleNo, licenseNo, loginId, password } = body;
+      if (!String(name || '').trim() || !String(loginId || '').trim()) {
+        return NextResponse.json(
+          { success: false, error: 'Driver name and Email / Login ID are required.' },
+          { status: 400 }
+        );
+      }
+      const db = readPortalDb();
+      const targetWhId = warehouseId || 'wh-hubballi';
+      let meta = db.warehouseMeta.find((m) => m.warehouseId === targetWhId);
+      if (!meta) {
+        meta = { warehouseId: targetWhId, tier: 'BRANCH', drivers: [] } as any;
+        db.warehouseMeta.push(meta!);
+      }
+      if (!Array.isArray(meta!.drivers)) meta!.drivers = [];
+
+      if (editDriverId) {
+        const idx = meta!.drivers.findIndex((d) => d.id === editDriverId);
+        if (idx >= 0) {
+          meta!.drivers[idx] = {
+            ...meta!.drivers[idx],
+            name: String(name).trim(),
+            phone: String(phone || meta!.drivers[idx].phone || '').trim(),
+            vehicleNo: String(vehicleNo || '').trim(),
+            licenseNo: String(licenseNo || '').trim(),
+            loginId: String(loginId).trim(),
+            ...(String(password || '').trim() ? { password: String(password).trim() } : {}),
+          };
+          writePortalDb(db);
+          return NextResponse.json({ success: true, message: `Updated credentials for ${name}.` });
+        }
+      }
+
+      const newDrv = {
+        id: `drv-${Date.now()}`,
+        name: String(name).trim(),
+        phone: String(phone || '').trim(),
+        vehicleNo: String(vehicleNo || '').trim(),
+        licenseNo: String(licenseNo || '').trim(),
+        loginId: String(loginId).trim(),
+        password: String(password || 'driver@123').trim(),
+      };
+      meta!.drivers.push(newDrv);
+      writePortalDb(db);
+      return NextResponse.json({ success: true, driver: newDrv, message: `Assigned login credentials for ${name}.` });
+    }
+
     const db = readPortalDb();
     const { driverId } = body;
     if (!driverId) {

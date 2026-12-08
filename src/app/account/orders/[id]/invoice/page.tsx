@@ -237,12 +237,27 @@ export default function OrderInvoicePage() {
                 {orderStatus.replace(/_/g, ' ')}
               </strong>
             </div>
-            <div className="text-[11px] text-slate-500">
-              Payment Status:{' '}
+            <div className="text-[11px] text-slate-600 flex flex-wrap items-center justify-end gap-1.5">
+              <span>Payment Mode:</span>
+              <span
+                className={`px-2 py-0.5 rounded font-bold text-[10px] uppercase ${
+                  String(order.paymentMethod || '').toUpperCase() === 'COD'
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                    : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                }`}
+              >
+                {String(order.paymentMethod || '').toUpperCase() === 'COD'
+                  ? 'Cash on Delivery (COD)'
+                  : String(order.paymentMethod || '').toUpperCase() === 'UPI'
+                  ? 'Google Pay / UPI'
+                  : String(order.paymentMethod || '').toUpperCase() === 'CARD'
+                  ? 'Credit / Debit Card'
+                  : order.paymentMethod || 'Online Payment'}
+              </span>
+              <span>•</span>
               <strong className={activePaymentStatus === 'REFUNDED' || activePaymentStatus === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}>
                 {activePaymentStatus}
-              </strong>{' '}
-              ({order.paymentMethod})
+              </strong>
             </div>
           </div>
         </div>

@@ -16,11 +16,17 @@ import {
   Wrench,
   Sprout,
   Upload,
+  FileText,
+  Users,
+  UserPlus,
+  CreditCard,
+  Banknote,
+  ExternalLink,
 } from 'lucide-react';
 import { WmsButton } from '@/components/wms/WmsButton';
 import { WmsDialog } from '@/components/wms/WmsDialog';
 
-type DriverTab = 'transfers' | 'customers';
+type DriverTab = 'transfers' | 'customers' | 'drivers';
 
 const SESSION_KEY = 'agrimart_driver_session_v1';
 
@@ -35,7 +41,19 @@ export default function DriverDeliveryPortalPage() {
     assignedOrders: any[];
     assignedRentals: any[];
     assignedServices: any[];
+    allDrivers?: any[];
   } | null>(null);
+  const [billModal, setBillModal] = useState<any | null>(null);
+  const [driverForm, setDriverForm] = useState({
+    driverId: '',
+    name: '',
+    phone: '',
+    vehicleNo: '',
+    licenseNo: '',
+    loginId: '',
+    password: '',
+  });
+  const [savingDriver, setSavingDriver] = useState(false);
 
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
@@ -215,6 +233,67 @@ export default function DriverDeliveryPortalPage() {
       notify('err', err.message || 'Network error');
     } finally {
       setTriggeringOtp(false);
+    }
+  };
+
+  const triggerCustomerOtpDirect = async (taskType: 'ORDER' | 'RENTAL' | 'SERVICE', id: string, refNumber: string, customerName: string, subtitle: string) => {
+    if (!driverSession) return;
+    setOtpInput('');
+    setTriggeredOtp(null);
+    setOtpModal({ taskType, id, refNumber, customerName, subtitle });
+    setTriggeringOtp(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'TRIGGER_CUSTOMER_OTP',
+          driverId: driverSession.driver.id,
+          taskType,
+          orderId: id,
+          taskId: id,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Failed to trigger OTP');
+        return;
+      }
+      setTriggeredOtp(String(json.otpCode || ''));
+      notify('ok', json.message || 'OTP sent to customer account!');
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setTriggeringOtp(false);
+    }
+  };
+
+  const handleSaveDriverCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverSession) return;
+    setSavingDriver(true);
+    try {
+      const res = await fetch('/api/driver/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'SAVE_DRIVER_CREDENTIALS',
+          warehouseId: driverSession.warehouse.id,
+          ...driverForm,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        notify('err', json.error || 'Failed to save driver credentials');
+        return;
+      }
+      notify('ok', json.message || 'Driver credentials saved!');
+      setDriverForm({ driverId: '', name: '', phone: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' });
+      await loadDriverState(driverSession.driver.id, driverSession.warehouse.id);
+    } catch (err: any) {
+      notify('err', err.message || 'Network error');
+    } finally {
+      setSavingDriver(false);
     }
   };
 
@@ -413,8 +492,40 @@ export default function DriverDeliveryPortalPage() {
           </div>
         </header>
 
-        {/* Two Core Jobs Tab Switcher */}
-        <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs p-1.5 grid grid-cols-2 gap-1.5">
+        {/* Driver Dashboard Summary Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-3 shadow-2xs">
+            <div className="text-[11px] font-medium text-slate-500">Pending Deliveries</div>
+            <div className="text-xl font-bold text-slate-900 mt-0.5">{pendingCustomerCount}</div>
+          </div>
+          <div className="bg-white border border-slate-200/80 rounded-xl p-3 shadow-2xs">
+            <div className="text-[11px] font-medium text-slate-500">Completed Deliveries</div>
+            <div className="text-xl font-bold text-emerald-700 mt-0.5">
+              {orders.filter((o) => o.fulfillment?.status === 'DELIVERED').length}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200/80 rounded-xl p-3 shadow-2xs">
+            <div className="text-[11px] font-medium text-slate-500">COD to Collect</div>
+            <div className="text-xl font-bold text-amber-700 mt-0.5">
+              ₹
+              {orders
+                .filter(
+                  (o) =>
+                    o.fulfillment?.status !== 'DELIVERED' &&
+                    String(o.paymentMethod || '').toUpperCase() === 'COD'
+                )
+                .reduce((s, o) => s + Number(o.totalAmount || 0), 0)
+                .toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200/80 rounded-xl p-3 shadow-2xs">
+            <div className="text-[11px] font-medium text-slate-500">Stock Transfers</div>
+            <div className="text-xl font-bold text-slate-900 mt-0.5">{pendingTransferCount}</div>
+          </div>
+        </div>
+
+        {/* Driver Portal Tab Switcher */}
+        <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs p-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => setActiveTab('transfers')}
@@ -448,6 +559,19 @@ export default function DriverDeliveryPortalPage() {
               }`}
             >
               {pendingCustomerCount} pending
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('drivers')}
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'drivers' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>3. Drivers &amp; Credentials</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+              {(portalState?.allDrivers || []).length}
             </span>
           </button>
         </div>
@@ -606,33 +730,81 @@ export default function DriverDeliveryPortalPage() {
                         <div className="text-[11px] text-slate-500">
                           {(o.items || []).map((it: any) => `${it.productName} × ${it.quantity}`).join(', ')}
                         </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                              String(o.paymentMethod || '').toUpperCase() === 'COD'
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            }`}
+                          >
+                            {String(o.paymentMethod || '').toUpperCase() === 'COD' ? (
+                              <Banknote className="w-3 h-3" />
+                            ) : (
+                              <CreditCard className="w-3 h-3" />
+                            )}
+                            {String(o.paymentMethod || '').toUpperCase() === 'COD'
+                              ? `Cash on Delivery — Collect ₹${Number(o.totalAmount || 0).toLocaleString('en-IN')}`
+                              : `Paid via ${
+                                  String(o.paymentMethod || '').toUpperCase() === 'UPI'
+                                    ? 'Google Pay / UPI'
+                                    : o.paymentMethod || 'Online'
+                                } • ₹${Number(o.totalAmount || 0).toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="shrink-0">
+                      <div className="shrink-0 flex flex-wrap items-center gap-2">
+                        <WmsButton
+                          variant="secondary"
+                          size="sm"
+                          icon={<FileText className="w-3.5 h-3.5" />}
+                          onClick={() => setBillModal(o)}
+                        >
+                          View Bill
+                        </WmsButton>
                         {isDelivered ? (
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
                             <CheckCircle2 className="w-4 h-4" /> Delivered ({ful.deliveryReceiptNumber || 'OTP Verified'})
                           </span>
                         ) : (
-                          <WmsButton
-                            variant="success"
-                            size="md"
-                            icon={<ShieldCheck className="w-4 h-4" />}
-                            onClick={() => {
-                              setOtpInput('');
-                              setTriggeredOtp(null);
-                              setOtpModal({
-                                taskType: 'ORDER',
-                                id: o.id,
-                                refNumber: `#${o.orderNumber}`,
-                                customerName: o.shippingAddress?.fullName || 'Customer',
-                                subtitle: 'Ask the customer for their 6-digit Delivery OTP to confirm handover.',
-                                customerOtpCode: o.fulfillment?.customerOtpCode,
-                              });
-                            }}
-                          >
-                            Enter Customer OTP
-                          </WmsButton>
+                          <>
+                            <WmsButton
+                              variant="primary"
+                              size="sm"
+                              icon={<KeyRound className="w-3.5 h-3.5" />}
+                              onClick={() =>
+                                triggerCustomerOtpDirect(
+                                  'ORDER',
+                                  o.id,
+                                  `#${o.orderNumber}`,
+                                  o.shippingAddress?.fullName || 'Customer',
+                                  'Ask the customer for their 6-digit Delivery OTP to confirm handover.'
+                                )
+                              }
+                            >
+                              Trigger OTP
+                            </WmsButton>
+                            <WmsButton
+                              variant="success"
+                              size="sm"
+                              icon={<ShieldCheck className="w-3.5 h-3.5" />}
+                              onClick={() => {
+                                setOtpInput('');
+                                setTriggeredOtp(null);
+                                setOtpModal({
+                                  taskType: 'ORDER',
+                                  id: o.id,
+                                  refNumber: `#${o.orderNumber}`,
+                                  customerName: o.shippingAddress?.fullName || 'Customer',
+                                  subtitle: 'Ask the customer for their 6-digit Delivery OTP to confirm handover.',
+                                  customerOtpCode: o.fulfillment?.customerOtpCode,
+                                });
+                              }}
+                            >
+                              Enter OTP
+                            </WmsButton>
+                          </>
                         )}
                       </div>
                     </div>
@@ -838,6 +1010,267 @@ export default function DriverDeliveryPortalPage() {
               </WmsButton>
             </div>
           </form>
+        )}
+      </WmsDialog>
+
+        {/* JOB 3: DRIVERS & CREDENTIALS DASHBOARD */}
+        {activeTab === 'drivers' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-emerald-600" /> Registered Drivers &amp; Login IDs
+                </h2>
+                <span className="text-[11px] text-slate-500">
+                  {(portalState?.allDrivers || []).length} driver(s)
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100 text-xs">
+                {(portalState?.allDrivers || []).map((drv: any) => (
+                  <div key={drv.id} className="p-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
+                    <div>
+                      <div className="font-bold text-slate-900">{drv.name}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {drv.warehouseName} • {drv.phone} • Vehicle: <span className="font-mono">{drv.vehicleNo || '—'}</span>
+                        {drv.licenseNo ? ` • Lic: ${drv.licenseNo}` : ''}
+                      </div>
+                      <div className="text-[11px] text-emerald-800 font-mono mt-0.5">
+                        Email / Login ID: <strong>{drv.loginId || 'Not Assigned'}</strong>
+                      </div>
+                    </div>
+                    <WmsButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setDriverForm({
+                          driverId: drv.id,
+                          name: drv.name || '',
+                          phone: drv.phone || '',
+                          vehicleNo: drv.vehicleNo || '',
+                          licenseNo: drv.licenseNo || '',
+                          loginId: drv.loginId || '',
+                          password: '',
+                        })
+                      }
+                    >
+                      Edit / Assign Login
+                    </WmsButton>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSaveDriverCredentials}
+              className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 space-y-3 text-xs h-fit"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <UserPlus className="w-4 h-4 text-emerald-600" />
+                  {driverForm.driverId ? 'Edit Driver & Login Credentials' : 'Add Driver & Assign Email Login'}
+                </h3>
+                {driverForm.driverId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDriverForm({ driverId: '', name: '', phone: '', vehicleNo: '', licenseNo: '', loginId: '', password: '' })
+                    }
+                    className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Driver Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={driverForm.name}
+                  onChange={(e) => setDriverForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Ramesh Naik"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-emerald-600"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Mobile *</label>
+                  <input
+                    type="text"
+                    required
+                    value={driverForm.phone}
+                    onChange={(e) => setDriverForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="9845071234"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Vehicle Number</label>
+                  <input
+                    type="text"
+                    value={driverForm.vehicleNo}
+                    onChange={(e) => setDriverForm((p) => ({ ...p, vehicleNo: e.target.value }))}
+                    placeholder="KA-25-AB-4421"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Driving License No</label>
+                <input
+                  type="text"
+                  value={driverForm.licenseNo}
+                  onChange={(e) => setDriverForm((p) => ({ ...p, licenseNo: e.target.value }))}
+                  placeholder="DL-KA25-2021-00912"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Assigned Email ID (Portal Login) *</label>
+                <input
+                  type="email"
+                  required
+                  value={driverForm.loginId}
+                  onChange={(e) => setDriverForm((p) => ({ ...p, loginId: e.target.value }))}
+                  placeholder="driver.name@agrimart.in"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Portal Password {driverForm.driverId ? '(leave blank to keep current)' : '(default: driver@123)'}
+                </label>
+                <input
+                  type="text"
+                  value={driverForm.password}
+                  onChange={(e) => setDriverForm((p) => ({ ...p, password: e.target.value }))}
+                  placeholder="driver@123"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono outline-none focus:border-emerald-600"
+                />
+              </div>
+              <WmsButton type="submit" variant="success" loading={savingDriver} className="w-full justify-center">
+                {driverForm.driverId ? 'Update Driver & Credentials' : 'Create Driver & Assign Email Login'}
+              </WmsButton>
+            </form>
+          </div>
+        )}
+
+      {/* Modal: Driver Order Bill Preview (Matches Billing System + Payment Mode) */}
+      <WmsDialog
+        open={Boolean(billModal)}
+        onClose={() => setBillModal(null)}
+        title={billModal ? `Order Bill — #${billModal.orderNumber}` : 'Order Bill'}
+        subtitle={billModal ? `Customer: ${billModal.shippingAddress?.fullName || 'Customer'} (${billModal.shippingAddress?.mobile || ''})` : ''}
+        maxWidthClass="max-w-lg"
+      >
+        {billModal && (
+          <div className="space-y-3 text-xs">
+            <div
+              className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                String(billModal.paymentMethod || '').toUpperCase() === 'COD'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold">
+                {String(billModal.paymentMethod || '').toUpperCase() === 'COD' ? (
+                  <Banknote className="w-4 h-4 text-amber-700 shrink-0" />
+                ) : (
+                  <CreditCard className="w-4 h-4 text-emerald-700 shrink-0" />
+                )}
+                <span>
+                  Payment Mode:{' '}
+                  {String(billModal.paymentMethod || '').toUpperCase() === 'COD'
+                    ? 'Cash on Delivery (COD)'
+                    : String(billModal.paymentMethod || '').toUpperCase() === 'UPI'
+                    ? 'Google Pay / UPI'
+                    : String(billModal.paymentMethod || '').toUpperCase() === 'CARD'
+                    ? 'Credit / Debit Card'
+                    : billModal.paymentMethod || 'Online Payment'}
+                </span>
+              </div>
+              <span className="px-2 py-0.5 rounded bg-white border text-[10px] font-extrabold uppercase">
+                {String(billModal.paymentMethod || '').toUpperCase() === 'COD'
+                  ? `Collect ₹${Number(billModal.totalAmount || 0).toLocaleString('en-IN')}`
+                  : billModal.paymentStatus || 'PAID'}
+              </span>
+            </div>
+
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 font-bold text-slate-800">
+                Order Items ({(billModal.items || []).length})
+              </div>
+              <div className="p-3.5 space-y-2.5 divide-y divide-slate-100">
+                {(billModal.items || []).map((it: any, idx: number) => (
+                  <div key={it.id || idx} className={idx > 0 ? 'pt-2.5 flex justify-between gap-2' : 'flex justify-between gap-2'}>
+                    <div>
+                      <div className="font-bold text-slate-900">{it.productName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        SKU: {it.sku || 'AGRI-ITEM'}
+                        {it.variantTitle ? ` • ${it.variantTitle}` : ''}
+                      </div>
+                      {Array.isArray(it.specifications) && it.specifications.length > 0 && (
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          {it.specifications.map((s: any) => `${s.label}: ${s.value}`).join(' • ')}
+                        </div>
+                      )}
+                      {it.discountName && (
+                        <div className="text-[10px] font-semibold text-emerald-700 mt-0.5">
+                          Discount: {it.discountName}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-bold text-slate-900">
+                        ₹{Number(it.totalPrice ?? (it.originalUnitPrice ?? it.unitPrice ?? 0) * (it.quantity || 1)).toLocaleString('en-IN')}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {it.quantity || 1} × ₹{Number(it.originalUnitPrice ?? it.unitPrice ?? 0).toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="bg-slate-50/60 border-t border-slate-200 px-3.5 py-3 space-y-1 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span>₹{Number(billModal.subtotalAmount || 0).toLocaleString('en-IN')}</span>
+                </div>
+                {Number(billModal.discountAmount || 0) > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Discount</span>
+                    <span>-₹{Number(billModal.discountAmount || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-slate-600">
+                  <span>Delivery Fee</span>
+                  <span>₹{Number(billModal.deliveryFee || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Tax / GST (5%)</span>
+                  <span>₹{Number(billModal.taxAmount || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between font-extrabold text-sm text-slate-900 pt-1.5 border-t border-slate-200">
+                  <span>Total Amount</span>
+                  <span className="text-emerald-700">₹{Number(billModal.totalAmount || 0).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center pt-1">
+              <a
+                href={`/account/orders/${billModal.id}/invoice`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#2489c5] hover:underline font-semibold"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Open Full Printable Invoice
+              </a>
+              <WmsButton type="button" onClick={() => setBillModal(null)}>
+                Close
+              </WmsButton>
+            </div>
+          </div>
         )}
       </WmsDialog>
 

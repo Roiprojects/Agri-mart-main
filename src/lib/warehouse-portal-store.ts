@@ -1773,18 +1773,23 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
   }
 
   // Job 2: Assigned Direct-to-Customer Orders (E-Commerce)
-  const assignedOrders = (full.orders || []).filter((o: any) => {
-    const f = o.fulfillment;
-    if (!f) return false;
-    if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
-    const leg = f.legs?.[0];
-    const matchById = f.assignedDriverId === matchedDriver.id;
-    const matchByPhone =
-      !f.assignedDriverId &&
-      driverPhoneNorm &&
-      String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
-    return matchById || matchByPhone;
-  });
+  const assignedOrders = (full.orders || [])
+    .filter((o: any) => {
+      const f = o.fulfillment;
+      if (!f) return false;
+      if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
+      const leg = f.legs?.[0];
+      const matchById = f.assignedDriverId === matchedDriver.id;
+      const matchByPhone =
+        !f.assignedDriverId &&
+        driverPhoneNorm &&
+        String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
+      return matchById || matchByPhone;
+    })
+    .map((o: any) => {
+      const detailed = devDb.getOrderWithDetails(o.id);
+      return detailed ? { ...o, ...detailed, fulfillment: o.fulfillment } : o;
+    });
 
   // Job 2b: Assigned Rental & Service Dispatches
   const assignedRentals = (full.rentalBookings || []).filter(
@@ -1792,6 +1797,20 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
   );
   const assignedServices = (full.serviceRequests || []).filter(
     (sr: any) => sr.assignedDriverId === matchedDriver.id
+  );
+
+  const allDrivers = (full.warehouses || []).flatMap((wh: any) =>
+    (wh.drivers || []).map((d: any) => ({
+      id: d.id,
+      warehouseId: wh.id,
+      warehouseName: wh.name,
+      name: d.name,
+      phone: d.phone,
+      licenseNo: d.licenseNo || '',
+      vehicleNo: d.vehicleNo || '',
+      loginId: d.loginId || '',
+      password: d.password || 'driver@123',
+    }))
   );
 
   return {
@@ -1813,6 +1832,7 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
     assignedOrders,
     assignedRentals,
     assignedServices,
+    allDrivers,
   };
 }
 
