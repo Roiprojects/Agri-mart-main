@@ -129,6 +129,28 @@
       "activatedAt": "2026-11-27T19:13:27.915Z",
       "loginId": "lake.franchisee@agrimart.in",
       "password": "staff@123"
+    },
+    {
+      "id": "staff-wh-haveri",
+      "name": "Basavaraj Channur",
+      "email": "haveri.manager@agrimart.in",
+      "mobile": "9448244556",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-haveri",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T07:10:06.976Z",
+      "activatedAt": "2026-12-09T07:10:06.976Z",
+      "loginId": "haveri.manager@agrimart.in",
+      "password": "warehouse@123"
     }
   ],
   "carriers": [
@@ -4148,6 +4170,27 @@
   ],
   "orderFulfillments": [
     {
+      "orderId": "ord-1796798323636",
+      "orderNumber": "AGM-2026-8283",
+      "routePattern": "CARRIER_DIRECT",
+      "sourceLocationId": "wh-haveri",
+      "status": "WAITING_FOR_STOCK",
+      "assignedViaOutOfStockOverride": true,
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "wh-hubballi",
+          "fromName": "Hubballi Central Dark Warehouse",
+          "toId": "CUSTOMER",
+          "toName": "shriknath k k",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DISPATCH"
+        }
+      ],
+      "updatedAt": "2026-12-09T06:51:25.628Z"
+    },
+    {
       "orderId": "ord-1796643680939",
       "orderNumber": "AGM-2026-6470",
       "routePattern": "FRANCHISEE_DIRECT",
@@ -4193,8 +4236,8 @@
           "vehicleNumber": "KA01F0300"
         }
       ],
-      "updatedAt": "2026-12-08T09:40:01.194Z",
-      "customerOtpCode": "440836",
+      "updatedAt": "2026-12-08T11:19:20.583Z",
+      "customerOtpCode": "693201",
       "driverName": "raju",
       "driverMobile": "8711073448",
       "vehicleNumber": "KA01F0300",

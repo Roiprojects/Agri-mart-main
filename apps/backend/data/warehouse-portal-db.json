@@ -118,6 +118,28 @@
       "activatedAt": "2026-11-27T19:13:27.915Z",
       "loginId": "lake.franchisee@agrimart.in",
       "password": "staff@123"
+    },
+    {
+      "id": "staff-wh-haveri",
+      "name": "Basavaraj Channur",
+      "email": "haveri.manager@agrimart.in",
+      "mobile": "9448244556",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-haveri",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T07:10:06.976Z",
+      "activatedAt": "2026-12-09T07:10:06.976Z",
+      "loginId": "haveri.manager@agrimart.in",
+      "password": "warehouse@123"
     }
   ],
   "carriers": [
