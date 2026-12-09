@@ -218,8 +218,13 @@ export default function OrdersDispatchModulePage() {
                           <td className="py-3 px-3">
                             <div className="font-semibold text-slate-900">{o.shippingAddress?.fullName || o.user?.name}</div>
                             <div className="text-[11px] text-slate-500">
-                              {o.shippingAddress?.district} {o.shippingAddress?.pincode ? `(${o.shippingAddress.pincode})` : ''}
+                              <span className="font-semibold text-slate-700">Ship:</span> {o.shippingAddress?.addressLine ? `${o.shippingAddress.addressLine}, ` : ''}{o.shippingAddress?.district} {o.shippingAddress?.pincode ? `(${o.shippingAddress.pincode})` : ''}
                             </div>
+                            {o.billingAddress && (
+                              <div className="text-[11px] text-slate-400">
+                                <span className="font-semibold text-slate-600">Bill:</span> {o.billingAddress.fullName || o.shippingAddress?.fullName} • {o.billingAddress.district} {o.billingAddress.pincode ? `(${o.billingAddress.pincode})` : ''}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-3">
                             <div className="flex flex-wrap gap-1">

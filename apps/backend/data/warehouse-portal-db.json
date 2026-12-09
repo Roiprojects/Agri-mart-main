@@ -5,7 +5,18 @@
       "tier": "MAIN",
       "district": "Hubballi",
       "operatingContact": "+91 94481 22334",
-      "drivers": []
+      "drivers": [
+        {
+          "id": "drv-main-01",
+          "name": "Ramesh Naik",
+          "phone": "9845071234",
+          "licenseNo": "KA2520190011223",
+          "vehicleNo": "KA-25-AB-4421",
+          "loginId": "driver.hubballi@agrimart.in",
+          "password": "driver@123",
+          "isActive": true
+        }
+      ]
     },
     {
       "warehouseId": "wh-dharwad",
@@ -139,6 +150,72 @@
       "invitedAt": "2026-12-09T07:10:06.976Z",
       "activatedAt": "2026-12-09T07:10:06.976Z",
       "loginId": "haveri.manager@agrimart.in",
+      "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-dharwad",
+      "name": "Mallikarjun Hiremath",
+      "email": "dharwad.manager@agrimart.in",
+      "mobile": "9448155667",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-dharwad",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "dharwad.manager@agrimart.in",
+      "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-belagavi",
+      "name": "Vinayak Kulkarni",
+      "email": "belagavi.manager@agrimart.in",
+      "mobile": "9448188990",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-belagavi",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "belagavi.manager@agrimart.in",
+      "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-davanagere",
+      "name": "Prashant Gouda",
+      "email": "davanagere.manager@agrimart.in",
+      "mobile": "9448211223",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-davanagere",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "davanagere.manager@agrimart.in",
       "password": "warehouse@123"
     }
   ],
@@ -3842,10 +3919,10 @@
       "productId": "am-upcoming-test",
       "variantId": "var-am-upcoming-test-1",
       "onHand": 25,
-      "reserved": 0,
+      "reserved": 8,
       "held": 0,
       "reorderThreshold": 5,
-      "updatedAt": "2026-12-01T11:14:28.574Z"
+      "updatedAt": "2026-12-08T09:46:34.438Z"
     },
     {
       "id": "lvs-wh-dharwad-am-upcoming-test-var-am-upcoming-test-1",
@@ -3877,11 +3954,11 @@
       "locationKind": "WAREHOUSE",
       "productId": "am-producttest",
       "variantId": "var-am-producttest-1",
-      "onHand": 25,
+      "onHand": 24,
       "reserved": 0,
       "held": 0,
       "reorderThreshold": 5,
-      "updatedAt": "2026-12-01T11:14:28.574Z"
+      "updatedAt": "2026-12-08T09:48:16.459Z"
     },
     {
       "id": "lvs-wh-dharwad-am-producttest-var-am-producttest-1",
@@ -3889,11 +3966,11 @@
       "locationKind": "WAREHOUSE",
       "productId": "am-producttest",
       "variantId": "var-am-producttest-1",
-      "onHand": 3,
+      "onHand": 2,
       "reserved": 0,
       "held": 0,
       "reorderThreshold": 5,
-      "updatedAt": "2026-12-01T11:14:28.574Z"
+      "updatedAt": "2026-12-08T09:40:01.194Z"
     },
     {
       "id": "lvs-fr-lake-01-am-producttest-var-am-producttest-1",
@@ -4052,7 +4129,46 @@
       "updatedAt": "2026-12-01T11:14:28.574Z"
     }
   ],
-  "adjustmentLogs": [],
+  "adjustmentLogs": [
+    {
+      "id": "sout-1796723296498-am-producttest",
+      "locationId": "wh-hubballi",
+      "locationName": "Hubballi Central Dark Warehouse",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantName": "Standard",
+      "sku": "RIPL-TEST-001",
+      "delta": -1,
+      "balanceAfter": 24,
+      "type": "ORDER_OUT",
+      "counterpartyName": "shriknath k k",
+      "challanNumber": "DC-2026-96461",
+      "reason": "In-House Dispatch to Customer #AGM-2026-1850 (DC-2026-96461)",
+      "referenceId": "DC-2026-96461",
+      "performedBy": "Ramesh Naik",
+      "createdAt": "2026-12-08T09:48:16.459Z"
+    },
+    {
+      "id": "sout-1796722801261-am-producttest",
+      "locationId": "wh-dharwad",
+      "locationName": "Dharwad Rural Fulfillment Hub",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantName": "Standard",
+      "sku": "RIPL-TEST-001",
+      "delta": -1,
+      "balanceAfter": 2,
+      "type": "ORDER_OUT",
+      "counterpartyName": "shriknath k k",
+      "challanNumber": "DC-2026-01195",
+      "reason": "In-House Dispatch to Customer #AGM-2026-1004 (DC-2026-01195)",
+      "referenceId": "DC-2026-01195",
+      "performedBy": "raju",
+      "createdAt": "2026-12-08T09:40:01.194Z"
+    }
+  ],
   "transfers": [
     {
       "id": "trf-seed-1796123675869",
@@ -4069,7 +4185,7 @@
           "destinationName": "Dharwad Rural Fulfillment Hub",
           "transportMethod": "OWN_VEHICLE",
           "purpose": "REPLENISHMENT",
-          "status": "DRAFT",
+          "status": "PREPARED",
           "items": [
             {
               "id": "tli-seed-1",
@@ -4094,7 +4210,7 @@
           "destinationName": "Lake Agro Franchisee",
           "transportMethod": "OWN_VEHICLE",
           "purpose": "REPLENISHMENT",
-          "status": "DRAFT",
+          "status": "PREPARED",
           "items": [
             {
               "id": "tli-seed-2",
@@ -4115,10 +4231,118 @@
       ],
       "createdBy": "Test Seeder",
       "createdAt": "2026-12-01T11:14:28.574Z",
-      "updatedAt": "2026-12-01T11:14:28.574Z"
+      "updatedAt": "2026-12-08T09:46:34.438Z"
     }
   ],
-  "orderFulfillments": [],
+  "orderFulfillments": [
+    {
+      "orderId": "ord-1796798323636",
+      "orderNumber": "AGM-2026-8283",
+      "routePattern": "CARRIER_DIRECT",
+      "sourceLocationId": "wh-haveri",
+      "status": "WAITING_FOR_STOCK",
+      "assignedViaOutOfStockOverride": true,
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "wh-hubballi",
+          "fromName": "Hubballi Central Dark Warehouse",
+          "toId": "CUSTOMER",
+          "toName": "shriknath k k",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DISPATCH"
+        }
+      ],
+      "updatedAt": "2026-12-09T06:51:25.628Z"
+    },
+    {
+      "orderId": "ord-1796643680939",
+      "orderNumber": "AGM-2026-6470",
+      "routePattern": "FRANCHISEE_DIRECT",
+      "sourceLocationId": "fr-lake-01",
+      "franchiseeId": "fr-lake-01",
+      "status": "READY_FOR_DELIVERY",
+      "assignedViaOutOfStockOverride": false,
+      "customerOtpCode": "562705",
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "fr-lake-01",
+          "fromName": "Lake Agro Franchisee",
+          "toId": "CUSTOMER",
+          "toName": "shriknath k k",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DELIVERY"
+        }
+      ],
+      "updatedAt": "2026-12-08T09:45:12.477Z"
+    },
+    {
+      "orderId": "ord-1796645162497",
+      "orderNumber": "AGM-2026-1004",
+      "routePattern": "CARRIER_DIRECT",
+      "sourceLocationId": "wh-dharwad",
+      "status": "OUT_FOR_DELIVERY",
+      "assignedViaOutOfStockOverride": false,
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "wh-dharwad",
+          "fromName": "Dharwad Rural Fulfillment Hub",
+          "toId": "shriknath k k",
+          "toName": "shriknath k k (560021)",
+          "status": "OUT_FOR_DELIVERY",
+          "challanNumber": "DC-2026-01195",
+          "ewayBillNo": "AGM-TRK-1004",
+          "driverName": "raju",
+          "driverMobile": "8711073448",
+          "vehicleNumber": "KA01F0300"
+        }
+      ],
+      "updatedAt": "2026-12-08T11:19:20.583Z",
+      "customerOtpCode": "693201",
+      "driverName": "raju",
+      "driverMobile": "8711073448",
+      "vehicleNumber": "KA01F0300",
+      "assignedDeliveryStaffName": "raju (KA01F0300)"
+    },
+    {
+      "id": "ful-1796723296498",
+      "orderId": "ord-1796638080116",
+      "orderNumber": "AGM-2026-1850",
+      "routePattern": "MAIN_DIRECT",
+      "sourceLocationId": "wh-hubballi",
+      "sourceLocationName": "Hubballi Central Dark Warehouse",
+      "status": "OUT_FOR_DELIVERY",
+      "customerOtpCode": "225627",
+      "customerOtpVerified": false,
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "wh-hubballi",
+          "fromName": "Hubballi Central Dark Warehouse",
+          "toId": "shriknath k k",
+          "toName": "shriknath k k (560023)",
+          "status": "OUT_FOR_DELIVERY",
+          "challanNumber": "DC-2026-96461",
+          "ewayBillNo": "AGM-TRK-1850",
+          "driverName": "Ramesh Naik",
+          "driverMobile": "9845071234",
+          "vehicleNumber": "KA-25-AB-4421"
+        }
+      ],
+      "createdAt": "2026-12-08T09:48:16.459Z",
+      "updatedAt": "2026-12-08T10:00:08.827Z",
+      "assignedDriverId": "drv-main-01",
+      "driverName": "Ramesh Naik",
+      "driverMobile": "9845071234",
+      "vehicleNumber": "KA-25-AB-4421",
+      "assignedDeliveryStaffName": "Ramesh Naik (KA-25-AB-4421)"
+    }
+  ],
   "exceptions": [],
   "vendors": [
     {
@@ -4149,5 +4373,12 @@
       "loginPassword": "vendor@123",
       "loginUsername": "orders@agripro-dist.in"
     }
-  ]
+  ],
+  "rentalStocks": [],
+  "stockBatches": [],
+  "inwardInvoices": [],
+  "outboundPOs": [],
+  "salesInvoices": [],
+  "returnRecords": [],
+  "paymentEvents": []
 }

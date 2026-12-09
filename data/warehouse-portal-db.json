@@ -151,6 +151,72 @@
       "activatedAt": "2026-12-09T07:10:06.976Z",
       "loginId": "haveri.manager@agrimart.in",
       "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-dharwad",
+      "name": "Mallikarjun Hiremath",
+      "email": "dharwad.manager@agrimart.in",
+      "mobile": "9448155667",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-dharwad",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "dharwad.manager@agrimart.in",
+      "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-belagavi",
+      "name": "Vinayak Kulkarni",
+      "email": "belagavi.manager@agrimart.in",
+      "mobile": "9448188990",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-belagavi",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "belagavi.manager@agrimart.in",
+      "password": "warehouse@123"
+    },
+    {
+      "id": "staff-wh-davanagere",
+      "name": "Prashant Gouda",
+      "email": "davanagere.manager@agrimart.in",
+      "mobile": "9448211223",
+      "status": "ACTIVE",
+      "assignments": [
+        {
+          "locationId": "wh-davanagere",
+          "locationKind": "WAREHOUSE",
+          "roles": [
+            "WAREHOUSE_MANAGER",
+            "DISPATCH_STAFF",
+            "RECEIVING_STAFF"
+          ]
+        }
+      ],
+      "invitedAt": "2026-12-09T11:08:47.493Z",
+      "activatedAt": "2026-12-09T11:08:47.493Z",
+      "loginId": "davanagere.manager@agrimart.in",
+      "password": "warehouse@123"
     }
   ],
   "carriers": [

@@ -110,6 +110,10 @@ export default function CheckoutPage() {
   const [shipDistrict, setShipDistrict] = useState('');
   const [shipPincode, setShipPincode] = useState('');
   const [shippingAutoFilled, setShippingAutoFilled] = useState(false);
+  const [billingPinVillages, setBillingPinVillages] = useState<string[]>([]);
+  const [shippingPinVillages, setShippingPinVillages] = useState<string[]>([]);
+  const [lastBillingLookupKey, setLastBillingLookupKey] = useState('');
+  const [lastShippingLookupKey, setLastShippingLookupKey] = useState('');
 
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('farmer@upi');
@@ -135,42 +139,151 @@ export default function CheckoutPage() {
     }
   }, [isLoggedIn, user]);
 
-  // Auto-fill Billing Address ONLY if previously saved in localStorage for matching name + 10-digit mobile
+  // Auto-fill Billing Address ONLY if previously saved (in localStorage or backend order history) for matching name + 10-digit mobile
   useEffect(() => {
-    const match = findSavedAddress(name, mobile);
-    if (match) {
-      if (!address && !village && !taluk && !district && !pincode) {
-        setEmail(match.email || '');
-        setAddress(match.addressLine || '');
-        setVillage(match.village || '');
-        setTaluk(match.taluk || '');
-        setDistrict(match.district || '');
-        setPincode(match.pincode || '');
-        setBillingAutoFilled(true);
-      }
-    } else {
+    const cleanName = name.trim();
+    const cleanMob = mobile.replace(/\D/g, '').slice(-10);
+    if (!cleanName || cleanMob.length !== 10) {
       setBillingAutoFilled(false);
+      return;
     }
-  }, [name, mobile]);
+    const key = `${cleanName.toLowerCase()}|${cleanMob}`;
+    if (key === lastBillingLookupKey) return;
 
-  // Auto-fill Shipping Address ONLY if previously saved in localStorage for matching name + 10-digit mobile
+    const localMatch = findSavedAddress(cleanName, cleanMob);
+    if (localMatch) {
+      setEmail(localMatch.email || '');
+      setAddress(localMatch.addressLine || '');
+      setVillage(localMatch.village || '');
+      setTaluk(localMatch.taluk || '');
+      setDistrict(localMatch.district || '');
+      setPincode(localMatch.pincode || '');
+      setBillingAutoFilled(true);
+      setLastBillingLookupKey(key);
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/checkout/address-lookup?name=${encodeURIComponent(cleanName)}&mobile=${encodeURIComponent(cleanMob)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        setLastBillingLookupKey(key);
+        if (data?.found && data.address) {
+          setEmail(data.address.email || '');
+          setAddress(data.address.addressLine || '');
+          setVillage(data.address.village || '');
+          setTaluk(data.address.taluk || '');
+          setDistrict(data.address.district || '');
+          setPincode(data.address.pincode || '');
+          setBillingAutoFilled(true);
+        } else {
+          setBillingAutoFilled(false);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [name, mobile, lastBillingLookupKey]);
+
+  // Auto-fill Shipping Address ONLY if previously saved (in localStorage or backend order history) for matching name + 10-digit mobile
   useEffect(() => {
     if (sameAsBilling) return;
-    const match = findSavedAddress(shipName, shipMobile);
-    if (match) {
-      if (!shipAddress && !shipVillage && !shipTaluk && !shipDistrict && !shipPincode) {
-        setShipEmail(match.email || '');
-        setShipAddress(match.addressLine || '');
-        setShipVillage(match.village || '');
-        setShipTaluk(match.taluk || '');
-        setShipDistrict(match.district || '');
-        setShipPincode(match.pincode || '');
-        setShippingAutoFilled(true);
-      }
-    } else {
+    const cleanName = shipName.trim();
+    const cleanMob = shipMobile.replace(/\D/g, '').slice(-10);
+    if (!cleanName || cleanMob.length !== 10) {
       setShippingAutoFilled(false);
+      return;
     }
-  }, [shipName, shipMobile, sameAsBilling]);
+    const key = `${cleanName.toLowerCase()}|${cleanMob}`;
+    if (key === lastShippingLookupKey) return;
+
+    const localMatch = findSavedAddress(cleanName, cleanMob);
+    if (localMatch) {
+      setShipEmail(localMatch.email || '');
+      setShipAddress(localMatch.addressLine || '');
+      setShipVillage(localMatch.village || '');
+      setShipTaluk(localMatch.taluk || '');
+      setShipDistrict(localMatch.district || '');
+      setShipPincode(localMatch.pincode || '');
+      setShippingAutoFilled(true);
+      setLastShippingLookupKey(key);
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/checkout/address-lookup?name=${encodeURIComponent(cleanName)}&mobile=${encodeURIComponent(cleanMob)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        setLastShippingLookupKey(key);
+        if (data?.found && data.address) {
+          setShipEmail(data.address.email || '');
+          setShipAddress(data.address.addressLine || '');
+          setShipVillage(data.address.village || '');
+          setShipTaluk(data.address.taluk || '');
+          setShipDistrict(data.address.district || '');
+          setShipPincode(data.address.pincode || '');
+          setShippingAutoFilled(true);
+        } else {
+          setShippingAutoFilled(false);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shipName, shipMobile, sameAsBilling, lastShippingLookupKey]);
+
+  // PIN code lookup for Billing Address — populates ONLY village, taluk, and district (never flat/street/landmark)
+  useEffect(() => {
+    const cleanPin = pincode.replace(/\D/g, '');
+    if (cleanPin.length !== 6) {
+      setBillingPinVillages([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/checkout/pincode-lookup?pincode=${cleanPin}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !data?.success) return;
+        if (data.village) setVillage((prev) => prev || data.village);
+        if (data.taluk) setTaluk((prev) => prev || data.taluk);
+        if (data.district) setDistrict((prev) => prev || data.district);
+        if (Array.isArray(data.villages)) setBillingPinVillages(data.villages);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pincode]);
+
+  // PIN code lookup for Shipping Address — populates ONLY village, taluk, and district (never flat/street/landmark)
+  useEffect(() => {
+    if (sameAsBilling) return;
+    const cleanPin = shipPincode.replace(/\D/g, '');
+    if (cleanPin.length !== 6) {
+      setShippingPinVillages([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/checkout/pincode-lookup?pincode=${cleanPin}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !data?.success) return;
+        if (data.village) setShipVillage((prev) => prev || data.village);
+        if (data.taluk) setShipTaluk((prev) => prev || data.taluk);
+        if (data.district) setShipDistrict((prev) => prev || data.district);
+        if (Array.isArray(data.villages)) setShippingPinVillages(data.villages);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [shipPincode, sameAsBilling]);
 
   // Sync Shipping Address when "Same as Billing Address" is checked
   useEffect(() => {
@@ -536,6 +649,19 @@ export default function CheckoutPage() {
                   placeholder="e.g. Byadgi"
                   className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
                 />
+                {billingPinVillages.length > 1 && (
+                  <select
+                    value={village}
+                    onChange={(e) => setVillage(e.target.value)}
+                    className="mt-1.5 w-full p-2 border border-emerald-200 bg-emerald-50/50 rounded-xl text-[11px] font-semibold text-emerald-900 outline-none"
+                  >
+                    {billingPinVillages.map((v) => (
+                      <option key={v} value={v}>
+                        Select Village for PIN {pincode}: {v}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div>
@@ -677,6 +803,19 @@ export default function CheckoutPage() {
                   placeholder="e.g. Byadgi"
                   className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
                 />
+                {shippingPinVillages.length > 1 && !sameAsBilling && (
+                  <select
+                    value={shipVillage}
+                    onChange={(e) => setShipVillage(e.target.value)}
+                    className="mt-1.5 w-full p-2 border border-emerald-200 bg-emerald-50/50 rounded-xl text-[11px] font-semibold text-emerald-900 outline-none"
+                  >
+                    {shippingPinVillages.map((v) => (
+                      <option key={v} value={v}>
+                        Select Village for PIN {shipPincode}: {v}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div>
