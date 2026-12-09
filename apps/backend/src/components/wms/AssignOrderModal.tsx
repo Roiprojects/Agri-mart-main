@@ -230,9 +230,23 @@ export function AssignOrderModal({
                     </div>
 
                     {loc.canFulfillAll ? (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>All ordered items in stock — ready for immediate dispatch</span>
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>All ordered items in stock — ready for immediate dispatch</span>
+                        </div>
+                        {Array.isArray(loc.itemStocks) && loc.itemStocks.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {loc.itemStocks.map((st: any, sIdx: number) => (
+                              <span
+                                key={sIdx}
+                                className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
+                              >
+                                {st.productName}: Current Stock {st.available} (On Hand {st.onHand} • Need {st.needed})
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">

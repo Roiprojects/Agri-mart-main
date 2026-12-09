@@ -1546,12 +1546,23 @@ export function computeOrderRoutePreview(orderId: string) {
 
   const checkLocationStock = (locationId: string) => {
     const shortages: { productName: string; variantName: string; needed: number; available: number }[] = [];
+    const itemStocks: { productName: string; variantName: string; needed: number; available: number; onHand: number; reserved: number }[] = [];
     let canFulfillAll = true;
     for (const item of items) {
       const row = db.stocks.find(
         (s) => s.locationId === locationId && s.productId === item.productId && s.variantId === item.variantId
       );
-      const available = row ? Math.max(0, row.onHand - row.reserved) : 0;
+      const onHand = row ? row.onHand : 0;
+      const reserved = row ? row.reserved : 0;
+      const available = Math.max(0, onHand - reserved);
+      itemStocks.push({
+        productName: item.productName,
+        variantName: item.variantName,
+        needed: item.qty,
+        available,
+        onHand,
+        reserved,
+      });
       if (available < item.qty) {
         canFulfillAll = false;
         shortages.push({
@@ -1562,7 +1573,7 @@ export function computeOrderRoutePreview(orderId: string) {
         });
       }
     }
-    return { canFulfillAll, shortages };
+    return { canFulfillAll, shortages, itemStocks };
   };
 
   const warehousePreviews = warehouses

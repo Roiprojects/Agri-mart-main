@@ -902,9 +902,9 @@
       "priceNote": "MRP (Inclusive Of All Taxes)",
       "variantLabel": "Standard Unit",
       "modelNumber": "AM-TEST-01",
-      "stockQuantity": 40,
-      "availableQty": 40,
-      "maxOrderQty": 40,
+      "stockQuantity": 39,
+      "availableQty": 39,
+      "maxOrderQty": 39,
       "minOrderQty": 1,
       "images": [
         "/images/products/agrimart/product_1646_2.jpg",
@@ -937,7 +937,7 @@
       "visibleIndividually": true,
       "productType": "Simple",
       "createdAt": "2026-11-16T04:42:46.848Z",
-      "updatedAt": "2026-12-09T06:38:43.682Z",
+      "updatedAt": "2026-12-09T11:45:39.929Z",
       "cost": 1170,
       "weight": 5,
       "length": 35,
@@ -958,7 +958,7 @@
           "title": "AM-TEST-01"
         }
       ],
-      "stock": 40,
+      "stock": 39,
       "minStockQuantity": 1,
       "lowStockQuantity": 1,
       "minCartQty": 1,
@@ -22094,7 +22094,7 @@
       "sku": "RIPL-TEST-001",
       "price": 1500,
       "comparePrice": 1800,
-      "stockQuantity": 40,
+      "stockQuantity": 39,
       "isDefault": true,
       "riplCode": "RIPL-TEST-001",
       "title": "AM-TEST-01"
@@ -45528,8 +45528,8 @@
       "warehouseId": "wh-hubballi",
       "productId": "am-producttest",
       "variantId": "var-am-producttest-1",
-      "quantity": 23,
-      "reservedQuantity": 1,
+      "quantity": 22,
+      "reservedQuantity": 2,
       "reorderThreshold": 1
     },
     {
@@ -45627,6 +45627,16 @@
       "status": "ACTIVE",
       "expiresAt": "2026-12-09T07:08:43.636Z",
       "createdAt": "2026-12-09T06:38:43.636Z"
+    },
+    {
+      "id": "res-1796816739902-cotw",
+      "orderId": "ord-1796816739902",
+      "productId": "am-producttest",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-09T12:15:39.902Z",
+      "createdAt": "2026-12-09T11:45:39.902Z"
     }
   ],
   "users": [
@@ -45686,6 +45696,15 @@
       "isVerified": true,
       "createdAt": "2026-12-01T03:58:44.355Z",
       "updatedAt": "2026-12-09T06:38:43.593Z"
+    },
+    {
+      "id": "usr-1796816739858",
+      "name": "Pavan Kumar",
+      "mobile": "9380127191",
+      "role": "CUSTOMER",
+      "isVerified": true,
+      "createdAt": "2026-12-09T11:45:39.858Z",
+      "updatedAt": "2026-12-09T11:45:39.858Z"
     }
   ],
   "addresses": [
@@ -45911,6 +45930,96 @@
     }
   ],
   "orders": [
+    {
+      "id": "ord-1796816739902",
+      "orderNumber": "AGM-2026-8394",
+      "userId": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
+      "subtotalAmount": 1500,
+      "discountAmount": 135,
+      "deliveryFee": 250,
+      "taxAmount": 68,
+      "totalAmount": 1683,
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-hubballi",
+      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "billingAddress": {
+        "fullName": "Pavan Kumar",
+        "mobile": "9380127191",
+        "email": "pavn11@gmail.com",
+        "addressLine": "8 th cross sampige road",
+        "village": "Malleswaram",
+        "taluk": "Bangalore North",
+        "district": "Bangalore",
+        "state": "Karnataka",
+        "pincode": "560003"
+      },
+      "shippingAddress": {
+        "fullName": "Pavan Kumar",
+        "mobile": "9380127191",
+        "email": "pavn11@gmail.com",
+        "addressLine": "8 th cross sampige road",
+        "village": "Malleswaram",
+        "taluk": "Bangalore North",
+        "district": "Bangalore",
+        "state": "Karnataka",
+        "pincode": "560003",
+        "gpsLatitude": 12.9716,
+        "gpsLongitude": 77.5946,
+        "estimatedDistanceKm": 265.6
+      },
+      "trackingNumber": "AGM-TRK-8394",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796816739930",
+          "orderId": "ord-1796816739902",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (376.5 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-09T11:45:39.930Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "Bangalore",
+          "timestamp": "2026-12-09T11:45:39.930Z",
+          "description": "Order confirmed via COD. Total: ₹1,683"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-09T11:45:39.930Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-09T11:45:39.930Z",
+      "updatedAt": "2026-12-09T11:47:43.282Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-8394-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1683,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-09T11:45:39.930Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-8394-01",
+      "invoiceGenerated": true,
+      "assignmentNote": ""
+    },
     {
       "id": "ord-1796798323636",
       "orderNumber": "AGM-2026-8283",
@@ -46889,6 +46998,22 @@
       "discountName": "demo (9%)",
       "taxRate": 0.05,
       "totalPrice": 1500
+    },
+    {
+      "id": "oi-1796816739930-02bo",
+      "orderId": "ord-1796816739902",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1500,
+      "originalUnitPrice": 1500,
+      "discountAmount": 135,
+      "discountName": "demo (9%)",
+      "taxRate": 0.05,
+      "totalPrice": 1500
     }
   ],
   "payments": [
@@ -47169,6 +47294,16 @@
     }
   ],
   "notifications": [
+    {
+      "id": "notif-1796816739930",
+      "channel": "SMS",
+      "recipient": "9380127191",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-8394 for ₹1,683 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-09T11:45:39.930Z"
+    },
     {
       "id": "notif-1796798323686",
       "channel": "SMS",
@@ -50307,6 +50442,36 @@
     }
   ],
   "notificationQueue": [
+    {
+      "id": "qnotif-1796816739958-8x8t",
+      "idempotencyKey": "ord-assign-wh-ord-1796816739902",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-8394 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-09T11:45:39.958Z",
+      "sentAt": "2026-12-09T11:45:39.958Z"
+    },
+    {
+      "id": "qnotif-1796816739930-uhmm",
+      "idempotencyKey": "ord-confirm-sms-ord-1796816739902",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "9380127191",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-8394 for ₹1,683 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-09T11:45:39.930Z",
+      "sentAt": "2026-12-09T11:45:39.930Z"
+    },
     {
       "id": "qnotif-1796798323752-1ysy",
       "idempotencyKey": "ord-assign-wh-ord-1796798323636",
@@ -56193,7 +56358,7 @@
       "serviceRating": 4.8,
       "activeJobCardsCount": 4,
       "createdAt": "2025-01-15T10:00:00Z",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "dlr-02",
@@ -56229,7 +56394,7 @@
       "serviceRating": 4.6,
       "activeJobCardsCount": 3,
       "createdAt": "2025-01-20T10:00:00Z",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "dlr-03",
@@ -56265,7 +56430,7 @@
       "serviceRating": 4.7,
       "activeJobCardsCount": 2,
       "createdAt": "2025-02-01T10:00:00Z",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "dlr-04",
@@ -56301,7 +56466,7 @@
       "serviceRating": 4.5,
       "activeJobCardsCount": 1,
       "createdAt": "2025-02-15T10:00:00Z",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "dlr-05",
@@ -56337,7 +56502,7 @@
       "serviceRating": 4.4,
       "activeJobCardsCount": 0,
       "createdAt": "2025-03-01T10:00:00Z",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     }
   ],
   "commissionTargets": [
@@ -56360,7 +56525,7 @@
       "refundClawback": 4500,
       "netPayableCommission": 155700,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "ct-002",
@@ -56381,7 +56546,7 @@
       "refundClawback": 2400,
       "netPayableCommission": 122640,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "ct-dlr-03-2026-03",
@@ -56402,7 +56567,7 @@
       "refundClawback": 2000,
       "netPayableCommission": 81200,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "ct-dlr-04-2026-03",
@@ -56423,7 +56588,7 @@
       "refundClawback": 900,
       "netPayableCommission": 36300,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     },
     {
       "id": "ct-dlr-05-2026-03",
@@ -56444,7 +56609,7 @@
       "refundClawback": 320,
       "netPayableCommission": 12080,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:18:32.701Z"
+      "updatedAt": "2026-12-09T11:47:20.521Z"
     }
   ],
   "payoutRecords": [

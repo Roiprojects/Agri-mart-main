@@ -461,7 +461,7 @@ export default function CartPage() {
                 disabled={isCalculating}
                 className="w-full bg-agri-green hover:bg-agri-green-dark text-white font-extrabold py-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-xs"
               >
-                <span>Proceed to Warehouse Routing &amp; Checkout</span>
+                <span>Proceed to Checkout</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

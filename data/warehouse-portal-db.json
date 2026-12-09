@@ -4236,6 +4236,27 @@
   ],
   "orderFulfillments": [
     {
+      "orderId": "ord-1796816739902",
+      "orderNumber": "AGM-2026-8394",
+      "routePattern": "CARRIER_DIRECT",
+      "sourceLocationId": "wh-hubballi",
+      "status": "READY_FOR_DISPATCH",
+      "assignedViaOutOfStockOverride": false,
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "wh-hubballi",
+          "fromName": "Hubballi Central Dark Warehouse",
+          "toId": "CUSTOMER",
+          "toName": "Pavan Kumar",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DISPATCH"
+        }
+      ],
+      "updatedAt": "2026-12-09T11:47:43.282Z"
+    },
+    {
       "orderId": "ord-1796798323636",
       "orderNumber": "AGM-2026-8283",
       "routePattern": "CARRIER_DIRECT",

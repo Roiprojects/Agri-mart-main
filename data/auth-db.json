@@ -104,6 +104,18 @@
       "accountStatus": "ACTIVE",
       "createdAt": "2026-12-01T07:17:35.825Z",
       "updatedAt": "2026-12-01T07:17:35.825Z"
+    },
+    {
+      "id": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
+      "fullName": "Pavan Kumar",
+      "email": "pavan11@gmail.com",
+      "mobileNumber": "9380127191",
+      "passwordHash": "scrypt$d46d06202492ed0e04ffbf099888230f$ec485a879164385386632cb44fa45e37569b1bd7800e5f30d2ac539ebf544b7167130dfd9b6928beec63cbd1dec00fece50eeaf5db2fc790f9dcab345164004b",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-12-09T11:43:47.130Z",
+      "updatedAt": "2026-12-09T11:43:47.130Z"
     }
   ],
   "sessions": [
@@ -186,10 +198,10 @@
       "createdAt": "2026-12-07T03:56:06.956Z"
     },
     {
-      "sessionId": "15198400033fbfa12cac113bb993b2900344c3d7c8a60df7f9dd490eff96285f",
-      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
-      "expiresAt": "2026-12-10T06:28:42.827Z",
-      "createdAt": "2026-12-09T06:28:42.829Z"
+      "sessionId": "6db5f8a81c26521146e1ee8f3d0635416017b9047d80b909d1307704f4540bb3",
+      "userId": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
+      "expiresAt": "2027-01-08T11:43:47.181Z",
+      "createdAt": "2026-12-09T11:43:47.182Z"
     }
   ],
   "passwordResetTokens": [
@@ -274,6 +286,14 @@
       "expiresAt": "2026-12-02T07:17:36.004Z",
       "usedAt": null,
       "createdAt": "2026-12-01T07:17:36.007Z"
+    },
+    {
+      "id": "d4d492ad-5966-4bf2-b6bd-c17d4a4bbc72",
+      "userId": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
+      "tokenHash": "f090ce452681a57d28389515ee41003db281e8b68be7d9c8d4164f163328864e",
+      "expiresAt": "2026-12-10T11:43:47.179Z",
+      "usedAt": null,
+      "createdAt": "2026-12-09T11:43:47.180Z"
     }
   ],
   "loginOtps": [

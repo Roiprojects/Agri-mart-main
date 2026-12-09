@@ -337,16 +337,7 @@ export default function OrderInvoicePage() {
         )}
 
         {/* Addresses */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-2">
-          <div className="space-y-1">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Sold & Dispatched By:</div>
-            <div className="font-bold text-slate-900">{order.warehouse?.name || 'Hubballi Central Dark Warehouse'}</div>
-            <div className="text-slate-600 text-[11px] leading-relaxed">
-              {order.warehouse?.address || 'Plot 44-B, KIADB Industrial Area, Tarihal, Hubballi, Karnataka - 580026'}
-            </div>
-            <div className="text-slate-600 text-[11px]">Kisan Helpline: 1800-425-AGRI</div>
-          </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-2">
           <div className="space-y-1">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Billing Address (Bill To):</div>
             <div className="font-bold text-slate-900">{billing.fullName || 'Farmer Partner'}</div>

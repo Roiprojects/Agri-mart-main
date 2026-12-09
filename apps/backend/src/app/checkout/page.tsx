@@ -931,28 +931,6 @@ export default function CheckoutPage() {
                 />
               </div>
             </div>
-
-            {routeEstimate && (
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
-                <div className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>
-                    Nearest Dispatch Hub: <strong>{routeEstimate.warehouseName}</strong> • Map Distance:{' '}
-                    <strong>{routeEstimate.distanceKm} km</strong> (~{routeEstimate.durationMinutes} mins)
-                  </span>
-                </div>
-                {routeEstimate.mapUrl && (
-                  <a
-                    href={routeEstimate.mapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-emerald-800 underline hover:text-emerald-950"
-                  >
-                    View Map Route ↗
-                  </a>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Payment Method Card */}

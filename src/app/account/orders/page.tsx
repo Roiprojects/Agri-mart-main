@@ -318,9 +318,7 @@ export default function CustomerOrdersPage() {
     return {
       dotClass: 'bg-emerald-500',
       title: st.replace(/_/g, ' '),
-      desc: order.assignedWarehouseName
-        ? `Fulfilling via ${order.assignedWarehouseName}`
-        : 'In progress and tracked.',
+      desc: 'Your order is being processed and tracked.',
     };
   };
 
