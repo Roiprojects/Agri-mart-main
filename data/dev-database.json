@@ -45942,8 +45942,8 @@
       "status": "CONFIRMED",
       "paymentMethod": "COD",
       "paymentStatus": "PENDING",
-      "assignedWarehouseId": "wh-hubballi",
-      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignedWarehouseId": "wh-davanagere",
+      "assignedWarehouseName": "Davanagere Central Agro Hub",
       "assignmentMode": "AUTO",
       "allocationStatus": "ALLOCATED",
       "isHold": false,
@@ -46001,7 +46001,7 @@
         }
       ],
       "createdAt": "2026-12-09T11:45:39.930Z",
-      "updatedAt": "2026-12-09T11:47:43.282Z",
+      "updatedAt": "2026-12-09T12:01:43.278Z",
       "billHistory": [
         {
           "id": "bill-1",
@@ -46411,8 +46411,8 @@
       "status": "CONFIRMED",
       "paymentMethod": "UPI",
       "paymentStatus": "PAID",
-      "assignedWarehouseId": "wh-hubballi",
-      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignedWarehouseId": "fr-lake-01",
+      "assignedWarehouseName": "Lake Agro Franchisee",
       "assignmentMode": "AUTO",
       "allocationStatus": "ALLOCATED",
       "isHold": false,
@@ -46456,7 +46456,7 @@
         }
       ],
       "createdAt": "2026-12-07T07:50:23.975Z",
-      "updatedAt": "2026-12-07T07:50:28.717Z",
+      "updatedAt": "2026-12-09T12:11:55.318Z",
       "billHistory": [
         {
           "id": "bill-1",
@@ -46472,7 +46472,8 @@
         }
       ],
       "invoiceNumber": "INV-2026-3738-01",
-      "invoiceGenerated": true
+      "invoiceGenerated": true,
+      "assignmentNote": ""
     },
     {
       "id": "ord-1796619245424",
@@ -46486,8 +46487,8 @@
       "status": "CONFIRMED",
       "paymentMethod": "COD",
       "paymentStatus": "PENDING",
-      "assignedWarehouseId": "wh-hubballi",
-      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignedWarehouseId": "fr-lake-01",
+      "assignedWarehouseName": "Lake Agro Franchisee",
       "assignmentMode": "AUTO",
       "allocationStatus": "ALLOCATED",
       "isHold": false,
@@ -46531,7 +46532,7 @@
         }
       ],
       "createdAt": "2026-12-07T04:54:05.493Z",
-      "updatedAt": "2026-12-07T04:54:05.493Z",
+      "updatedAt": "2026-12-09T12:12:28.908Z",
       "billHistory": [
         {
           "id": "bill-1",
@@ -46547,7 +46548,8 @@
         }
       ],
       "invoiceNumber": "INV-2026-7969-01",
-      "invoiceGenerated": true
+      "invoiceGenerated": true,
+      "assignmentNote": ""
     },
     {
       "id": "ord-1796370311937",
@@ -56358,7 +56360,7 @@
       "serviceRating": 4.8,
       "activeJobCardsCount": 4,
       "createdAt": "2025-01-15T10:00:00Z",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "dlr-02",
@@ -56394,7 +56396,7 @@
       "serviceRating": 4.6,
       "activeJobCardsCount": 3,
       "createdAt": "2025-01-20T10:00:00Z",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "dlr-03",
@@ -56430,7 +56432,7 @@
       "serviceRating": 4.7,
       "activeJobCardsCount": 2,
       "createdAt": "2025-02-01T10:00:00Z",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "dlr-04",
@@ -56466,7 +56468,7 @@
       "serviceRating": 4.5,
       "activeJobCardsCount": 1,
       "createdAt": "2025-02-15T10:00:00Z",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "dlr-05",
@@ -56502,7 +56504,7 @@
       "serviceRating": 4.4,
       "activeJobCardsCount": 0,
       "createdAt": "2025-03-01T10:00:00Z",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     }
   ],
   "commissionTargets": [
@@ -56525,7 +56527,7 @@
       "refundClawback": 4500,
       "netPayableCommission": 155700,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "ct-002",
@@ -56546,7 +56548,7 @@
       "refundClawback": 2400,
       "netPayableCommission": 122640,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "ct-dlr-03-2026-03",
@@ -56567,7 +56569,7 @@
       "refundClawback": 2000,
       "netPayableCommission": 81200,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "ct-dlr-04-2026-03",
@@ -56588,7 +56590,7 @@
       "refundClawback": 900,
       "netPayableCommission": 36300,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     },
     {
       "id": "ct-dlr-05-2026-03",
@@ -56609,7 +56611,7 @@
       "refundClawback": 320,
       "netPayableCommission": 12080,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T11:47:20.521Z"
+      "updatedAt": "2026-12-09T12:03:41.187Z"
     }
   ],
   "payoutRecords": [
@@ -87057,6 +87059,156 @@
       "isActive": true,
       "limitedToStores": "All stores",
       "body": "Dear %Customer.FullName%,\n\nCertified drone pilot %Service.TechnicianName% has been assigned for your field spraying request on %Service.ScheduledDate%."
+    }
+  ],
+  "staffMembers": [
+    {
+      "id": "stf-001",
+      "employeeId": "EMP-2026-001",
+      "name": "Ramesh Kulkarni",
+      "email": "ramesh.kulkarni@agrimart.in",
+      "mobile": "+91 98450 11223",
+      "role": "Chief Logistics Officer",
+      "department": "Warehouse & Logistics",
+      "assignedPortal": "warehouse",
+      "branchHub": "Hubballi Central Dark Warehouse (DWH-HBX-01)",
+      "salaryINR": 68000,
+      "joiningDate": "2024-03-15",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "DISPATCH",
+        "STOCK_AUDIT"
+      ],
+      "address": "Vidyanagar, Hubballi, Karnataka 580021",
+      "notes": "Heads all 5 dark warehouse fulfillment hubs across North Karnataka.",
+      "createdAt": "2024-03-15T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
+    },
+    {
+      "id": "stf-002",
+      "employeeId": "EMP-2026-002",
+      "name": "Dr. Anand Nadagouda",
+      "email": "anand.nadagouda@agrimart.in",
+      "mobile": "+91 98450 22334",
+      "role": "Lead Agronomist",
+      "department": "Procurement & Agronomy",
+      "assignedPortal": "procurement",
+      "branchHub": "Dharwad Agronomy Research Cell",
+      "salaryINR": 75000,
+      "joiningDate": "2024-01-10",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "AGRONOMY_ADVISORY"
+      ],
+      "address": "Saptapur, Dharwad, Karnataka 580001",
+      "notes": "Ph.D. in Agronomy (UAS Dharwad). Manages 7-stage farmer crop cycles.",
+      "createdAt": "2024-01-10T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
+    },
+    {
+      "id": "stf-003",
+      "employeeId": "EMP-2026-003",
+      "name": "Sunil Kumar",
+      "email": "sunil.kumar@agrimart.in",
+      "mobile": "+91 98450 33445",
+      "role": "State Field Sales Head",
+      "department": "Field Sales CRM",
+      "assignedPortal": "sales",
+      "branchHub": "Mandya & North Karnataka Sales Division",
+      "salaryINR": 58000,
+      "joiningDate": "2024-06-01",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "LEAD_ASSIGNMENT"
+      ],
+      "address": "Ashok Nagar, Mandya, Karnataka 571401",
+      "notes": "Oversees field sales executives, farm demos, and monthly quotas.",
+      "createdAt": "2024-06-01T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
+    },
+    {
+      "id": "stf-004",
+      "employeeId": "EMP-2026-004",
+      "name": "S. Kulkarni",
+      "email": "s.kulkarni@agrimart.in",
+      "mobile": "+91 98450 44556",
+      "role": "Chief Workshop Engineer",
+      "department": "Workshop & Repairs",
+      "assignedPortal": "repairs",
+      "branchHub": "Hubballi Central Agri Workshop",
+      "salaryINR": 54000,
+      "joiningDate": "2024-04-20",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "QC_APPROVAL",
+        "INVOICE"
+      ],
+      "address": "Gokul Road, Hubballi, Karnataka 580030",
+      "notes": "Certified mechanical engineer for 7HP/9HP weeders, sprayers, and pumps.",
+      "createdAt": "2024-04-20T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
+    },
+    {
+      "id": "stf-005",
+      "employeeId": "EMP-2026-005",
+      "name": "R. Vernekar",
+      "email": "r.vernekar@agrimart.in",
+      "mobile": "+91 98450 55667",
+      "role": "Finance Controller",
+      "department": "Finance & Dealer Commissions",
+      "assignedPortal": "finance",
+      "branchHub": "GreenShield Corporate Treasury — Hubballi",
+      "salaryINR": 72000,
+      "joiningDate": "2024-02-01",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "VOUCHER_APPROVAL",
+        "AUDIT"
+      ],
+      "address": "Keshwapur, Hubballi, Karnataka 580023",
+      "notes": "Manages dealer commission tiers, TDS reconciliation, and payout vouchers.",
+      "createdAt": "2024-02-01T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
+    },
+    {
+      "id": "stf-006",
+      "employeeId": "EMP-2026-006",
+      "name": "Kavitha Deshpande",
+      "email": "kavitha.d@agrimart.in",
+      "mobile": "+91 98450 66778",
+      "role": "Catalogue & Storefront Manager",
+      "department": "Super Admin & Catalogue",
+      "assignedPortal": "admin",
+      "branchHub": "AgriMart HQ — Hubballi",
+      "salaryINR": 52000,
+      "joiningDate": "2024-08-12",
+      "status": "ACTIVE",
+      "permissions": [
+        "VIEW",
+        "CREATE",
+        "EDIT",
+        "DELETE",
+        "FULL_ADMIN"
+      ],
+      "address": "Navanagar, Hubballi, Karnataka 580025",
+      "notes": "Manages product catalogue, pricing in INR, attributes, and storefront sync.",
+      "createdAt": "2024-08-12T09:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:56.650Z"
     }
   ]
 }

@@ -4236,12 +4236,58 @@
   ],
   "orderFulfillments": [
     {
+      "orderId": "ord-1796619245424",
+      "orderNumber": "AGM-2026-7969",
+      "routePattern": "FRANCHISEE_DIRECT",
+      "sourceLocationId": "fr-lake-01",
+      "franchiseeId": "fr-lake-01",
+      "status": "READY_FOR_DELIVERY",
+      "assignedViaOutOfStockOverride": false,
+      "customerOtpCode": "279523",
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "fr-lake-01",
+          "fromName": "Lake Agro Franchisee",
+          "toId": "CUSTOMER",
+          "toName": "shriknath k k",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DELIVERY"
+        }
+      ],
+      "updatedAt": "2026-12-09T12:12:28.908Z"
+    },
+    {
+      "orderId": "ord-1796629823917",
+      "orderNumber": "AGM-2026-3738",
+      "routePattern": "FRANCHISEE_DIRECT",
+      "sourceLocationId": "fr-lake-01",
+      "franchiseeId": "fr-lake-01",
+      "status": "READY_FOR_DELIVERY",
+      "assignedViaOutOfStockOverride": false,
+      "customerOtpCode": "954601",
+      "failedAttempts": [],
+      "legs": [
+        {
+          "legIndex": 1,
+          "fromId": "fr-lake-01",
+          "fromName": "Lake Agro Franchisee",
+          "toId": "CUSTOMER",
+          "toName": "shriknath k k",
+          "transportMethod": "OWN_VEHICLE",
+          "status": "READY_FOR_DELIVERY"
+        }
+      ],
+      "updatedAt": "2026-12-09T12:11:55.318Z"
+    },
+    {
       "orderId": "ord-1796816739902",
       "orderNumber": "AGM-2026-8394",
       "routePattern": "CARRIER_DIRECT",
-      "sourceLocationId": "wh-hubballi",
-      "status": "READY_FOR_DISPATCH",
-      "assignedViaOutOfStockOverride": false,
+      "sourceLocationId": "wh-davanagere",
+      "status": "WAITING_FOR_STOCK",
+      "assignedViaOutOfStockOverride": true,
       "failedAttempts": [],
       "legs": [
         {
@@ -4254,7 +4300,7 @@
           "status": "READY_FOR_DISPATCH"
         }
       ],
-      "updatedAt": "2026-12-09T11:47:43.282Z"
+      "updatedAt": "2026-12-09T12:01:43.278Z"
     },
     {
       "orderId": "ord-1796798323636",

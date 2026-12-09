@@ -12,6 +12,7 @@ interface DriverRow {
   phone: string;
   licenseNo: string;
   vehicleNo: string;
+  driverType?: 'AGRIMART_FLEET' | 'WAREHOUSE_CONTRACT';
   loginId?: string;
   password?: string;
 }
@@ -36,11 +37,12 @@ export function WarehouseBillingSettingsSection({
   const [bankIfsc, setBankIfsc] = useState('');
   const [bankBranch, setBankBranch] = useState('');
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
+  const [driverTypeFilter, setDriverTypeFilter] = useState<'ALL' | 'AGRIMART_FLEET' | 'WAREHOUSE_CONTRACT'>('ALL');
 
   const [driverModal, setDriverModal] = useState<{ open: boolean; editIdx: number | null; form: DriverRow }>({
     open: false,
     editIdx: null,
-    form: { id: '', name: '', phone: '', licenseNo: '', vehicleNo: '', loginId: '', password: '' },
+    form: { id: '', name: '', phone: '', licenseNo: '', vehicleNo: '', driverType: 'AGRIMART_FLEET', loginId: '', password: '' },
   });
 
   useEffect(() => {
@@ -306,7 +308,16 @@ export function WarehouseBillingSettingsSection({
                 Registered drivers sign in at <span className="font-mono text-slate-700">/driver</span> to upload signed transfer challans &amp; verify customer OTPs.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={driverTypeFilter}
+                onChange={(e) => setDriverTypeFilter(e.target.value as any)}
+                className="border border-slate-200 bg-white rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-700"
+              >
+                <option value="ALL">All Types ({drivers.length})</option>
+                <option value="AGRIMART_FLEET">Agri-Mart Fleet ({drivers.filter((d) => d.driverType !== 'WAREHOUSE_CONTRACT').length})</option>
+                <option value="WAREHOUSE_CONTRACT">Warehouse Contract ({drivers.filter((d) => d.driverType === 'WAREHOUSE_CONTRACT').length})</option>
+              </select>
               <Link
                 href="/driver"
                 target="_blank"
@@ -324,7 +335,7 @@ export function WarehouseBillingSettingsSection({
                   setDriverModal({
                     open: true,
                     editIdx: null,
-                    form: { id: '', name: '', phone: '', licenseNo: '', vehicleNo: '', loginId: '', password: '' },
+                    form: { id: '', name: '', phone: '', licenseNo: '', vehicleNo: '', driverType: 'AGRIMART_FLEET', loginId: '', password: '' },
                   })
                 }
               >
@@ -337,27 +348,43 @@ export function WarehouseBillingSettingsSection({
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <th className="py-2 px-3">Driver Name</th>
+                  <th className="py-2 px-3">Category</th>
                   <th className="py-2 px-3">Mobile</th>
-                  <th className="py-2 px-3">Driver Portal Login ID</th>
+                  <th className="py-2 px-3">Portal Login ID / Password</th>
                   <th className="py-2 px-3">License #</th>
                   <th className="py-2 px-3">Vehicle #</th>
                   <th className="py-2 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {drivers.length === 0 ? (
+                {drivers.filter((d) => driverTypeFilter === 'ALL' || (d.driverType || 'AGRIMART_FLEET') === driverTypeFilter).length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-5 text-center text-slate-500">
-                      No fleet drivers registered yet. Add drivers with Login ID &amp; Password to assign trips and customer deliveries.
+                    <td colSpan={7} className="py-5 text-center text-slate-500">
+                      No fleet drivers registered for the selected filter. Add drivers with Login ID &amp; Password to assign trips and customer deliveries.
                     </td>
                   </tr>
                 ) : (
-                  drivers.map((drv, idx) => (
-                    <tr key={drv.id || idx} className="hover:bg-slate-50">
+                  drivers
+                    .map((drv, origIdx) => ({ drv, origIdx }))
+                    .filter(({ drv }) => driverTypeFilter === 'ALL' || (drv.driverType || 'AGRIMART_FLEET') === driverTypeFilter)
+                    .map(({ drv, origIdx }) => (
+                    <tr key={drv.id || origIdx} className="hover:bg-slate-50">
                       <td className="py-2 px-3 font-semibold text-slate-800">{drv.name}</td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            drv.driverType === 'WAREHOUSE_CONTRACT'
+                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          }`}
+                        >
+                          {drv.driverType === 'WAREHOUSE_CONTRACT' ? 'Warehouse Contract' : 'Agri-Mart Fleet'}
+                        </span>
+                      </td>
                       <td className="py-2 px-3 font-mono text-slate-600">{drv.phone}</td>
-                      <td className="py-2 px-3 font-mono text-emerald-700">
-                        {drv.loginId || drv.phone || '—'}
+                      <td className="py-2 px-3 font-mono text-[11px]">
+                        <div className="text-emerald-700 font-semibold">{drv.loginId || drv.phone || '—'}</div>
+                        <div className="text-slate-600">Pass: {drv.password || 'driver@123'}</div>
                       </td>
                       <td className="py-2 px-3 font-mono text-slate-600">{drv.licenseNo || '—'}</td>
                       <td className="py-2 px-3 font-mono font-bold text-slate-800">
@@ -370,11 +397,12 @@ export function WarehouseBillingSettingsSection({
                           onClick={() =>
                             setDriverModal({
                               open: true,
-                              editIdx: idx,
+                              editIdx: origIdx,
                               form: {
                                 ...drv,
+                                driverType: drv.driverType || 'AGRIMART_FLEET',
                                 loginId: drv.loginId || drv.phone || '',
-                                password: drv.password || '',
+                                password: drv.password || 'driver@123',
                               },
                             })
                           }
@@ -385,7 +413,7 @@ export function WarehouseBillingSettingsSection({
                         <button
                           type="button"
                           aria-label="Delete driver"
-                          onClick={() => handleDeleteDriver(idx)}
+                          onClick={() => handleDeleteDriver(origIdx)}
                           className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -443,6 +471,18 @@ export function WarehouseBillingSettingsSection({
                 className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 font-mono uppercase"
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor="drv-type" className="block font-semibold text-slate-700 mb-1">Driver Category *</label>
+            <select
+              id="drv-type"
+              value={driverModal.form.driverType || 'AGRIMART_FLEET'}
+              onChange={(e) => setDriverModal((p) => ({ ...p, form: { ...p.form, driverType: e.target.value as any } }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+            >
+              <option value="AGRIMART_FLEET">Agri-Mart Fleet (Admin / Own Vehicle)</option>
+              <option value="WAREHOUSE_CONTRACT">Warehouse Contract (External Contractor)</option>
+            </select>
           </div>
           <div>
             <label htmlFor="drv-lic" className="block font-semibold text-slate-700 mb-1">License Number</label>

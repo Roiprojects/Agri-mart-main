@@ -22,6 +22,8 @@ export default function LocationsModulePage() {
   const [whModal, setWhModal] = useState<any>(null);
   const [frModal, setFrModal] = useState<any>(null);
   const [staffModal, setStaffModal] = useState<any>(null);
+  const [driverTypeFilter, setDriverTypeFilter] = useState<'ALL' | 'AGRIMART_FLEET' | 'WAREHOUSE_CONTRACT'>('ALL');
+  const [driverWhFilter, setDriverWhFilter] = useState<string>('ALL');
   const [carrierModal, setCarrierModal] = useState<any>(null);
   const [vendorModal, setVendorModal] = useState<any>(null);
   const [summaryFranchisee, setSummaryFranchisee] = useState<any>(null);
@@ -161,6 +163,121 @@ export default function LocationsModulePage() {
             </tbody>
           </table>
         </div>
+
+        {/* Fleet & Contract Drivers Breakdown inside Staff Management */}
+        {(() => {
+          const allDrivers = warehouses.flatMap((w: any) =>
+            (w.drivers || []).map((d: any) => ({
+              ...d,
+              warehouseId: w.id,
+              warehouseName: w.name,
+              driverType: d.driverType === 'WAREHOUSE_CONTRACT' ? 'WAREHOUSE_CONTRACT' : 'AGRIMART_FLEET',
+            }))
+          );
+          const agriCount = allDrivers.filter((d: any) => d.driverType === 'AGRIMART_FLEET').length;
+          const contractCount = allDrivers.filter((d: any) => d.driverType === 'WAREHOUSE_CONTRACT').length;
+          const filteredDrivers = allDrivers.filter((d: any) => {
+            if (driverTypeFilter !== 'ALL' && d.driverType !== driverTypeFilter) return false;
+            if (driverWhFilter !== 'ALL' && d.warehouseId !== driverWhFilter) return false;
+            return true;
+          });
+          return (
+            <div className="border-t border-[#e5e7eb] bg-slate-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Truck className="w-4 h-4 text-emerald-700" />
+                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                    Driver Fleet &amp; Contract Breakdown ({filteredDrivers.length})
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                    Agri-Mart Fleet (Own Vehicle): {agriCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                    Warehouse Contract (External): {contractCount}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={driverTypeFilter}
+                    onChange={(e) => setDriverTypeFilter(e.target.value as any)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Driver Types ({allDrivers.length})</option>
+                    <option value="AGRIMART_FLEET">Agri-Mart Fleet — Own Vehicle ({agriCount})</option>
+                    <option value="WAREHOUSE_CONTRACT">Warehouse Contract — External ({contractCount})</option>
+                  </select>
+                  <select
+                    value={driverWhFilter}
+                    onChange={(e) => setDriverWhFilter(e.target.value)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Warehouses</option>
+                    {warehouses.map((w: any) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto bg-white border border-[#e5e7eb] rounded">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#f4f6f9] text-slate-700 font-semibold border-b border-[#e5e7eb]">
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Name &amp; Mobile</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Category</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Assigned Warehouse</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Vehicle / License</th>
+                      <th className="py-2 px-3">Driver Portal Credentials (ID / Password)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredDrivers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-4 text-center text-slate-500">
+                          No drivers match the selected filter. Add or edit drivers in Driver Master Settings below.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredDrivers.map((d: any) => (
+                        <tr key={d.id} className="border-b border-[#f0f0f0] hover:bg-slate-50">
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <div className="font-semibold text-slate-800">{d.name}</div>
+                            <div className="text-[11px] font-mono text-slate-500">{d.phone}</div>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                d.driverType === 'WAREHOUSE_CONTRACT'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              }`}
+                            >
+                              {d.driverType === 'WAREHOUSE_CONTRACT' ? 'Warehouse Contract (External)' : 'Agri-Mart Fleet (Own Vehicle)'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] text-slate-700 font-medium">{d.warehouseName}</td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] font-mono text-[11px] text-slate-700">
+                            <div>Veh: <strong>{d.vehicleNo || '—'}</strong></div>
+                            <div>Lic: {d.licenseNo || '—'}</div>
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px]">
+                            <div>
+                              <span className="text-slate-500">ID:</span>{' '}
+                              <span className="text-[#2585be] font-semibold">{d.loginId || d.phone || '—'}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">Pass:</span>{' '}
+                              <span className="text-slate-800 font-semibold">{d.password || 'driver@123'}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 2. Franchisees */}
@@ -259,6 +376,121 @@ export default function LocationsModulePage() {
             </tbody>
           </table>
         </div>
+
+        {/* Fleet & Contract Drivers Breakdown inside Staff Management */}
+        {(() => {
+          const allDrivers = warehouses.flatMap((w: any) =>
+            (w.drivers || []).map((d: any) => ({
+              ...d,
+              warehouseId: w.id,
+              warehouseName: w.name,
+              driverType: d.driverType === 'WAREHOUSE_CONTRACT' ? 'WAREHOUSE_CONTRACT' : 'AGRIMART_FLEET',
+            }))
+          );
+          const agriCount = allDrivers.filter((d: any) => d.driverType === 'AGRIMART_FLEET').length;
+          const contractCount = allDrivers.filter((d: any) => d.driverType === 'WAREHOUSE_CONTRACT').length;
+          const filteredDrivers = allDrivers.filter((d: any) => {
+            if (driverTypeFilter !== 'ALL' && d.driverType !== driverTypeFilter) return false;
+            if (driverWhFilter !== 'ALL' && d.warehouseId !== driverWhFilter) return false;
+            return true;
+          });
+          return (
+            <div className="border-t border-[#e5e7eb] bg-slate-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Truck className="w-4 h-4 text-emerald-700" />
+                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                    Driver Fleet &amp; Contract Breakdown ({filteredDrivers.length})
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                    Agri-Mart Fleet (Own Vehicle): {agriCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                    Warehouse Contract (External): {contractCount}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={driverTypeFilter}
+                    onChange={(e) => setDriverTypeFilter(e.target.value as any)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Driver Types ({allDrivers.length})</option>
+                    <option value="AGRIMART_FLEET">Agri-Mart Fleet — Own Vehicle ({agriCount})</option>
+                    <option value="WAREHOUSE_CONTRACT">Warehouse Contract — External ({contractCount})</option>
+                  </select>
+                  <select
+                    value={driverWhFilter}
+                    onChange={(e) => setDriverWhFilter(e.target.value)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Warehouses</option>
+                    {warehouses.map((w: any) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto bg-white border border-[#e5e7eb] rounded">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#f4f6f9] text-slate-700 font-semibold border-b border-[#e5e7eb]">
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Name &amp; Mobile</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Category</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Assigned Warehouse</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Vehicle / License</th>
+                      <th className="py-2 px-3">Driver Portal Credentials (ID / Password)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredDrivers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-4 text-center text-slate-500">
+                          No drivers match the selected filter. Add or edit drivers in Driver Master Settings below.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredDrivers.map((d: any) => (
+                        <tr key={d.id} className="border-b border-[#f0f0f0] hover:bg-slate-50">
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <div className="font-semibold text-slate-800">{d.name}</div>
+                            <div className="text-[11px] font-mono text-slate-500">{d.phone}</div>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                d.driverType === 'WAREHOUSE_CONTRACT'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              }`}
+                            >
+                              {d.driverType === 'WAREHOUSE_CONTRACT' ? 'Warehouse Contract (External)' : 'Agri-Mart Fleet (Own Vehicle)'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] text-slate-700 font-medium">{d.warehouseName}</td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] font-mono text-[11px] text-slate-700">
+                            <div>Veh: <strong>{d.vehicleNo || '—'}</strong></div>
+                            <div>Lic: {d.licenseNo || '—'}</div>
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px]">
+                            <div>
+                              <span className="text-slate-500">ID:</span>{' '}
+                              <span className="text-[#2585be] font-semibold">{d.loginId || d.phone || '—'}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">Pass:</span>{' '}
+                              <span className="text-slate-800 font-semibold">{d.password || 'driver@123'}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 3. Users & Access */}
@@ -344,7 +576,7 @@ export default function LocationsModulePage() {
                   <td className="py-2.5 px-3 text-right">
                     {isCentralAdmin ? (
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <button type="button" title="Edit Staff" aria-label="Edit Staff" onClick={() => setStaffModal({ ...u })} className="p-1.5 rounded hover:bg-blue-50 text-[#2585be] cursor-pointer">
+                        <button type="button" title="Edit Staff" aria-label="Edit Staff" onClick={() => setStaffModal({ ...u, loginId: u.loginId || u.email || u.mobile || '', password: u.password || 'franchisee@123' })} className="p-1.5 rounded hover:bg-blue-50 text-[#2585be] cursor-pointer">
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button type="button" title="Resend Invite" aria-label="Resend Invite" onClick={() => postAction({ action: 'RESEND_INVITE', id: u.id })} className="p-1.5 rounded hover:bg-amber-50 text-amber-600 cursor-pointer">
@@ -366,6 +598,121 @@ export default function LocationsModulePage() {
             </tbody>
           </table>
         </div>
+
+        {/* Fleet & Contract Drivers Breakdown inside Staff Management */}
+        {(() => {
+          const allDrivers = warehouses.flatMap((w: any) =>
+            (w.drivers || []).map((d: any) => ({
+              ...d,
+              warehouseId: w.id,
+              warehouseName: w.name,
+              driverType: d.driverType === 'WAREHOUSE_CONTRACT' ? 'WAREHOUSE_CONTRACT' : 'AGRIMART_FLEET',
+            }))
+          );
+          const agriCount = allDrivers.filter((d: any) => d.driverType === 'AGRIMART_FLEET').length;
+          const contractCount = allDrivers.filter((d: any) => d.driverType === 'WAREHOUSE_CONTRACT').length;
+          const filteredDrivers = allDrivers.filter((d: any) => {
+            if (driverTypeFilter !== 'ALL' && d.driverType !== driverTypeFilter) return false;
+            if (driverWhFilter !== 'ALL' && d.warehouseId !== driverWhFilter) return false;
+            return true;
+          });
+          return (
+            <div className="border-t border-[#e5e7eb] bg-slate-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Truck className="w-4 h-4 text-emerald-700" />
+                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                    Driver Fleet &amp; Contract Breakdown ({filteredDrivers.length})
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                    Agri-Mart Fleet (Own Vehicle): {agriCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                    Warehouse Contract (External): {contractCount}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={driverTypeFilter}
+                    onChange={(e) => setDriverTypeFilter(e.target.value as any)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Driver Types ({allDrivers.length})</option>
+                    <option value="AGRIMART_FLEET">Agri-Mart Fleet — Own Vehicle ({agriCount})</option>
+                    <option value="WAREHOUSE_CONTRACT">Warehouse Contract — External ({contractCount})</option>
+                  </select>
+                  <select
+                    value={driverWhFilter}
+                    onChange={(e) => setDriverWhFilter(e.target.value)}
+                    className="border border-[#d2d6de] bg-white rounded px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="ALL">All Warehouses</option>
+                    {warehouses.map((w: any) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto bg-white border border-[#e5e7eb] rounded">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#f4f6f9] text-slate-700 font-semibold border-b border-[#e5e7eb]">
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Name &amp; Mobile</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Driver Category</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Assigned Warehouse</th>
+                      <th className="py-2 px-3 border-r border-[#e5e7eb]">Vehicle / License</th>
+                      <th className="py-2 px-3">Driver Portal Credentials (ID / Password)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredDrivers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-4 text-center text-slate-500">
+                          No drivers match the selected filter. Add or edit drivers in Driver Master Settings below.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredDrivers.map((d: any) => (
+                        <tr key={d.id} className="border-b border-[#f0f0f0] hover:bg-slate-50">
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <div className="font-semibold text-slate-800">{d.name}</div>
+                            <div className="text-[11px] font-mono text-slate-500">{d.phone}</div>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0]">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                d.driverType === 'WAREHOUSE_CONTRACT'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              }`}
+                            >
+                              {d.driverType === 'WAREHOUSE_CONTRACT' ? 'Warehouse Contract (External)' : 'Agri-Mart Fleet (Own Vehicle)'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] text-slate-700 font-medium">{d.warehouseName}</td>
+                          <td className="py-2 px-3 border-r border-[#f0f0f0] font-mono text-[11px] text-slate-700">
+                            <div>Veh: <strong>{d.vehicleNo || '—'}</strong></div>
+                            <div>Lic: {d.licenseNo || '—'}</div>
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px]">
+                            <div>
+                              <span className="text-slate-500">ID:</span>{' '}
+                              <span className="text-[#2585be] font-semibold">{d.loginId || d.phone || '—'}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">Pass:</span>{' '}
+                              <span className="text-slate-800 font-semibold">{d.password || 'driver@123'}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 4. Super Admin Shipping Connection & Delivery Channel Partners */}
@@ -815,8 +1162,14 @@ export default function LocationsModulePage() {
                 <option value="INVITED">INVITED</option>
                 <option value="SUSPENDED">SUSPENDED</option>
               </select>
-              <input placeholder="Login User ID (e.g. email/mobile)" value={staffModal.loginId || ''} onChange={(e) => setStaffModal({ ...staffModal, loginId: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
-              <input type="text" placeholder="Portal Password" value={staffModal.password || ''} onChange={(e) => setStaffModal({ ...staffModal, password: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Portal Login User ID *</label>
+                <input placeholder="Login User ID (e.g. email/mobile)" value={staffModal.loginId || ''} onChange={(e) => setStaffModal({ ...staffModal, loginId: e.target.value })} className="w-full border border-[#d2d6de] rounded px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Portal Password *</label>
+                <input type="text" placeholder="Portal Password" value={staffModal.password || ''} onChange={(e) => setStaffModal({ ...staffModal, password: e.target.value })} className="w-full border border-[#d2d6de] rounded px-2.5 py-1.5 font-mono" />
+              </div>
             </div>
             <div className="space-y-2">
               <div className="text-slate-700 font-semibold">Location &amp; Roles Assignment:</div>
