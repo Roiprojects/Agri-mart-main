@@ -20,6 +20,8 @@ import {
   AlertTriangle,
   X,
   Bell,
+  KeyRound,
+  Truck,
 } from 'lucide-react';
 
 const ON_THE_WAY_STATUSES = new Set([
@@ -611,6 +613,32 @@ export default function CustomerOrdersPage() {
                             <span>{statusInfo.title}</span>
                           </div>
                           <div className="text-[11px] text-slate-500">{statusInfo.desc}</div>
+
+                          {order.customerOtpCode && !CANCELLED_STATUSES.has(st) && !['DELIVERED', 'COMPLETED'].includes(st) && (
+                            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-amber-900 text-xs">
+                                <KeyRound className="w-4 h-4 text-amber-600 shrink-0" />
+                                <span>
+                                  <strong>Delivery Verification OTP:</strong> Share this 6-digit code with your delivery rider upon handover
+                                </span>
+                              </div>
+                              <span className="px-3 py-1 rounded-lg bg-white border border-amber-300 font-mono font-black text-sm tracking-[0.2em] text-amber-900 shadow-xs">
+                                {order.customerOtpCode}
+                              </span>
+                            </div>
+                          )}
+
+                          {(order.driverName || order.carrierName || order.awbNumber) && (
+                            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+                              <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
+                                <Truck className="w-3.5 h-3.5 text-emerald-700" />
+                                {order.driverName ? `Driver: ${order.driverName}` : `Carrier: ${order.carrierName || 'Courier'}`}
+                              </span>
+                              {order.driverMobile && <span>Phone: {order.driverMobile}</span>}
+                              {order.vehicleNumber && <span>Vehicle: {order.vehicleNumber}</span>}
+                              {order.awbNumber && <span>AWB: {order.awbNumber}</span>}
+                            </div>
+                          )}
 
                           {CANCELLED_STATUSES.has(st) && order.cancellationReason && (
                             <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900">

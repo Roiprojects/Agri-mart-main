@@ -902,9 +902,9 @@
       "priceNote": "MRP (Inclusive Of All Taxes)",
       "variantLabel": "Standard Unit",
       "modelNumber": "AM-TEST-01",
-      "stockQuantity": 42,
-      "availableQty": 42,
-      "maxOrderQty": 42,
+      "stockQuantity": 40,
+      "availableQty": 40,
+      "maxOrderQty": 40,
       "minOrderQty": 1,
       "images": [
         "/images/products/agrimart/product_1646_2.jpg",
@@ -937,7 +937,7 @@
       "visibleIndividually": true,
       "productType": "Simple",
       "createdAt": "2026-11-16T04:42:46.848Z",
-      "updatedAt": "2026-12-07T11:41:20.981Z",
+      "updatedAt": "2026-12-09T06:38:43.682Z",
       "cost": 1170,
       "weight": 5,
       "length": 35,
@@ -958,7 +958,7 @@
           "title": "AM-TEST-01"
         }
       ],
-      "stock": 42,
+      "stock": 40,
       "minStockQuantity": 1,
       "lowStockQuantity": 1,
       "minCartQty": 1,
@@ -22094,7 +22094,7 @@
       "sku": "RIPL-TEST-001",
       "price": 1500,
       "comparePrice": 1800,
-      "stockQuantity": 42,
+      "stockQuantity": 40,
       "isDefault": true,
       "riplCode": "RIPL-TEST-001",
       "title": "AM-TEST-01"
@@ -45528,8 +45528,8 @@
       "warehouseId": "wh-hubballi",
       "productId": "am-producttest",
       "variantId": "var-am-producttest-1",
-      "quantity": 42,
-      "reservedQuantity": 6,
+      "quantity": 23,
+      "reservedQuantity": 1,
       "reorderThreshold": 1
     },
     {
@@ -45537,7 +45537,16 @@
       "warehouseId": "wh-hubballi",
       "productId": "am-upcoming-test",
       "variantId": "var-am-upcoming-test-1",
-      "quantity": 49,
+      "quantity": 25,
+      "reservedQuantity": 8,
+      "reorderThreshold": 5
+    },
+    {
+      "id": "ws-1796722801197-c7ox",
+      "warehouseId": "wh-dharwad",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "quantity": 2,
       "reservedQuantity": 0,
       "reorderThreshold": 5
     }
@@ -45596,6 +45605,28 @@
       "status": "ACTIVE",
       "expiresAt": "2026-12-07T12:11:20.940Z",
       "createdAt": "2026-12-07T11:41:20.940Z"
+    },
+    {
+      "id": "res-1796645162498-8wr3",
+      "orderId": "ord-1796645162497",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-07T12:36:02.498Z",
+      "createdAt": "2026-12-07T12:06:02.498Z"
+    },
+    {
+      "id": "res-1796798323636-943q",
+      "orderId": "ord-1796798323636",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "warehouseId": "wh-hubballi",
+      "quantity": 1,
+      "status": "ACTIVE",
+      "expiresAt": "2026-12-09T07:08:43.636Z",
+      "createdAt": "2026-12-09T06:38:43.636Z"
     }
   ],
   "users": [
@@ -45654,7 +45685,7 @@
       "role": "CUSTOMER",
       "isVerified": true,
       "createdAt": "2026-12-01T03:58:44.355Z",
-      "updatedAt": "2026-12-07T11:41:20.891Z"
+      "updatedAt": "2026-12-09T06:38:43.593Z"
     }
   ],
   "addresses": [
@@ -45881,6 +45912,159 @@
   ],
   "orders": [
     {
+      "id": "ord-1796798323636",
+      "orderNumber": "AGM-2026-8283",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1500,
+      "discountAmount": 135,
+      "deliveryFee": 250,
+      "taxAmount": 68,
+      "totalAmount": 1683,
+      "status": "CONFIRMED",
+      "paymentMethod": "UPI",
+      "paymentStatus": "PAID",
+      "assignedWarehouseId": "wh-haveri",
+      "assignedWarehouseName": "Haveri Agricultural Transit Hub",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shri12@gmail.com",
+        "addressLine": "rr nagar",
+        "village": "begalore",
+        "taluk": "begalore",
+        "district": "karnataka",
+        "state": "Karnataka",
+        "pincode": "560023"
+      },
+      "trackingNumber": "AGM-TRK-8283",
+      "courierName": "VRL Logistics Agri Express",
+      "notes": "test",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796798323684",
+          "orderId": "ord-1796798323636",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-09T06:38:43.684Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "karnataka",
+          "timestamp": "2026-12-09T06:38:43.684Z",
+          "description": "Order confirmed via UPI. Total: ₹1,683"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-09T06:38:43.684Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-09T06:38:43.684Z",
+      "updatedAt": "2026-12-09T06:51:25.628Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-8283-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1683,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-09T06:38:43.685Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-8283-01",
+      "invoiceGenerated": true,
+      "assignmentNote": ""
+    },
+    {
+      "id": "ord-1796645162497",
+      "orderNumber": "AGM-2026-1004",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "subtotalAmount": 1550,
+      "discountAmount": 139,
+      "deliveryFee": 250,
+      "taxAmount": 71,
+      "totalAmount": 1732,
+      "status": "OUT_FOR_DELIVERY",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "assignedWarehouseId": "wh-dharwad",
+      "assignedWarehouseName": "Dharwad Rural Fulfillment Hub",
+      "assignmentMode": "AUTO",
+      "allocationStatus": "ALLOCATED",
+      "isHold": false,
+      "shippingAddress": {
+        "fullName": "shriknath k k",
+        "mobile": "8792310789",
+        "email": "shrikanth96@gmail.com",
+        "addressLine": "ddsfa",
+        "village": "dvsdv",
+        "taluk": "sdvsdv",
+        "district": "dvDSGV",
+        "state": "Karnataka",
+        "pincode": "560021"
+      },
+      "trackingNumber": "DC-2026-01195",
+      "courierName": "In-House Transport (KA01F0300)",
+      "notes": "TESTING DISCOUNT",
+      "assignmentAuditLogs": [
+        {
+          "id": "audit-1796645162556",
+          "orderId": "ord-1796645162497",
+          "toWarehouseId": "wh-hubballi",
+          "toWarehouseName": "Hubballi Central Dark Warehouse",
+          "reason": "Auto-allocated by GPS/PIN distance (65 km) & confirmed stock",
+          "changedBy": "SYSTEM_ALLOCATOR",
+          "timestamp": "2026-12-07T12:06:02.556Z"
+        }
+      ],
+      "trackingMilestones": [
+        {
+          "milestone": "ORDER_PLACED",
+          "location": "dvDSGV",
+          "timestamp": "2026-12-07T12:06:02.556Z",
+          "description": "Order confirmed via COD. Total: ₹1,732"
+        },
+        {
+          "milestone": "ALLOCATED",
+          "location": "Hubballi Central Dark Warehouse",
+          "timestamp": "2026-12-07T12:06:02.573Z",
+          "description": "Assigned to Hubballi Central Dark Warehouse for express rural dispatch"
+        }
+      ],
+      "createdAt": "2026-12-07T12:06:02.573Z",
+      "updatedAt": "2026-12-08T10:05:35.220Z",
+      "billHistory": [
+        {
+          "id": "bill-1",
+          "version": 1,
+          "billNumber": "INV-2026-1004-01",
+          "billType": "ORDER_PLACED",
+          "title": "Order Placed Bill",
+          "status": "CONFIRMED",
+          "paymentStatus": "PENDING",
+          "totalAmount": 1732,
+          "updatedBy": "Customer",
+          "generatedAt": "2026-12-07T12:06:02.573Z"
+        }
+      ],
+      "invoiceNumber": "INV-2026-1004-01",
+      "invoiceGenerated": true,
+      "assignmentNote": "",
+      "stockVerified": true
+    },
+    {
       "id": "ord-1796643680939",
       "orderNumber": "AGM-2026-6470",
       "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
@@ -45892,8 +46076,8 @@
       "status": "CONFIRMED",
       "paymentMethod": "COD",
       "paymentStatus": "PENDING",
-      "assignedWarehouseId": "wh-hubballi",
-      "assignedWarehouseName": "Hubballi Central Dark Warehouse",
+      "assignedWarehouseId": "fr-lake-01",
+      "assignedWarehouseName": "Lake Agro Franchisee",
       "assignmentMode": "AUTO",
       "allocationStatus": "ALLOCATED",
       "isHold": false,
@@ -45937,7 +46121,7 @@
         }
       ],
       "createdAt": "2026-12-07T11:41:20.992Z",
-      "updatedAt": "2026-12-07T11:41:20.992Z",
+      "updatedAt": "2026-12-08T09:45:12.477Z",
       "billHistory": [
         {
           "id": "bill-1",
@@ -45953,7 +46137,8 @@
         }
       ],
       "invoiceNumber": "INV-2026-6470-01",
-      "invoiceGenerated": true
+      "invoiceGenerated": true,
+      "assignmentNote": ""
     },
     {
       "id": "ord-1796638080116",
@@ -45964,7 +46149,7 @@
       "deliveryFee": 250,
       "taxAmount": 78,
       "totalAmount": 1878,
-      "status": "CONFIRMED",
+      "status": "OUT_FOR_DELIVERY",
       "paymentMethod": "UPI",
       "paymentStatus": "PAID",
       "assignedWarehouseId": "wh-hubballi",
@@ -45983,8 +46168,8 @@
         "state": "Karnataka",
         "pincode": "560023"
       },
-      "trackingNumber": "AGM-TRK-1850",
-      "courierName": "VRL Logistics Agri Express",
+      "trackingNumber": "DC-2026-96461",
+      "courierName": "In-House Transport (KA-25-AB-4421)",
       "notes": "testing the for discount ",
       "assignmentAuditLogs": [
         {
@@ -46012,7 +46197,7 @@
         }
       ],
       "createdAt": "2026-12-07T10:08:00.142Z",
-      "updatedAt": "2026-12-07T10:08:17.917Z",
+      "updatedAt": "2026-12-08T09:48:16.459Z",
       "billHistory": [
         {
           "id": "bill-1",
@@ -46664,6 +46849,46 @@
       "discountAmount": 0,
       "taxRate": 0.05,
       "totalPrice": 3150
+    },
+    {
+      "id": "oi-1796645162573-8q8f",
+      "orderId": "ord-1796645162497",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01 • Color: Blue",
+      "selectedAttributes": {
+        "pattr-test-color": "pv-test-2"
+      },
+      "selectedAttributesSummary": "Color: Blue",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1550,
+      "originalUnitPrice": 1550,
+      "discountAmount": 139,
+      "discountName": "demo (9%)",
+      "taxRate": 0.05,
+      "totalPrice": 1550
+    },
+    {
+      "id": "oi-1796798323685-1dq5",
+      "orderId": "ord-1796798323636",
+      "productId": "am-producttest",
+      "variantId": "var-am-producttest-1",
+      "productName": "producttest",
+      "variantTitle": "AM-TEST-01 • Color: Green",
+      "selectedAttributes": {
+        "pattr-test-color": "pv-test-1"
+      },
+      "selectedAttributesSummary": "Color: Green",
+      "sku": "RIPL-TEST-001",
+      "quantity": 1,
+      "unitPrice": 1500,
+      "originalUnitPrice": 1500,
+      "discountAmount": 135,
+      "discountName": "demo (9%)",
+      "taxRate": 0.05,
+      "totalPrice": 1500
     }
   ],
   "payments": [
@@ -46756,6 +46981,21 @@
       "idempotencyKey": "idemp-order_sand_AGM20261850-pay_upi_1796638097907",
       "createdAt": "2026-12-07T10:08:17.917Z",
       "updatedAt": "2026-12-07T10:08:17.917Z"
+    },
+    {
+      "id": "pay-1796798356172",
+      "orderId": "ord-1796798323636",
+      "paymentNumber": "PAY-AGM-356172",
+      "provider": "RAZORPAY",
+      "amount": 1683,
+      "currency": "INR",
+      "status": "PAID",
+      "razorpayOrderId": "order_sand_AGM20268283",
+      "razorpayPaymentId": "pay_upi_1796798356154",
+      "razorpaySignature": "ae188b95e3dc2f14b1998cd47a16a12654ab9b4261480ee245e1c8d0dd3eb2d7",
+      "idempotencyKey": "idemp-order_sand_AGM20268283-pay_upi_1796798356154",
+      "createdAt": "2026-12-09T06:39:16.172Z",
+      "updatedAt": "2026-12-09T06:39:16.173Z"
     }
   ],
   "coupons": [
@@ -46929,6 +47169,44 @@
     }
   ],
   "notifications": [
+    {
+      "id": "notif-1796798323686",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-8283 for ₹1,683 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-09T06:38:43.686Z"
+    },
+    {
+      "id": "ntf-1796728760594",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "title": "Delivery OTP for Order #AGM-2026-1004",
+      "message": "Your 6-digit Delivery Verification OTP is 693201. Share this with your driver upon receiving the delivery.",
+      "type": "DELIVERY_OTP",
+      "isRead": false,
+      "createdAt": "2026-12-08T11:19:20.583Z"
+    },
+    {
+      "id": "ntf-1796724008832",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "title": "Delivery OTP for Order #AGM-2026-1850",
+      "message": "Your 6-digit Delivery Verification OTP is 225627. Share this with your driver upon receiving the delivery.",
+      "type": "DELIVERY_OTP",
+      "isRead": false,
+      "createdAt": "2026-12-08T10:00:08.827Z"
+    },
+    {
+      "id": "notif-1796645162574",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "event": "ORDER_CONFIRMED",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-1004 for ₹1,732 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "sentAt": "2026-12-07T12:06:02.574Z"
+    },
     {
       "id": "notif-1796643680993",
       "channel": "SMS",
@@ -48989,7 +49267,7 @@
       "totalSpend": 0,
       "successfulOrdersCount": 1,
       "assignedAgronomist": "Dr. Anand Nadagouda",
-      "notes": "POP Registered (CDF-2026-2609): Diseases -> "
+      "notes": "POP Updated (CDF-2026-2609): Diseases -> "
     },
     {
       "id": "fp-1796014670153",
@@ -50029,6 +50307,66 @@
     }
   ],
   "notificationQueue": [
+    {
+      "id": "qnotif-1796798323752-1ysy",
+      "idempotencyKey": "ord-assign-wh-ord-1796798323636",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-8283 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-09T06:38:43.752Z",
+      "sentAt": "2026-12-09T06:38:43.752Z"
+    },
+    {
+      "id": "qnotif-1796798323686-3370",
+      "idempotencyKey": "ord-confirm-sms-ord-1796798323636",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-8283 for ₹1,683 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-09T06:38:43.686Z",
+      "sentAt": "2026-12-09T06:38:43.686Z"
+    },
+    {
+      "id": "qnotif-1796645162634-guxf",
+      "idempotencyKey": "ord-assign-wh-ord-1796645162497",
+      "event": "WAREHOUSE_ASSIGNED",
+      "channel": "EMAIL",
+      "recipient": "+91 94481 22334",
+      "recipientRole": "WAREHOUSE_MANAGER",
+      "title": "New Order Allocated",
+      "message": "Order #AGM-2026-1004 assigned to Hubballi Central Dark Warehouse (1 items). Please inspect and pack.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T12:06:02.634Z",
+      "sentAt": "2026-12-07T12:06:02.634Z"
+    },
+    {
+      "id": "qnotif-1796645162574-kmpt",
+      "idempotencyKey": "ord-confirm-sms-ord-1796645162497",
+      "event": "ORDER_CONFIRMED",
+      "channel": "SMS",
+      "recipient": "8792310789",
+      "recipientRole": "CUSTOMER",
+      "title": "Order Confirmed",
+      "message": "Namaskara! Order #AGM-2026-1004 for ₹1,732 confirmed. Routing via Hubballi Central Dark Warehouse.",
+      "status": "SENT",
+      "attempts": 1,
+      "maxRetries": 3,
+      "scheduledAt": "2026-12-07T12:06:02.574Z",
+      "sentAt": "2026-12-07T12:06:02.574Z"
+    },
     {
       "id": "qnotif-1796643681034-grm3",
       "idempotencyKey": "ord-assign-wh-ord-1796643680939",
@@ -55855,7 +56193,7 @@
       "serviceRating": 4.8,
       "activeJobCardsCount": 4,
       "createdAt": "2025-01-15T10:00:00Z",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "dlr-02",
@@ -55891,7 +56229,7 @@
       "serviceRating": 4.6,
       "activeJobCardsCount": 3,
       "createdAt": "2025-01-20T10:00:00Z",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "dlr-03",
@@ -55927,7 +56265,7 @@
       "serviceRating": 4.7,
       "activeJobCardsCount": 2,
       "createdAt": "2025-02-01T10:00:00Z",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "dlr-04",
@@ -55963,7 +56301,7 @@
       "serviceRating": 4.5,
       "activeJobCardsCount": 1,
       "createdAt": "2025-02-15T10:00:00Z",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "dlr-05",
@@ -55999,7 +56337,7 @@
       "serviceRating": 4.4,
       "activeJobCardsCount": 0,
       "createdAt": "2025-03-01T10:00:00Z",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     }
   ],
   "commissionTargets": [
@@ -56022,7 +56360,7 @@
       "refundClawback": 4500,
       "netPayableCommission": 155700,
       "status": "OPEN",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "ct-002",
@@ -56043,7 +56381,7 @@
       "refundClawback": 2400,
       "netPayableCommission": 122640,
       "status": "OPEN",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "ct-dlr-03-2026-03",
@@ -56064,7 +56402,7 @@
       "refundClawback": 2000,
       "netPayableCommission": 81200,
       "status": "OPEN",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "ct-dlr-04-2026-03",
@@ -56085,7 +56423,7 @@
       "refundClawback": 900,
       "netPayableCommission": 36300,
       "status": "OPEN",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     },
     {
       "id": "ct-dlr-05-2026-03",
@@ -56106,7 +56444,7 @@
       "refundClawback": 320,
       "netPayableCommission": 12080,
       "status": "OPEN",
-      "updatedAt": "2026-12-02T10:16:48.528Z"
+      "updatedAt": "2026-12-09T10:48:23.792Z"
     }
   ],
   "payoutRecords": [
@@ -71161,7 +71499,7 @@
       "isPopTableEnabled": true,
       "status": "SUBMITTED",
       "submittedAt": "2026-12-04T07:54:29.011Z",
-      "updatedAt": "2026-12-04T07:54:29.042Z",
+      "updatedAt": "2026-12-09T06:29:42.499Z",
       "vleFpoNumber": "FRM-A0-01",
       "farmOperations": [],
       "soilPrepDate": "",
@@ -85841,7 +86179,7 @@
       "mobile": "8792310789",
       "password": "Farmer@0789",
       "email": "shrikanthkk96@gmail.com",
-      "updatedAt": "2026-12-04T07:54:29.043Z"
+      "updatedAt": "2026-12-09T06:29:42.500Z"
     },
     {
       "id": "4a2c33f2-0688-4839-be22-73eea3cc9c22",

@@ -89,6 +89,7 @@ export async function POST(request: NextRequest) {
     const orderResult = devDb.createOrder({
       userId,
       items,
+      billingAddress: body.billingAddress || shippingAddress,
       shippingAddress,
       paymentMethod,
       couponCode,

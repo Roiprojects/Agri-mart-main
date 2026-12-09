@@ -1941,13 +1941,30 @@ export async function POST(request: NextRequest) {
         ord.courierName = `In-House Transport (${vehicleNumber.trim()})`;
         ord.trackingNumber = challanNumber;
         ord.updatedAt = now;
+        const smsPhone = ord.shippingAddress?.mobile || ord.customerPhone || '';
+        console.log(`[SIMULATED SMS] To: ${smsPhone || 'Customer'} | Order: ${orderId} | Your Agri-Mart Delivery OTP is ${ful.customerOtpCode}. Share this code with your delivery rider upon handover.`);
+        if (!Array.isArray((core as any).notifications)) {
+          (core as any).notifications = [];
+        }
+        (core as any).notifications.unshift({
+          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          userId: ord.customerId || '',
+          customerPhone: smsPhone,
+          orderId,
+          type: 'DELIVERY_OTP',
+          title: `Delivery OTP for ${orderId}: ${ful.customerOtpCode}`,
+          message: `Your order ${orderId} is out for delivery. Share OTP ${ful.customerOtpCode} with the delivery rider to confirm handover.`,
+          otp: ful.customerOtpCode,
+          read: false,
+          createdAt: now,
+        });
         writeDb(core);
       }
 
       writePortalDb(db);
       return NextResponse.json({
         success: true,
-        message: `In-House Dispatch confirmed with Delivery Challan ${challanNumber}. Customer OTP: ${ful.customerOtpCode}. Assigned to Driver Portal.`,
+        message: `In-House Dispatch confirmed with Delivery Challan ${challanNumber}. Customer OTP: ${ful.customerOtpCode} (SMS simulated). Assigned to Driver Portal.`,
         customerOtpCode: ful.customerOtpCode,
         challan: {
           challanNumber,
@@ -2027,10 +2044,27 @@ export async function POST(request: NextRequest) {
       if (ord) {
         ord.status = 'OUT_FOR_DELIVERY';
         ord.updatedAt = now;
+        const smsPhone = ord.shippingAddress?.mobile || ord.customerPhone || '';
+        console.log(`[SIMULATED SMS] To: ${smsPhone || 'Customer'} | Order: ${orderId} | Your Agri-Mart Delivery OTP is ${ful.customerOtpCode}. Share this code with your delivery rider upon handover.`);
+        if (!Array.isArray((core as any).notifications)) {
+          (core as any).notifications = [];
+        }
+        (core as any).notifications.unshift({
+          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          userId: ord.customerId || '',
+          customerPhone: smsPhone,
+          orderId,
+          type: 'DELIVERY_OTP',
+          title: `Delivery OTP for ${orderId}: ${ful.customerOtpCode}`,
+          message: `Your order ${orderId} is out for delivery. Share OTP ${ful.customerOtpCode} with the delivery rider to confirm handover.`,
+          otp: ful.customerOtpCode,
+          read: false,
+          createdAt: now,
+        });
         writeDb(core);
       }
       writePortalDb(db);
-      return NextResponse.json({ success: true, message: 'Marked Out for Delivery.', customerOtpCode: ful.customerOtpCode });
+      return NextResponse.json({ success: true, message: 'Marked Out for Delivery. Customer OTP SMS simulated.', customerOtpCode: ful.customerOtpCode });
     }
 
     if (action === 'VERIFY_CUSTOMER_OTP') {

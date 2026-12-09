@@ -51226,7 +51226,7 @@
       "totalSpend": 0,
       "successfulOrdersCount": 1,
       "assignedAgronomist": "Dr. Anand Nadagouda",
-      "notes": "POP Registered (CDF-2026-2609): Diseases -> "
+      "notes": "POP Updated (CDF-2026-2609): Diseases -> "
     },
     {
       "id": "fp-1796014670153",
@@ -73216,7 +73216,7 @@
       "isPopTableEnabled": true,
       "status": "SUBMITTED",
       "submittedAt": "2026-12-04T07:54:29.011Z",
-      "updatedAt": "2026-12-04T07:54:29.042Z",
+      "updatedAt": "2026-12-09T06:29:42.499Z",
       "vleFpoNumber": "FRM-A0-01",
       "farmOperations": [],
       "soilPrepDate": "",

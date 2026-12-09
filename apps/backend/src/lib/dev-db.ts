@@ -369,6 +369,7 @@ export interface DbOrder {
   deliveredAt?: string;
   estimatedDeliveryDate?: string;
   trackingMilestones?: DbCourierMilestone[];
+  billingAddress?: any;
   shippingAddress: any;
   trackingNumber?: string;
   courierName?: string;
@@ -3873,6 +3874,7 @@ class PersistentDevDatabase {
       discountAmount?: number;
       discountName?: string;
     }[];
+    billingAddress?: any;
     shippingAddress: any;
     paymentMethod: string;
     couponCode?: string;
@@ -4098,6 +4100,7 @@ class PersistentDevDatabase {
       allocationStatus,
       isHold,
       holdReason,
+      billingAddress: orderData.billingAddress || orderData.shippingAddress,
       shippingAddress: orderData.shippingAddress,
       trackingNumber: `AGM-TRK-${orderNumber.split('-')[2]}`,
       courierName: 'VRL Logistics Agri Express',

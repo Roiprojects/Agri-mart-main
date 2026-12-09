@@ -21,6 +21,72 @@ const INDIAN_BANKS = [
   'Punjab National Bank (PNB)',
 ];
 
+const SAVED_ADDRESSES_KEY = 'agri_saved_addresses_v1';
+
+interface AddressFields {
+  fullName: string;
+  mobile: string;
+  email: string;
+  addressLine: string;
+  village: string;
+  taluk: string;
+  district: string;
+  pincode: string;
+}
+
+const emptyAddress = (): AddressFields => ({
+  fullName: '',
+  mobile: '',
+  email: '',
+  addressLine: '',
+  village: '',
+  taluk: '',
+  district: '',
+  pincode: '',
+});
+
+function loadSavedAddresses(): AddressFields[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SAVED_ADDRESSES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedAddress(entry: AddressFields) {
+  if (typeof window === 'undefined') return;
+  if (!entry.fullName.trim() || !entry.mobile.trim() || !entry.addressLine.trim()) return;
+  const list = loadSavedAddresses();
+  const normName = entry.fullName.trim().toLowerCase();
+  const normMob = entry.mobile.replace(/\D/g, '').slice(-10);
+  const filtered = list.filter(
+    (item) =>
+      !(
+        item.fullName.trim().toLowerCase() === normName &&
+        item.mobile.replace(/\D/g, '').slice(-10) === normMob
+      )
+  );
+  filtered.unshift({ ...entry, mobile: normMob });
+  localStorage.setItem(SAVED_ADDRESSES_KEY, JSON.stringify(filtered.slice(0, 20)));
+}
+
+function findSavedAddress(fullName: string, mobile: string): AddressFields | null {
+  const normName = fullName.trim().toLowerCase();
+  const normMob = mobile.replace(/\D/g, '').slice(-10);
+  if (!normName || normMob.length !== 10) return null;
+  const list = loadSavedAddresses();
+  return (
+    list.find(
+      (item) =>
+        item.fullName.trim().toLowerCase() === normName &&
+        item.mobile.replace(/\D/g, '').slice(-10) === normMob
+    ) || null
+  );
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
@@ -32,6 +98,19 @@ export default function CheckoutPage() {
   const [taluk, setTaluk] = useState('');
   const [district, setDistrict] = useState('');
   const [pincode, setPincode] = useState('');
+  const [billingAutoFilled, setBillingAutoFilled] = useState(false);
+
+  const [sameAsBilling, setSameAsBilling] = useState(false);
+  const [shipName, setShipName] = useState('');
+  const [shipMobile, setShipMobile] = useState('');
+  const [shipEmail, setShipEmail] = useState('');
+  const [shipAddress, setShipAddress] = useState('');
+  const [shipVillage, setShipVillage] = useState('');
+  const [shipTaluk, setShipTaluk] = useState('');
+  const [shipDistrict, setShipDistrict] = useState('');
+  const [shipPincode, setShipPincode] = useState('');
+  const [shippingAutoFilled, setShippingAutoFilled] = useState(false);
+
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('farmer@upi');
   const [selectedBank, setSelectedBank] = useState(INDIAN_BANKS[0]);
@@ -55,6 +134,58 @@ export default function CheckoutPage() {
       if (user.phone && !mobile) setMobile(user.phone);
     }
   }, [isLoggedIn, user]);
+
+  // Auto-fill Billing Address ONLY if previously saved in localStorage for matching name + 10-digit mobile
+  useEffect(() => {
+    const match = findSavedAddress(name, mobile);
+    if (match) {
+      if (!address && !village && !taluk && !district && !pincode) {
+        setEmail(match.email || '');
+        setAddress(match.addressLine || '');
+        setVillage(match.village || '');
+        setTaluk(match.taluk || '');
+        setDistrict(match.district || '');
+        setPincode(match.pincode || '');
+        setBillingAutoFilled(true);
+      }
+    } else {
+      setBillingAutoFilled(false);
+    }
+  }, [name, mobile]);
+
+  // Auto-fill Shipping Address ONLY if previously saved in localStorage for matching name + 10-digit mobile
+  useEffect(() => {
+    if (sameAsBilling) return;
+    const match = findSavedAddress(shipName, shipMobile);
+    if (match) {
+      if (!shipAddress && !shipVillage && !shipTaluk && !shipDistrict && !shipPincode) {
+        setShipEmail(match.email || '');
+        setShipAddress(match.addressLine || '');
+        setShipVillage(match.village || '');
+        setShipTaluk(match.taluk || '');
+        setShipDistrict(match.district || '');
+        setShipPincode(match.pincode || '');
+        setShippingAutoFilled(true);
+      }
+    } else {
+      setShippingAutoFilled(false);
+    }
+  }, [shipName, shipMobile, sameAsBilling]);
+
+  // Sync Shipping Address when "Same as Billing Address" is checked
+  useEffect(() => {
+    if (sameAsBilling) {
+      setShipName(name);
+      setShipMobile(mobile);
+      setShipEmail(email);
+      setShipAddress(address);
+      setShipVillage(village);
+      setShipTaluk(taluk);
+      setShipDistrict(district);
+      setShipPincode(pincode);
+      setShippingAutoFilled(false);
+    }
+  }, [sameAsBilling, name, mobile, email, address, village, taluk, district, pincode]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -100,24 +231,101 @@ export default function CheckoutPage() {
 
     const phoneValidation = validatePhoneNumber(mobile);
     if (!phoneValidation.valid) {
-      setErrorMessage(phoneValidation.error || 'Please enter a valid 10-digit mobile number.');
+      setErrorMessage(phoneValidation.error || 'Please enter a valid 10-digit mobile number for Billing Address.');
       return;
     }
 
     const emailValidation = validateEmailOptional(email);
     if (!emailValidation.valid) {
-      setErrorMessage(emailValidation.error || 'Please enter a valid email address.');
+      setErrorMessage(emailValidation.error || 'Please enter a valid email address for Billing Address.');
       return;
     }
 
     const pinValidation = validatePinCode(pincode);
     if (!pinValidation.valid) {
-      setErrorMessage(pinValidation.error || 'Please enter a valid 6-digit PIN code.');
+      setErrorMessage(pinValidation.error || 'Please enter a valid 6-digit PIN code for Billing Address.');
+      return;
+    }
+
+    const targetShipName = sameAsBilling ? name : shipName;
+    const targetShipMobile = sameAsBilling ? mobile : shipMobile;
+    const targetShipEmail = sameAsBilling ? email : shipEmail;
+    const targetShipAddress = sameAsBilling ? address : shipAddress;
+    const targetShipVillage = sameAsBilling ? village : shipVillage;
+    const targetShipTaluk = sameAsBilling ? taluk : shipTaluk;
+    const targetShipDistrict = sameAsBilling ? district : shipDistrict;
+    const targetShipPincode = sameAsBilling ? pincode : shipPincode;
+
+    const shipPhoneValidation = validatePhoneNumber(targetShipMobile);
+    if (!shipPhoneValidation.valid) {
+      setErrorMessage(shipPhoneValidation.error || 'Please enter a valid 10-digit mobile number for Shipping Address.');
+      return;
+    }
+
+    const shipEmailValidation = validateEmailOptional(targetShipEmail);
+    if (!shipEmailValidation.valid) {
+      setErrorMessage(shipEmailValidation.error || 'Please enter a valid email address for Shipping Address.');
+      return;
+    }
+
+    const shipPinValidation = validatePinCode(targetShipPincode);
+    if (!shipPinValidation.valid) {
+      setErrorMessage(shipPinValidation.error || 'Please enter a valid 6-digit PIN code for Shipping Address.');
       return;
     }
 
     const cleanMobile = phoneValidation.cleaned!;
     const cleanPin = pinValidation.cleaned!;
+    const cleanShipMobile = shipPhoneValidation.cleaned!;
+    const cleanShipPin = shipPinValidation.cleaned!;
+
+    const billingPayload = {
+      fullName: name.trim(),
+      mobile: cleanMobile,
+      email: emailValidation.cleaned || undefined,
+      addressLine: address.trim(),
+      village: village.trim(),
+      taluk: taluk.trim(),
+      district: district.trim() || 'Karnataka',
+      state: 'Karnataka',
+      pincode: cleanPin,
+    };
+
+    const shippingPayload = {
+      fullName: targetShipName.trim(),
+      mobile: cleanShipMobile,
+      email: shipEmailValidation.cleaned || undefined,
+      addressLine: targetShipAddress.trim(),
+      village: targetShipVillage.trim(),
+      taluk: targetShipTaluk.trim(),
+      district: targetShipDistrict.trim() || 'Karnataka',
+      state: 'Karnataka',
+      pincode: cleanShipPin,
+    };
+
+    // Persist filled addresses in localStorage so future orders can auto-fill on name + phone match
+    persistSavedAddress({
+      fullName: billingPayload.fullName,
+      mobile: billingPayload.mobile,
+      email: billingPayload.email || '',
+      addressLine: billingPayload.addressLine,
+      village: billingPayload.village,
+      taluk: billingPayload.taluk,
+      district: billingPayload.district,
+      pincode: billingPayload.pincode,
+    });
+    if (!sameAsBilling) {
+      persistSavedAddress({
+        fullName: shippingPayload.fullName,
+        mobile: shippingPayload.mobile,
+        email: shippingPayload.email || '',
+        addressLine: shippingPayload.addressLine,
+        village: shippingPayload.village,
+        taluk: shippingPayload.taluk,
+        district: shippingPayload.district,
+        pincode: shippingPayload.pincode,
+      });
+    }
 
     setIsSubmitting(true);
 
@@ -128,17 +336,8 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           userId: user?.id || `usr-customer-${cleanMobile}`,
           items: checkoutItems,
-          shippingAddress: {
-            fullName: name.trim(),
-            mobile: cleanMobile,
-            email: emailValidation.cleaned || undefined,
-            addressLine: address.trim(),
-            village: village.trim(),
-            taluk: taluk.trim(),
-            district: district.trim() || 'Karnataka',
-            state: 'Karnataka',
-            pincode: cleanPin,
-          },
+          billingAddress: billingPayload,
+          shippingAddress: shippingPayload,
           paymentMethod,
           notes,
         }),
@@ -264,12 +463,19 @@ export default function CheckoutPage() {
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Address & Payment */}
         <div className="lg:col-span-8 space-y-6">
-          {/* Address Card */}
+          {/* 1. Billing Address Card */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-            <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <MapPin className="w-4 h-4 text-agri-green" />
-              1. Delivery &amp; Farm Destination Details
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-agri-green" />
+                1. Billing Address Details
+              </h3>
+              {billingAutoFilled && (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                  Auto-filled from previous order
+                </span>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -368,6 +574,156 @@ export default function CheckoutPage() {
                   className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* 2. Shipping Address Card */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-agri-green" />
+                  2. Shipping / Delivery Address Details
+                </h3>
+                {shippingAutoFilled && !sameAsBilling && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                    Auto-filled from previous order
+                  </span>
+                )}
+              </div>
+
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-xs hover:bg-emerald-100 transition">
+                <input
+                  type="checkbox"
+                  checked={sameAsBilling}
+                  onChange={(e) => setSameAsBilling(e.target.checked)}
+                  className="w-4 h-4 accent-agri-green rounded cursor-pointer"
+                />
+                <span>Same as Billing Address</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Recipient Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={shipName}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipName(e.target.value);
+                  }}
+                  placeholder="Enter recipient full name"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mobile Number (10 Digits, Non-Repeating) *</label>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  value={shipMobile}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipMobile(e.target.value.replace(/\D/g, '').slice(0, 10));
+                  }}
+                  placeholder="10-digit mobile number"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-slate-700 mb-1">Email Address (Optional — validated if entered)</label>
+                <input
+                  type="email"
+                  value={shipEmail}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipEmail(e.target.value);
+                  }}
+                  placeholder="Optional: e.g. farmer@example.com"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-slate-700 mb-1">Farm Plot / Street / Landmark *</label>
+                <input
+                  type="text"
+                  required
+                  value={shipAddress}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipAddress(e.target.value);
+                  }}
+                  placeholder="e.g. Sy. No 14, Main Road, Near Gram Panchayat"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Village / Town *</label>
+                <input
+                  type="text"
+                  required
+                  value={shipVillage}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipVillage(e.target.value);
+                  }}
+                  placeholder="e.g. Byadgi"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Taluk *</label>
+                <input
+                  type="text"
+                  required
+                  value={shipTaluk}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipTaluk(e.target.value);
+                  }}
+                  placeholder="e.g. Byadgi"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">District (Karnataka) *</label>
+                <input
+                  type="text"
+                  required
+                  value={shipDistrict}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipDistrict(e.target.value);
+                  }}
+                  placeholder="e.g. Haveri"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">PIN Code (6 Digits) *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={shipPincode}
+                  onChange={(e) => {
+                    if (sameAsBilling) setSameAsBilling(false);
+                    setShipPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  }}
+                  placeholder="6-digit PIN code (e.g. 581106)"
+                  className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-agri-green"
+                />
+              </div>
 
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-slate-700 mb-1">Delivery Notes (Optional)</label>
@@ -386,7 +742,7 @@ export default function CheckoutPage() {
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
             <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
               <CreditCard className="w-4 h-4 text-agri-green" />
-              2. Payment Method (Online Payment &bull; Cash on Delivery)
+              3. Payment Method (Online Payment &bull; Cash on Delivery)
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -80,6 +80,7 @@ export default function OrderInvoicePage() {
   const isConsolidated = consolidatedOrders.length > 1;
   const activeOrders = isConsolidated ? consolidatedOrders : [order];
   const shipping = order.shippingAddress || {};
+  const billing = order.billingAddress || shipping;
   const combinedSubtotal = activeOrders.reduce((s, o) => s + Number(o.subtotalAmount || 0), 0);
   const combinedDiscount = activeOrders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
   const combinedTax = activeOrders.reduce((s, o) => s + Number(o.taxAmount || 0), 0);
@@ -336,7 +337,7 @@ export default function OrderInvoicePage() {
         )}
 
         {/* Addresses */}
-        <div className="grid grid-cols-2 gap-8 py-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-2">
           <div className="space-y-1">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Sold & Dispatched By:</div>
             <div className="font-bold text-slate-900">{order.warehouse?.name || 'Hubballi Central Dark Warehouse'}</div>
@@ -347,7 +348,18 @@ export default function OrderInvoicePage() {
           </div>
 
           <div className="space-y-1">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Bill To / Deliver To:</div>
+            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Billing Address (Bill To):</div>
+            <div className="font-bold text-slate-900">{billing.fullName || 'Farmer Partner'}</div>
+            <div className="text-slate-600 text-[11px] leading-relaxed">
+              {billing.addressLine}, {billing.taluk ? billing.taluk + ' Taluk,' : ''} {billing.village ? billing.village + ',' : ''}
+              <br />
+              {billing.district}, Karnataka - {billing.pincode}
+            </div>
+            <div className="text-slate-600 text-[11px]">Mobile: +91 {billing.mobile}</div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Shipping Address (Deliver To):</div>
             <div className="font-bold text-slate-900">{shipping.fullName || 'Farmer Partner'}</div>
             <div className="text-slate-600 text-[11px] leading-relaxed">
               {shipping.addressLine}, {shipping.taluk ? shipping.taluk + ' Taluk,' : ''} {shipping.village ? shipping.village + ',' : ''}

@@ -1,0 +1,287 @@
+{
+  "users": [
+    {
+      "id": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "fullName": "shriknath k k",
+      "email": "shrikanthkk96@gmail.com",
+      "mobileNumber": "8792310789",
+      "passwordHash": "scrypt$c0ecdc38c41a2c91f7a8403795c45e4c$c7b2377c9e1ade30c9eedb43a4460fbd2313204c9def0c8c6df63a745552f510095e799bf079e09f4a573c92c256d4c216c7c9e8cd639d8fe419f8f99e074f62",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-29T11:16:22.283Z",
+      "updatedAt": "2026-11-30T04:26:11.406Z",
+      "firstName": "shriknath",
+      "lastName": "k k",
+      "gender": "Male"
+    },
+    {
+      "id": "73aa6890-c76c-4f09-aadb-976e25cd320d",
+      "fullName": "Orders Tester",
+      "email": "orders_test_1795956243780@gmail.com",
+      "mobileNumber": "9845543780",
+      "passwordHash": "scrypt$70e39d1ac5c6fa741c134e942bd99785$e23fc47f07bcad8d392d11e57a856c7b5315e1ea03ec90e56650393a7652194f19fbbc738fdfee251a2ea7c28c32808f71bfb5fdfcc35f8e079c0188ab3994a4",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-29T12:44:05.439Z",
+      "updatedAt": "2026-11-29T12:44:05.439Z"
+    },
+    {
+      "id": "e494aa51-6fb8-46c7-a18c-1bc75cebb804",
+      "fullName": "Orders OK",
+      "email": "orders_ok_1795956576269@gmail.com",
+      "mobileNumber": "9845676269",
+      "passwordHash": "scrypt$e0ca1c950bb4e6013ce2c79cb47eb6c7$5921a26861680980157b1a5289e418559c878715f0b676982f5f8e72688b4f96f4358566a3c1a5c3d6f21c7e631e56b9a9d99647e163ad6b9c0b9d3fd25226ea",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-29T12:49:37.829Z",
+      "updatedAt": "2026-11-29T12:49:37.829Z"
+    },
+    {
+      "id": "ddb8591b-2df5-45f2-a559-c475b5047d9a",
+      "fullName": "Ravi Kumar",
+      "email": "ravi.test.1795959032665@gmail.com",
+      "mobileNumber": "9818986232",
+      "passwordHash": "scrypt$67109f74ab330d3b3c5d19e18d703f51$1a91bbb1a1a65e3c4b98a4e2b599988d904f1fa12b617a2de813e6353b3697ebb07617502bbf4d142ebfbac902336bda18626033f4603831a55050bfead37896",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-29T13:30:40.401Z",
+      "updatedAt": "2026-11-29T13:35:19.594Z",
+      "firstName": "Ravi",
+      "lastName": "Kumar",
+      "gender": "Male"
+    },
+    {
+      "id": "bc33509e-caa5-4064-8997-5460b4dba6db",
+      "fullName": "Ramesh Gowda",
+      "email": "farmer.verify.675839@example.com",
+      "mobileNumber": "9876675839",
+      "passwordHash": "scrypt$895f43dc87e586cbd34ac1a304355d33$d60faa97bccd95374c0babfd577fdbc840b0aee755a601c8b71ec098f775a8b2da4b485d687ed972cbae8b68451e47ba0bed78c5b7b53da24f2a1d731ae445c8",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-30T04:07:58.586Z",
+      "updatedAt": "2026-11-30T04:32:13.639Z",
+      "firstName": "Ramesh",
+      "lastName": "Gowda",
+      "gender": "Male"
+    },
+    {
+      "id": "4a2c33f2-0688-4839-be22-73eea3cc9c22",
+      "fullName": "Kiran Gowda",
+      "email": "kiran.pop.1796014535995@example.com",
+      "mobileNumber": "9836906963",
+      "passwordHash": "scrypt$33732201eb1f3370b30b1f065f5dd48f$31dcba3137b7ab5a28f694dbb1596bd384b1df1cd1dd9c0edb688195a7908eec75197a70e8cd856dc4daa7313e092928f837b58fed690e61fdbf6851d2e5b99e",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-11-30T04:55:42.061Z",
+      "updatedAt": "2026-11-30T04:55:42.061Z"
+    },
+    {
+      "id": "749053b5-d279-43c9-9bf4-23e4438c2021",
+      "fullName": "Ramesh Gowda",
+      "email": "ramesh.gowda@gmail.com",
+      "mobileNumber": "9845190812",
+      "passwordHash": "scrypt$8350a377c7a4f1878b80c8a0aac4723b$4af5d118d03ba2cc42858b0a794eb9ddd8b671a358c6021a40058a8bf22ae24d52d0e66df4af6b5b1d3e0d43e4d6ec29285185236b9c4bdf4332f8dba398c9f8",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-12-01T05:27:58.620Z",
+      "updatedAt": "2026-12-01T05:27:58.620Z"
+    },
+    {
+      "id": "a4f43923-3ef8-49e2-8ae8-bf95cb75ad6a",
+      "fullName": "ravi",
+      "email": "ravi12@gmail.com",
+      "mobileNumber": "8792310788",
+      "passwordHash": "scrypt$36ac8097c910fdec93414eaa394ebd22$9a1c062b98da8d2f09edc878b1a83c255c9073ddf0fbea4f8d4d99a9f2818ff2647bf2ccd8d00e66353dbc6341c538b98bf8a91951f8f6dce455c7d2136cfbb1",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-12-01T07:17:35.825Z",
+      "updatedAt": "2026-12-01T07:17:35.825Z"
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "48daefe334dd33fe2847784caff8c744a3ee0514daa89378d3b8356d065f5037",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-11-30T11:26:36.311Z",
+      "createdAt": "2026-11-29T11:26:36.314Z"
+    },
+    {
+      "sessionId": "fa412ee145f99fbcdb7ad1693a7e1e43dcc50f2ef4da24c6db6632503c48786d",
+      "userId": "73aa6890-c76c-4f09-aadb-976e25cd320d",
+      "expiresAt": "2026-12-29T12:44:05.525Z",
+      "createdAt": "2026-11-29T12:44:05.526Z"
+    },
+    {
+      "sessionId": "688b2e5cc1127a15828d5a3f6213ec37d67d498d5ce70196247e841e34010e25",
+      "userId": "e494aa51-6fb8-46c7-a18c-1bc75cebb804",
+      "expiresAt": "2026-12-29T12:49:37.982Z",
+      "createdAt": "2026-11-29T12:49:37.995Z"
+    },
+    {
+      "sessionId": "50acad62422542abac3d0ea92e083cbf892c2f474a3e422421bc75691b219eca",
+      "userId": "ddb8591b-2df5-45f2-a559-c475b5047d9a",
+      "expiresAt": "2026-11-30T13:35:19.600Z",
+      "createdAt": "2026-11-29T13:35:19.602Z"
+    },
+    {
+      "sessionId": "985512cb48fb8a0e8a02e5c2cf0414801afa41d815145163d43144d5adc490db",
+      "userId": "bc33509e-caa5-4064-8997-5460b4dba6db",
+      "expiresAt": "2026-12-30T04:07:58.666Z",
+      "createdAt": "2026-11-30T04:07:58.668Z"
+    },
+    {
+      "sessionId": "b311dc1de5552c5d28ab974e6a3dc81ac4fe12e29a828f9b388609a1b631c526",
+      "userId": "bc33509e-caa5-4064-8997-5460b4dba6db",
+      "expiresAt": "2026-12-01T04:16:40.890Z",
+      "createdAt": "2026-11-30T04:16:40.893Z"
+    },
+    {
+      "sessionId": "2d8f85d4afbab3b799d81b37b34310f083e7e0b4a90b61f6eb48a187a74634c5",
+      "userId": "4a2c33f2-0688-4839-be22-73eea3cc9c22",
+      "expiresAt": "2026-12-30T04:55:42.155Z",
+      "createdAt": "2026-11-30T04:55:42.160Z"
+    },
+    {
+      "sessionId": "d4804cea40fe9c5db12467d67dc041e1df5433a74c59945e71c88b7c0560ae71",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-01T05:08:34.726Z",
+      "createdAt": "2026-11-30T05:08:34.727Z"
+    },
+    {
+      "sessionId": "e3f4c0225a8497173ea471ce9fad890e657ef848c31e93b329d4cf65237b4566",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-02T03:56:47.137Z",
+      "createdAt": "2026-12-01T03:56:47.138Z"
+    },
+    {
+      "sessionId": "bd9c6f81207ecbe031772d5af5c806345e377fb23155cc515918fbb889389320",
+      "userId": "749053b5-d279-43c9-9bf4-23e4438c2021",
+      "expiresAt": "2026-12-31T05:27:58.672Z",
+      "createdAt": "2026-12-01T05:27:58.674Z"
+    },
+    {
+      "sessionId": "14cabaecf39a5bda4e49f10ee08b65faf64e9ce2638b6da293f1102b368bd77e",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-03T12:05:27.529Z",
+      "createdAt": "2026-12-02T12:05:27.530Z"
+    },
+    {
+      "sessionId": "94d59b134afeb6db02044d916f646fd777f63f4d59fa89d58b706c4e02420eb0",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-05T04:12:49.784Z",
+      "createdAt": "2026-12-04T04:12:49.787Z"
+    },
+    {
+      "sessionId": "d5b4189c70d41b8392818c595e56b9e5fc3cff6acb92fe5f56135c83defc2c3a",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-08T03:56:06.955Z",
+      "createdAt": "2026-12-07T03:56:06.956Z"
+    },
+    {
+      "sessionId": "15198400033fbfa12cac113bb993b2900344c3d7c8a60df7f9dd490eff96285f",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-10T06:28:42.827Z",
+      "createdAt": "2026-12-09T06:28:42.829Z"
+    }
+  ],
+  "passwordResetTokens": [
+    {
+      "id": "901f93a6-463c-4152-929b-837a3e0c9036",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "tokenHash": "3701aa1c9bc69072fccd8e1967a33585f0cb5be97f07546dc2be0e49f5a1e724",
+      "expiresAt": "2026-11-29T11:47:29.134Z",
+      "usedAt": null,
+      "createdAt": "2026-11-29T11:17:29.136Z"
+    },
+    {
+      "id": "d312edcd-9d17-442b-8b41-62487b9d3ce1",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "tokenHash": "26cc399d3fdd7822dd62039a93d14ab95c7372648ffa34120af89b6bd1693a03",
+      "expiresAt": "2026-11-29T11:53:06.366Z",
+      "usedAt": "2026-11-29T11:23:26.978Z",
+      "createdAt": "2026-11-29T11:23:06.371Z"
+    }
+  ],
+  "emailVerificationTokens": [
+    {
+      "id": "35940c40-a9cb-4124-83ff-7b54c925171b",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "tokenHash": "3a4593c20d23b533df0560327fc8f574f8f4359ef0cd480024bdff03736902dd",
+      "expiresAt": "2026-11-30T11:16:22.396Z",
+      "usedAt": null,
+      "createdAt": "2026-11-29T11:16:22.401Z"
+    },
+    {
+      "id": "dad19061-f3a9-4d94-8772-e2e68d72447e",
+      "userId": "73aa6890-c76c-4f09-aadb-976e25cd320d",
+      "tokenHash": "3abb0eaeec58ed928424424c1329440662af7c1d78fb8c386a650dda930a0486",
+      "expiresAt": "2026-11-30T12:44:05.522Z",
+      "usedAt": null,
+      "createdAt": "2026-11-29T12:44:05.524Z"
+    },
+    {
+      "id": "ee643a80-914c-4aad-8e7e-2187ef3caa7c",
+      "userId": "e494aa51-6fb8-46c7-a18c-1bc75cebb804",
+      "tokenHash": "95453ddaa5564983e6f51982618fe8e0f1fd06b4e5c888f19a3674a5a9c8bccb",
+      "expiresAt": "2026-11-30T12:49:37.967Z",
+      "usedAt": null,
+      "createdAt": "2026-11-29T12:49:37.979Z"
+    },
+    {
+      "id": "993d774a-b282-4693-b96b-9e3b4f9e6985",
+      "userId": "ddb8591b-2df5-45f2-a559-c475b5047d9a",
+      "tokenHash": "f81135d73f9946830bae4047e8c61380ca43a55e86a0b5316f5b4221895880a6",
+      "expiresAt": "2026-11-30T13:30:40.493Z",
+      "usedAt": null,
+      "createdAt": "2026-11-29T13:30:40.497Z"
+    },
+    {
+      "id": "5da95218-d0a5-4082-a280-be70db6f64c3",
+      "userId": "bc33509e-caa5-4064-8997-5460b4dba6db",
+      "tokenHash": "6fd554ba60f70d222512032d039da605629e10b3daeb741c869e6916af64c069",
+      "expiresAt": "2026-12-01T04:07:58.663Z",
+      "usedAt": null,
+      "createdAt": "2026-11-30T04:07:58.665Z"
+    },
+    {
+      "id": "0f8b3c09-68b7-4bb0-a61e-6d14368606bc",
+      "userId": "4a2c33f2-0688-4839-be22-73eea3cc9c22",
+      "tokenHash": "6ae920bf61e994d141154ad058ff78f7141db1439c756ef92bf25bcbf1b99a04",
+      "expiresAt": "2026-12-01T04:55:42.147Z",
+      "usedAt": null,
+      "createdAt": "2026-11-30T04:55:42.153Z"
+    },
+    {
+      "id": "ae64486c-48fb-4263-8a63-7cd72b44ec34",
+      "userId": "749053b5-d279-43c9-9bf4-23e4438c2021",
+      "tokenHash": "0c2438143a31849444a8dadb2b9ff028afb775258e7cf3e7153debd48441cb27",
+      "expiresAt": "2026-12-02T05:27:58.669Z",
+      "usedAt": null,
+      "createdAt": "2026-12-01T05:27:58.671Z"
+    },
+    {
+      "id": "23462747-fd5e-4137-8a16-02ce28738f62",
+      "userId": "a4f43923-3ef8-49e2-8ae8-bf95cb75ad6a",
+      "tokenHash": "2812555a88a4edd911417269fac002b4b70bd8cebef869d942362027fd5e40e9",
+      "expiresAt": "2026-12-02T07:17:36.004Z",
+      "usedAt": null,
+      "createdAt": "2026-12-01T07:17:36.007Z"
+    }
+  ],
+  "loginOtps": [
+    {
+      "mobile": "8792310789",
+      "codeHash": "9fe9e08fe3e7bbe36fa7ea6dc407461b8ed77b4193620592ba2674b50012eb2a",
+      "expiresAt": "2026-11-30T05:06:44.929Z",
+      "attempts": 0
+    }
+  ]
+}
