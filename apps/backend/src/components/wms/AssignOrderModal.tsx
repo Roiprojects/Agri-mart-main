@@ -10,6 +10,9 @@ interface AssignOrderModalProps {
   onClose: () => void;
   order: any;
   actorStaffId?: string;
+  isCentralAdmin?: boolean;
+  isMainWarehouse?: boolean;
+  assignedLocationIds?: string[];
   onAssigned: (message: string) => void;
 }
 
@@ -18,6 +21,9 @@ export function AssignOrderModal({
   onClose,
   order,
   actorStaffId,
+  isCentralAdmin = true,
+  isMainWarehouse = true,
+  assignedLocationIds = [],
   onAssigned,
 }: AssignOrderModalProps) {
   const [loading, setLoading] = useState(false);
@@ -84,10 +90,17 @@ export function AssignOrderModal({
   if (!order) return null;
 
   // Combine Warehouses & Franchisees sorted strictly by GPS distance (nearest at top!)
+  // Branch/Sub-Warehouses cannot reassign to other Warehouses — only to Franchisees linked to them.
+  const isBranchRestricted = !isCentralAdmin && !isMainWarehouse;
   const combinedLocations = preview
-    ? [...(preview.warehousePreviews || []), ...(preview.franchiseePreviews || [])].sort(
-        (a: any, b: any) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999)
-      )
+    ? [...(isBranchRestricted ? [] : preview.warehousePreviews || []), ...(preview.franchiseePreviews || [])]
+        .filter((loc: any) => {
+          if (!isBranchRestricted) return true;
+          if (loc.locationKind !== 'FRANCHISEE') return false;
+          if (!Array.isArray(loc.linkedWarehouseIds) || assignedLocationIds.length === 0) return true;
+          return loc.linkedWarehouseIds.some((id: string) => assignedLocationIds.includes(id));
+        })
+        .sort((a: any, b: any) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999))
     : [];
 
   return (

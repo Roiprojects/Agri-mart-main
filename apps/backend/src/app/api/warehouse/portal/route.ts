@@ -1567,6 +1567,174 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: `Order #${orderNumber} created.`, orderId: ordId });
     }
 
+    if (action === 'ASSIGN_ORDER_TO_LOCATION') {
+      const { orderId, targetLocationId, targetLocationKind, confirmOutOfStock } = body;
+      if (!orderId || !targetLocationId) {
+        return NextResponse.json({ success: false, error: 'orderId and targetLocationId are required.' }, { status: 400 });
+      }
+      const order = devDb.getOrderWithDetails(orderId);
+      if (!order) return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
+      if (['CANCELLED', 'DELIVERED', 'RETURNED'].includes(String(order.status || '').toUpperCase())) {
+        return NextResponse.json({ success: false, error: `Cannot reassign order #${order.orderNumber}: status is '${order.status}'.` }, { status: 400 });
+      }
+
+      const coreForCheck = readDb();
+      const actorHasMainWh = actorAuth.assignedIds.some((id) => {
+        const meta = db.warehouseMeta.find((m) => m.warehouseId === id);
+        const coreWh = (coreForCheck.warehouses || []).find((w) => w.id === id);
+        return (meta?.tier || (coreWh as any)?.tier) === 'MAIN' || id === 'wh-hubballi';
+      });
+      const resolvedKind: LocationKind =
+        targetLocationKind === 'FRANCHISEE' || db.franchisees.some((f) => f.id === targetLocationId)
+          ? 'FRANCHISEE'
+          : 'WAREHOUSE';
+
+      // Hierarchical routing guard: Branch/Sub-Warehouses cannot reassign to other Warehouses;
+      // they may assign ONLY to a Franchisee connected to their warehouse (or fulfill directly to Customer).
+      if (body.actorStaffId && !actorAuth.isCentral && !actorHasMainWh) {
+        if (resolvedKind === 'WAREHOUSE' && !actorAuth.assignedIds.includes(targetLocationId)) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                'Branch / Sub-Warehouses cannot reassign orders to other warehouses. Assign to a connected Franchisee or dispatch directly to the customer.',
+            },
+            { status: 403 }
+          );
+        }
+        if (resolvedKind === 'FRANCHISEE') {
+          const fr = db.franchisees.find((f) => f.id === targetLocationId);
+          const connected = fr && (fr.linkedWarehouseIds || []).some((whId) => actorAuth.assignedIds.includes(whId));
+          if (!connected) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Branch / Sub-Warehouses can assign orders only to Franchisees connected to their warehouse.',
+              },
+              { status: 403 }
+            );
+          }
+        }
+      }
+
+      const items = (order.items || []).map((it: any) => ({
+        productId: it.productId,
+        variantId: it.variantId || `default-${it.productId}`,
+        productName: it.productName || 'Item',
+        qty: Number(it.quantity) || 1,
+      }));
+
+      const shortages: any[] = [];
+      for (const item of items) {
+        const row = getOrCreateStockRow(db, targetLocationId, resolvedKind, item.productId, item.variantId);
+        const available = Math.max(0, row.onHand - row.reserved);
+        if (available < item.qty) {
+          shortages.push({
+            productName: item.productName,
+            available,
+            required: item.qty,
+          });
+        }
+      }
+
+      if (shortages.length > 0 && !confirmOutOfStock) {
+        return NextResponse.json({
+          success: false,
+          requiresOutOfStockConfirm: true,
+          shortages,
+          error: `Insufficient stock at ${getLocationName(db, targetLocationId)}`,
+        });
+      }
+
+      let ful = db.orderFulfillments.find((f) => f.orderId === orderId);
+      const prevLocId = ful?.franchiseeId || ful?.sourceLocationId || order.assignedWarehouseId || '';
+      if (ful && prevLocId && prevLocId !== targetLocationId) {
+        // Release prior reservation if any
+        for (const item of items) {
+          const prevKind: LocationKind = db.franchisees.some((f) => f.id === prevLocId) ? 'FRANCHISEE' : 'WAREHOUSE';
+          const prevRow = getOrCreateStockRow(db, prevLocId, prevKind, item.productId, item.variantId);
+          prevRow.reserved = Math.max(0, prevRow.reserved - item.qty);
+          if (prevKind === 'WAREHOUSE') {
+            syncCoreWarehouseStock(prevLocId, prevRow.productId, prevRow.variantId, prevRow.onHand, prevRow.reserved);
+          }
+        }
+      }
+
+      if (shortages.length === 0) {
+        for (const item of items) {
+          const row = getOrCreateStockRow(db, targetLocationId, resolvedKind, item.productId, item.variantId);
+          row.reserved += item.qty;
+          row.updatedAt = now;
+          if (resolvedKind === 'WAREHOUSE') {
+            syncCoreWarehouseStock(targetLocationId, item.productId, item.variantId, row.onHand, row.reserved);
+          }
+        }
+      }
+
+      const targetName = getLocationName(db, targetLocationId);
+      const nextStatus: OrderFulfillmentRecord['status'] =
+        shortages.length > 0
+          ? 'WAITING_FOR_STOCK'
+          : resolvedKind === 'FRANCHISEE'
+          ? 'READY_FOR_DELIVERY'
+          : 'READY_FOR_DISPATCH';
+
+      if (!ful) {
+        ful = {
+          id: `ful-${Date.now()}`,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          routePattern: resolvedKind === 'FRANCHISEE' ? 'FRANCHISEE_DIRECT' : 'WAREHOUSE_DIRECT',
+          sourceLocationId: resolvedKind === 'WAREHOUSE' ? targetLocationId : prevLocId || targetLocationId,
+          franchiseeId: resolvedKind === 'FRANCHISEE' ? targetLocationId : undefined,
+          status: nextStatus,
+          legs: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        db.orderFulfillments.unshift(ful);
+      } else {
+        if (resolvedKind === 'FRANCHISEE') {
+          ful.franchiseeId = targetLocationId;
+        } else {
+          ful.sourceLocationId = targetLocationId;
+          ful.franchiseeId = undefined;
+        }
+        ful.routePattern = resolvedKind === 'FRANCHISEE' ? 'FRANCHISEE_DIRECT' : 'WAREHOUSE_DIRECT';
+        ful.status = nextStatus;
+        ful.updatedAt = now;
+      }
+
+      const ord = coreForCheck.orders.find((o) => o.id === orderId);
+      if (ord) {
+        ord.assignedWarehouseId = targetLocationId;
+        ord.assignedWarehouseName = targetName;
+        ord.assignmentMode = 'MANUAL';
+        ord.updatedAt = now;
+        ord.assignmentAuditLogs = ord.assignmentAuditLogs || [];
+        ord.assignmentAuditLogs.unshift({
+          id: `audit-${Date.now()}`,
+          orderId,
+          fromWarehouseId: prevLocId || undefined,
+          toWarehouseId: targetLocationId,
+          toWarehouseName: targetName,
+          reason:
+            shortages.length > 0
+              ? `Assigned to ${targetName} (Waiting for stock / STR)`
+              : `Assigned to ${targetName}`,
+          changedBy: actorAuth.actorName || 'WAREHOUSE_OPERATOR',
+          timestamp: now,
+        });
+        writeDb(coreForCheck);
+      }
+
+      writePortalDb(db);
+      return NextResponse.json({
+        success: true,
+        message: `Order #${order.orderNumber} assigned to ${targetName} (${nextStatus.replace(/_/g, ' ')}).`,
+      });
+    }
+
     if (action === 'CONFIRM_ORDER_ROUTE') {
       const { orderId, routePattern, sourceLocationId, branchLocationId, franchiseeId, carrierId } = body;
       const order = devDb.getOrderWithDetails(orderId);
@@ -2166,6 +2334,13 @@ export async function POST(request: NextRequest) {
 
     if (action === 'CANCEL_ORDER_FULFILLMENT') {
       const { orderId, reason } = body;
+      const cleanReason = String(reason || '').trim();
+      if (!cleanReason) {
+        return NextResponse.json(
+          { success: false, error: 'A cancellation reason is required when cancelling an assigned order.' },
+          { status: 400 }
+        );
+      }
       const ful = db.orderFulfillments.find((f) => f.orderId === orderId);
       const order = devDb.getOrderWithDetails(orderId);
       if (!order) return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
@@ -2210,6 +2385,8 @@ export async function POST(request: NextRequest) {
           });
         }
         ful.status = 'CANCELLED';
+        (ful as any).cancellationReason = cleanReason;
+        (ful as any).cancelledBy = actorAuth.actorName || 'Warehouse Operator';
         ful.updatedAt = now;
       }
 
@@ -2217,6 +2394,8 @@ export async function POST(request: NextRequest) {
       const ord = core.orders.find((o) => o.id === orderId);
       if (ord) {
         ord.status = 'CANCELLED';
+        ord.cancellationReason = cleanReason;
+        ord.cancelledAt = now;
         ord.updatedAt = now;
         writeDb(core);
       }

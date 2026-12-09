@@ -56193,7 +56193,7 @@
       "serviceRating": 4.8,
       "activeJobCardsCount": 4,
       "createdAt": "2025-01-15T10:00:00Z",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "dlr-02",
@@ -56229,7 +56229,7 @@
       "serviceRating": 4.6,
       "activeJobCardsCount": 3,
       "createdAt": "2025-01-20T10:00:00Z",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "dlr-03",
@@ -56265,7 +56265,7 @@
       "serviceRating": 4.7,
       "activeJobCardsCount": 2,
       "createdAt": "2025-02-01T10:00:00Z",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "dlr-04",
@@ -56301,7 +56301,7 @@
       "serviceRating": 4.5,
       "activeJobCardsCount": 1,
       "createdAt": "2025-02-15T10:00:00Z",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "dlr-05",
@@ -56337,7 +56337,7 @@
       "serviceRating": 4.4,
       "activeJobCardsCount": 0,
       "createdAt": "2025-03-01T10:00:00Z",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     }
   ],
   "commissionTargets": [
@@ -56360,7 +56360,7 @@
       "refundClawback": 4500,
       "netPayableCommission": 155700,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "ct-002",
@@ -56381,7 +56381,7 @@
       "refundClawback": 2400,
       "netPayableCommission": 122640,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "ct-dlr-03-2026-03",
@@ -56402,7 +56402,7 @@
       "refundClawback": 2000,
       "netPayableCommission": 81200,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "ct-dlr-04-2026-03",
@@ -56423,7 +56423,7 @@
       "refundClawback": 900,
       "netPayableCommission": 36300,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     },
     {
       "id": "ct-dlr-05-2026-03",
@@ -56444,7 +56444,7 @@
       "refundClawback": 320,
       "netPayableCommission": 12080,
       "status": "OPEN",
-      "updatedAt": "2026-12-09T10:48:23.792Z"
+      "updatedAt": "2026-12-09T11:18:32.701Z"
     }
   ],
   "payoutRecords": [
