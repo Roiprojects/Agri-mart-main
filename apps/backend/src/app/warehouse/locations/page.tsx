@@ -652,11 +652,47 @@ export default function LocationsModulePage() {
               <input placeholder="Manager Name" value={whModal.managerName} onChange={(e) => setWhModal({ ...whModal, managerName: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
               <input placeholder="Primary Contact" value={whModal.operatingContact} onChange={(e) => setWhModal({ ...whModal, operatingContact: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
               <input placeholder="Secondary Contact" value={whModal.contactNumber2 || ''} onChange={(e) => setWhModal({ ...whModal, contactNumber2: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
-              <input type="number" step="0.0001" placeholder="Latitude (GPS)" value={whModal.latitude} onChange={(e) => setWhModal({ ...whModal, latitude: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
-              <input type="number" step="0.0001" placeholder="Longitude (GPS)" value={whModal.longitude} onChange={(e) => setWhModal({ ...whModal, longitude: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5" />
+              <input type="number" step="0.0001" placeholder="Latitude (GPS)" value={whModal.latitude} onChange={(e) => setWhModal({ ...whModal, latitude: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5 font-mono" />
+              <input type="number" step="0.0001" placeholder="Longitude (GPS)" value={whModal.longitude} onChange={(e) => setWhModal({ ...whModal, longitude: e.target.value })} className="border border-[#d2d6de] rounded px-2.5 py-1.5 font-mono" />
+              <button
+                type="button"
+                onClick={async () => {
+                  const q = [whModal.address, whModal.city, whModal.district, whModal.state || 'Karnataka'].filter(Boolean).join(', ');
+                  try {
+                    const res = await fetch(`/api/distance/geocode?q=${encodeURIComponent(q)}&pincode=${encodeURIComponent(whModal.pincode || '')}`);
+                    const data = await res.json();
+                    if (data?.success) {
+                      setWhModal((prev: any) => ({ ...prev, latitude: data.lat, longitude: data.lng }));
+                    }
+                  } catch {}
+                }}
+                className="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded px-2.5 py-1.5 cursor-pointer"
+              >
+                Fetch Coords from Address
+              </button>
               <label className="flex items-center gap-2 text-slate-700">
                 <input type="checkbox" checked={whModal.isActive} onChange={(e) => setWhModal({ ...whModal, isActive: e.target.checked })} /> Active
               </label>
+              {whModal.latitude && whModal.longitude && (
+                <div className="sm:col-span-3 rounded border border-slate-200 overflow-hidden bg-slate-50">
+                  <div className="px-2.5 py-1 text-[10px] font-bold text-slate-600 flex justify-between items-center border-b border-slate-200">
+                    <span>Map Pin Preview ({whModal.latitude}, {whModal.longitude})</span>
+                    <a
+                      href={`https://www.openstreetmap.org/?mlat=${whModal.latitude}&mlon=${whModal.longitude}#map=15/${whModal.latitude}/${whModal.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sky-700 hover:underline"
+                    >
+                      Open in Map ↗
+                    </a>
+                  </div>
+                  <iframe
+                    title="Warehouse Map Preview"
+                    className="w-full h-36 border-0"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(whModal.longitude) - 0.02}%2C${Number(whModal.latitude) - 0.015}%2C${Number(whModal.longitude) + 0.02}%2C${Number(whModal.latitude) + 0.015}&layer=mapnik&marker=${whModal.latitude}%2C${whModal.longitude}`}
+                  />
+                </div>
+              )}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <WmsButton onClick={() => setWhModal(null)}>Cancel</WmsButton>

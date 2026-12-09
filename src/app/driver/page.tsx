@@ -461,12 +461,27 @@ export default function DriverDeliveryPortalPage() {
                             {isDone ? 'DELIVERED & STOCK CLEARED' : group.status}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-600 flex items-center gap-1.5">
+                        <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span>
                             <strong>{transfer.sourceWarehouseName}</strong> →{' '}
                             <strong className="text-slate-900">{group.destinationName}</strong> ({group.destinationKind})
                           </span>
+                          {group.distanceKm !== null && group.distanceKm !== undefined && (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                              {group.distanceKm} km {group.durationMinutes ? `(~${group.durationMinutes} mins)` : ''}
+                            </span>
+                          )}
+                          {group.mapUrl && (
+                            <a
+                              href={group.mapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-bold text-sky-700 hover:underline"
+                            >
+                              Open Map Route ↗
+                            </a>
+                          )}
                         </div>
                       </div>
 
@@ -571,6 +586,24 @@ export default function DriverDeliveryPortalPage() {
                           {o.shippingAddress?.district ? `, ${o.shippingAddress.district}` : ''}
                           {o.shippingAddress?.pincode ? ` — ${o.shippingAddress.pincode}` : ''}
                         </div>
+                        {(o.distanceKm !== null && o.distanceKm !== undefined) && (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                              <MapPin className="w-3 h-3" />
+                              Warehouse → Customer: {o.distanceKm} km {o.durationMinutes ? `(~${o.durationMinutes} mins)` : ''}
+                            </span>
+                            {o.mapUrl && (
+                              <a
+                                href={o.mapUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-sky-700 hover:underline"
+                              >
+                                Open Map Route ↗
+                              </a>
+                            )}
+                          </div>
+                        )}
                         <div className="text-[11px] text-slate-500">
                           {(o.items || []).map((it: any) => `${it.productName} × ${it.quantity}`).join(', ')}
                         </div>

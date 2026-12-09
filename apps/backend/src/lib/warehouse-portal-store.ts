@@ -1732,6 +1732,48 @@ export function findDriverByCredentials(loginId: string, password: string) {
   return null;
 }
 
+function computeRoadDistance(lat1?: number, lon1?: number, lat2?: number, lon2?: number) {
+  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const straight = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distanceKm = Math.round(straight * 1.25 * 10) / 10;
+  const durationMinutes = Math.max(5, Math.round((distanceKm / 45) * 60));
+  const mapUrl = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${lat1}%2C${lon1}%3B${lat2}%2C${lon2}`;
+  return { distanceKm, durationMinutes, mapUrl };
+}
+
+function approxCoordsForText(text?: string, pincode?: string): { lat: number; lng: number } | null {
+  const lower = String(text || '').toLowerCase();
+  const pin = String(pincode || '').replace(/\D/g, '');
+  const map: Record<string, { lat: number; lng: number }> = {
+    hubballi: { lat: 15.3647, lng: 75.124 },
+    dharwad: { lat: 15.4589, lng: 75.0078 },
+    belagavi: { lat: 15.8497, lng: 74.4977 },
+    davanagere: { lat: 14.4644, lng: 75.9218 },
+    haveri: { lat: 14.7954, lng: 75.4018 },
+    byadgi: { lat: 14.6776, lng: 75.4876 },
+    mandya: { lat: 12.5218, lng: 76.8951 },
+    mysuru: { lat: 12.2958, lng: 76.6394 },
+    bengaluru: { lat: 12.9716, lng: 77.5946 },
+    '580': { lat: 15.3647, lng: 75.124 },
+    '581': { lat: 14.7954, lng: 75.4018 },
+    '590': { lat: 15.8497, lng: 74.4977 },
+    '577': { lat: 14.4644, lng: 75.9218 },
+    '571': { lat: 12.5218, lng: 76.8951 },
+  };
+  for (const [k, v] of Object.entries(map)) {
+    if (k.length > 3 && lower.includes(k)) return v;
+  }
+  if (pin.length >= 3 && map[pin.slice(0, 3)]) return map[pin.slice(0, 3)];
+  return null;
+}
+
 export function getDriverPortalState(driverId: string, warehouseId?: string) {
   const full = getFullPortalState();
   let matchedDriver: any = null;
@@ -1767,24 +1809,68 @@ export function getDriverPortalState(driverId: string, warehouseId?: string) {
         !driverPhoneNorm &&
         String(g.driverName || '').trim().toLowerCase() === driverNameLower;
       if (matchById || matchByPhone || matchByName) {
-        assignedTransfers.push({ transfer: t, group: g });
+        const srcWh = (full.warehouses || []).find((w: any) => w.id === t.sourceWarehouseId);
+        const destLoc =
+          (full.warehouses || []).find((w: any) => w.id === g.destinationId) ||
+          (full.franchisees || []).find((f: any) => f.id === g.destinationId);
+        const route = computeRoadDistance(
+          Number(srcWh?.latitude),
+          Number(srcWh?.longitude),
+          Number(destLoc?.latitude),
+          Number(destLoc?.longitude)
+        );
+        assignedTransfers.push({
+          transfer: t,
+          group: {
+            ...g,
+            distanceKm: route?.distanceKm ?? null,
+            durationMinutes: route?.durationMinutes ?? null,
+            mapUrl: route?.mapUrl ?? null,
+          },
+        });
       }
     }
   }
 
   // Job 2: Assigned Direct-to-Customer Orders (E-Commerce)
-  const assignedOrders = (full.orders || []).filter((o: any) => {
-    const f = o.fulfillment;
-    if (!f) return false;
-    if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
-    const leg = f.legs?.[0];
-    const matchById = f.assignedDriverId === matchedDriver.id;
-    const matchByPhone =
-      !f.assignedDriverId &&
-      driverPhoneNorm &&
-      String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
-    return matchById || matchByPhone;
-  });
+  const assignedOrders = (full.orders || [])
+    .filter((o: any) => {
+      const f = o.fulfillment;
+      if (!f) return false;
+      if (['CANCELLED'].includes(String(o.status || '').toUpperCase())) return false;
+      const leg = f.legs?.[0];
+      const matchById = f.assignedDriverId === matchedDriver.id;
+      const matchByPhone =
+        !f.assignedDriverId &&
+        driverPhoneNorm &&
+        String(f.driverMobile || leg?.driverMobile || '').replace(/\D/g, '').slice(-10) === driverPhoneNorm;
+      return matchById || matchByPhone;
+    })
+    .map((o: any) => {
+      const f = o.fulfillment;
+      const whLoc =
+        (full.warehouses || []).find((w: any) => w.id === (f?.sourceLocationId || o.assignedWarehouseId)) ||
+        matchedWh;
+      const custCoords =
+        o.shippingAddress?.gpsLatitude && o.shippingAddress?.gpsLongitude
+          ? { lat: Number(o.shippingAddress.gpsLatitude), lng: Number(o.shippingAddress.gpsLongitude) }
+          : approxCoordsForText(
+              `${o.shippingAddress?.village || ''} ${o.shippingAddress?.taluk || ''} ${o.shippingAddress?.district || ''}`,
+              o.shippingAddress?.pincode
+            );
+      const route = computeRoadDistance(
+        Number(whLoc?.latitude),
+        Number(whLoc?.longitude),
+        custCoords?.lat,
+        custCoords?.lng
+      );
+      return {
+        ...o,
+        distanceKm: o.shippingAddress?.estimatedDistanceKm ?? route?.distanceKm ?? null,
+        durationMinutes: route?.durationMinutes ?? null,
+        mapUrl: route?.mapUrl ?? null,
+      };
+    });
 
   // Job 2b: Assigned Rental & Service Dispatches
   const assignedRentals = (full.rentalBookings || []).filter(

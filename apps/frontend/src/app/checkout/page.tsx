@@ -114,6 +114,14 @@ export default function CheckoutPage() {
   const [shippingPinVillages, setShippingPinVillages] = useState<string[]>([]);
   const [lastBillingLookupKey, setLastBillingLookupKey] = useState('');
   const [lastShippingLookupKey, setLastShippingLookupKey] = useState('');
+  const [routeEstimate, setRouteEstimate] = useState<{
+    warehouseName: string;
+    distanceKm: number;
+    durationMinutes: number;
+    mapUrl?: string;
+    userLat?: number;
+    userLng?: number;
+  } | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('farmer@upi');
@@ -285,6 +293,50 @@ export default function CheckoutPage() {
     };
   }, [shipPincode, sameAsBilling]);
 
+  // Calculate map distance from Shipping Address -> Nearest Warehouse via Map API
+  useEffect(() => {
+    const activePin = (sameAsBilling ? pincode : shipPincode).replace(/\D/g, '');
+    const activeDist = (sameAsBilling ? district : shipDistrict).trim();
+    const activeTaluk = (sameAsBilling ? taluk : shipTaluk).trim();
+    const activeVillage = (sameAsBilling ? village : shipVillage).trim();
+    const activeLine = (sameAsBilling ? address : shipAddress).trim();
+    if (activePin.length !== 6 && !activeDist) {
+      setRouteEstimate(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetch('/api/distance/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          addressLine: activeLine,
+          village: activeVillage,
+          taluk: activeTaluk,
+          district: activeDist,
+          pincode: activePin,
+        }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled || !data?.success || !data?.nearest) return;
+          setRouteEstimate({
+            warehouseName: data.nearest.warehouseName,
+            distanceKm: data.nearest.distanceKm,
+            durationMinutes: data.nearest.durationMinutes,
+            mapUrl: data.nearest.mapUrl,
+            userLat: data.userCoords?.lat,
+            userLng: data.userCoords?.lng,
+          });
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [sameAsBilling, pincode, district, taluk, village, address, shipPincode, shipDistrict, shipTaluk, shipVillage, shipAddress]);
+
   // Sync Shipping Address when "Same as Billing Address" is checked
   useEffect(() => {
     if (sameAsBilling) {
@@ -414,6 +466,10 @@ export default function CheckoutPage() {
       district: targetShipDistrict.trim() || 'Karnataka',
       state: 'Karnataka',
       pincode: cleanShipPin,
+      ...(routeEstimate?.userLat && routeEstimate?.userLng
+        ? { gpsLatitude: routeEstimate.userLat, gpsLongitude: routeEstimate.userLng }
+        : {}),
+      ...(routeEstimate?.distanceKm ? { estimatedDistanceKm: routeEstimate.distanceKm } : {}),
     };
 
     // Persist filled addresses in localStorage so future orders can auto-fill on name + phone match
@@ -875,6 +931,28 @@ export default function CheckoutPage() {
                 />
               </div>
             </div>
+
+            {routeEstimate && (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                <div className="flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>
+                    Nearest Dispatch Hub: <strong>{routeEstimate.warehouseName}</strong> • Map Distance:{' '}
+                    <strong>{routeEstimate.distanceKm} km</strong> (~{routeEstimate.durationMinutes} mins)
+                  </span>
+                </div>
+                {routeEstimate.mapUrl && (
+                  <a
+                    href={routeEstimate.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-emerald-800 underline hover:text-emerald-950"
+                  >
+                    View Map Route ↗
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Payment Method Card */}

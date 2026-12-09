@@ -225,6 +225,11 @@ export default function OrdersDispatchModulePage() {
                                 <span className="font-semibold text-slate-600">Bill:</span> {o.billingAddress.fullName || o.shippingAddress?.fullName} • {o.billingAddress.district} {o.billingAddress.pincode ? `(${o.billingAddress.pincode})` : ''}
                               </div>
                             )}
+                            {o.shippingAddress?.estimatedDistanceKm && (
+                              <div className="text-[10px] font-bold text-emerald-700 mt-0.5">
+                                Map Distance: {o.shippingAddress.estimatedDistanceKm} km
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-3">
                             <div className="flex flex-wrap gap-1">
