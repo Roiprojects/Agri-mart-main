@@ -165,6 +165,13 @@ export interface CropSelectionItem {
   mainRequirement?: string;
   farmMaterial?: string;
   equipment?: string;
+  cropCycleDays?: string;
+  serviceAvailability?: string;
+  solutionType?: string;
+  applicationMethod?: string;
+  serviceType?: string;
+  harvestPlanning?: string;
+  packagingType?: string;
   lifecycleData?: Partial<CropLifecycleData>;
 }
 
@@ -1233,7 +1240,7 @@ export default function PackageOfPracticeForm() {
   // 'lifecycle' -> 2. Farmer's Lifecycle
   // 'pop' -> 3. Package of Practice
   const [activeTab, setActiveTab] = useState<'form' | 'lifecycle' | 'pop'>('form');
-  const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
+  const [formStep, setFormStep] = useState<1 | 2>(1);
 
   // Complete Form State — starts completely empty (no hardcoded values)
   const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
@@ -3119,8 +3126,7 @@ export default function PackageOfPracticeForm() {
         <div className="flex flex-wrap items-center gap-2">
           {[
             { step: 1 as const, label: '1. Farmer Details', tab: 'form' as const },
-            { step: 2 as const, label: '2. Crop Details', tab: 'form' as const },
-            { step: 3 as const, label: '3. Crop Requirements & Services', tab: 'form' as const },
+            { step: 2 as const, label: '2. Crop Details, Requirements & Services', tab: 'form' as const },
           ].map((item) => {
             const isActive = activeTab === 'form' && formStep === item.step;
             const isDone = activeTab !== 'form' || formStep > item.step;
@@ -3730,7 +3736,7 @@ export default function PackageOfPracticeForm() {
               rightIcon={<ArrowRight className="w-4 h-4" />}
               className="px-6 font-black shadow-sm"
             >
-              Next: Crop Details
+              Next: Crop Details &amp; Requirements
             </Button>
           </div>
           </>
@@ -4555,39 +4561,95 @@ export default function PackageOfPracticeForm() {
                     </div>
                   </div>
 
-                  {/* Optional Per-Crop Requirements & Services (Vary crop to crop; can be left empty) */}
-                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2">
+                  {/* Complete Per-Crop Requirements & Services (Recreated for every added crop) */}
+                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2.5 border-t border-sky-200">
                     <div className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wide flex items-center justify-between">
-                      <span>Crop #{idx + 2} Requirements &amp; Services (Optional)</span>
-                      <span className="text-[10px] font-normal text-slate-500">Leave empty if not required for this crop</span>
+                      <span>Crop #{idx + 2} — Requirements &amp; Services</span>
+                      <span className="text-[10px] font-normal text-slate-500">Full requirements &amp; services for this crop</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                       <input
                         type="text"
+                        value={cropBlock.currentCropStage || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'currentCropStage', e.target.value)}
+                        placeholder="Crop Stage (e.g. Vegetative)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.cropCycleDays || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'cropCycleDays', e.target.value)}
+                        placeholder="Crop Cycle Days (e.g. 110)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
                         value={cropBlock.problemFaced || ''}
                         onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'problemFaced', e.target.value)}
-                        placeholder="Problem Faced (Optional)"
+                        placeholder="Problem Faced"
                         className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                       <input
                         type="text"
                         value={cropBlock.mainRequirement || ''}
                         onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'mainRequirement', e.target.value)}
-                        placeholder="Main Requirement (Optional)"
+                        placeholder="Main Requirement"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.serviceAvailability || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'serviceAvailability', e.target.value)}
+                        placeholder="Service Availability"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.solutionType || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'solutionType', e.target.value)}
+                        placeholder="Solution Type"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.applicationMethod || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'applicationMethod', e.target.value)}
+                        placeholder="Application Method"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.serviceType || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'serviceType', e.target.value)}
+                        placeholder="Service Type"
                         className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                       <input
                         type="text"
                         value={cropBlock.farmMaterial || ''}
                         onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'farmMaterial', e.target.value)}
-                        placeholder="Materials Needed (Optional)"
+                        placeholder="Materials Needed"
                         className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                       <input
                         type="text"
                         value={cropBlock.equipment || ''}
                         onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'equipment', e.target.value)}
-                        placeholder="Equipment Needed (Optional)"
+                        placeholder="Equipment Needed"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.harvestPlanning || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'harvestPlanning', e.target.value)}
+                        placeholder="Harvest Planning"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.packagingType || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'packagingType', e.target.value)}
+                        placeholder="Packaging Type"
                         className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
@@ -4597,40 +4659,9 @@ export default function PackageOfPracticeForm() {
             );
           })}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setFormStep(1);
-                window.scrollTo({ top: 180, behavior: 'smooth' });
-              }}
-              leftIcon={<ArrowLeft className="w-4 h-4" />}
-            >
-              Back to Farmer Details
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              onClick={() => {
-                setFormStep(3);
-                window.scrollTo({ top: 180, behavior: 'smooth' });
-              }}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="px-6 font-black shadow-sm"
-            >
-              Next: Crop Requirements &amp; Services
-            </Button>
-          </div>
-          </>
-          )}
-
           {/* ===================================================== */}
-          {/* 3. CROP REQUIREMENTS AND SERVICES (Sky / Indigo Theme)*/}
+          {/* 3. CROP REQUIREMENTS AND SERVICES (Combined in Step 2)*/}
           {/* ===================================================== */}
-          {formStep === 3 && (
-          <>
           <div
             className={`rounded-2xl border-2 border-sky-600 shadow-sm relative ${
               cropStageDropdownOpen ||
@@ -5251,7 +5282,7 @@ export default function PackageOfPracticeForm() {
           </div>
         </div>
 
-        {formStep === 3 && (
+        {formStep === 2 && (
           <>
         {/* Dedicated Section 4: Direct Payment & Order Checkout (Conditional on Material / Equipment selection) */}
         {(showPaymentSection ||
@@ -5537,13 +5568,13 @@ export default function PackageOfPracticeForm() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setFormStep(2);
+                  setFormStep(1);
                   window.scrollTo({ top: 180, behavior: 'smooth' });
                 }}
                 leftIcon={<ArrowLeft className="w-4 h-4" />}
                 className="bg-white/10 text-white border-white/25 hover:bg-white/20"
               >
-                Back to Crop Details
+                Back to Farmer Details
               </Button>
               <Button
                 type="button"

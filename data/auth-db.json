@@ -202,6 +202,12 @@
       "userId": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
       "expiresAt": "2027-01-08T11:43:47.181Z",
       "createdAt": "2026-12-09T11:43:47.182Z"
+    },
+    {
+      "sessionId": "02621296ed82205ef2d341344c4e763c439c46bb6520f71aaf83dcad0d8c5d24",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-11T05:20:22.218Z",
+      "createdAt": "2026-12-10T05:20:22.219Z"
     }
   ],
   "passwordResetTokens": [
