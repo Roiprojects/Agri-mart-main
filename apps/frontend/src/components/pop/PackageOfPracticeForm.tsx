@@ -1228,10 +1228,11 @@ const EMPTY_FORM_DATA = {
 export default function PackageOfPracticeForm() {
   const { user, isLoggedIn, isLoading: authLoading, logout, login } = useAuth();
 
-  // Active Tab right below the Package of Practice (POP) hero banner:
-  // 'form' -> Tab 1: Farmer Data Form
-  // 'lifecycle' -> Tab 2: Farmer Lifecycle
-  const [activeTab, setActiveTab] = useState<'form' | 'lifecycle'>('form');
+  // Active Menu Section on Left Sidebar:
+  // 'form' -> 1. Farmer's Data
+  // 'lifecycle' -> 2. Farmer's Lifecycle
+  // 'pop' -> 3. Package of Practice
+  const [activeTab, setActiveTab] = useState<'form' | 'lifecycle' | 'pop'>('form');
 
   // Complete Form State — starts completely empty (no hardcoded values)
   const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
@@ -3111,102 +3112,105 @@ export default function PackageOfPracticeForm() {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2 COLORFUL TABS DIRECTLY BELOW THE PACKAGE OF PRACTICE (POP) HERO BANNER  */}
-      {/* Tab 1: Farmer Data Form | Tab 2: Farmer Lifecycle                         */}
+      {/* LEFT-HAND MENU BAR + MAIN CONTENT SHELL                                   */}
+      {/* 1. Farmer's Data | 2. Farmer's Lifecycle | 3. Package of Practice         */}
       {/* ========================================================================= */}
-      <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-950 border-2 border-emerald-500/40 rounded-3xl p-2.5 shadow-lg print:hidden">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Sidebar Menu Bar */}
+        <aside className="lg:col-span-3 lg:sticky lg:top-24 bg-white rounded-3xl border-2 border-emerald-600/30 shadow-card p-3 space-y-2 print:hidden">
+          <div className="px-3 py-2 border-b border-slate-100">
+            <div className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
+              POP Navigation Menu
+            </div>
+            <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">
+              {formData.farmerName || 'Farmer Profile'} {formData.crop ? `• ${formData.crop}` : ''}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => setActiveTab('form')}
-            className={`flex items-center justify-between gap-3 px-6 py-4 rounded-2xl text-left transition-all cursor-pointer border-2 ${
+            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
               activeTab === 'form'
-                ? 'bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 text-white border-amber-300 shadow-lg scale-[1.01]'
-                : 'bg-white/10 text-emerald-100 border-white/15 hover:bg-white/20 hover:border-white/30'
+                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
+                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
             }`}
           >
-            <div className="flex items-center gap-3.5">
-              <div
-                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-black shadow-sm ${
-                  activeTab === 'form'
-                    ? 'bg-amber-400 text-emerald-950'
-                    : 'bg-emerald-800/80 text-emerald-200'
-                }`}
-              >
-                <ClipboardList className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-sm sm:text-base font-black uppercase tracking-wider">
-                  1. Farmer Data Form
-                </div>
-                <div
-                  className={`text-[11px] font-semibold ${
-                    activeTab === 'form' ? 'text-emerald-50' : 'text-emerald-200/80'
-                  }`}
-                >
-                  Farm Profile, Crop Selection & POP Schedule Table
-                </div>
-              </div>
-            </div>
-            <span
-              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 ${
-                activeTab === 'form'
-                  ? 'bg-amber-300 text-emerald-950'
-                  : 'bg-white/10 text-emerald-200'
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                activeTab === 'form' ? 'bg-amber-400 text-emerald-950' : 'bg-emerald-100 text-emerald-800'
               }`}
             >
-              {activeTab === 'form' ? 'Active Tab' : 'Open Form'}
-            </span>
+              <ClipboardList className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black uppercase tracking-wide">1. Farmer&apos;s Data</div>
+              <div className={`text-[10px] truncate ${activeTab === 'form' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                Profile, Crop &amp; Requirements
+              </div>
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('lifecycle')}
-            className={`flex items-center justify-between gap-3 px-6 py-4 rounded-2xl text-left transition-all cursor-pointer border-2 ${
+            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
               activeTab === 'lifecycle'
-                ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 border-white shadow-lg scale-[1.01]'
-                : 'bg-white/10 text-amber-100 border-white/15 hover:bg-white/20 hover:border-white/30'
+                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
+                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
             }`}
           >
-            <div className="flex items-center gap-3.5">
-              <div
-                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-black shadow-sm ${
-                  activeTab === 'lifecycle'
-                    ? 'bg-emerald-950 text-amber-300'
-                    : 'bg-amber-500/20 text-amber-300'
-                }`}
-              >
-                <Sprout className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-sm sm:text-base font-black uppercase tracking-wider flex items-center gap-2">
-                  <span>2. Farmer Lifecycle</span>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-950 text-amber-300 border border-amber-400/30">
-                    View Only
-                  </span>
-                </div>
-                <div
-                  className={`text-[11px] font-semibold ${
-                    activeTab === 'lifecycle' ? 'text-slate-900' : 'text-amber-100/80'
-                  }`}
-                >
-                  Visits, Pest Tracking, Weather, Soil, Yield & Follow-ups
-                </div>
-              </div>
-            </div>
-            <span
-              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 ${
-                activeTab === 'lifecycle'
-                  ? 'bg-emerald-950 text-amber-300'
-                  : 'bg-white/10 text-amber-200'
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                activeTab === 'lifecycle' ? 'bg-amber-400 text-emerald-950' : 'bg-amber-100 text-amber-800'
               }`}
             >
-              View Only
-            </span>
+              <Sprout className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black uppercase tracking-wide flex items-center gap-1.5">
+                <span>2. Farmer&apos;s Lifecycle</span>
+              </div>
+              <div className={`text-[10px] truncate ${activeTab === 'lifecycle' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                Visits, Pest, Soil &amp; Yield
+              </div>
+            </div>
           </button>
-        </div>
-      </div>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab('pop')}
+            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
+              activeTab === 'pop'
+                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
+                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
+            }`}
+          >
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                activeTab === 'pop' ? 'bg-amber-400 text-emerald-950' : 'bg-sky-100 text-sky-800'
+              }`}
+            >
+              <Activity className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black uppercase tracking-wide">3. Package of Practice</div>
+              <div className={`text-[10px] truncate ${activeTab === 'pop' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                {formData.crop || 'Maize'} • Date-wise Packages
+              </div>
+            </div>
+          </button>
+
+          {formData.sownDate && (
+            <div className="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+              <div className="font-bold">Sowing Date</div>
+              <div className="font-mono">{formData.sownDate}</div>
+            </div>
+          )}
+        </aside>
+
+        {/* Main Content Column */}
+        <div className="lg:col-span-9 w-full max-w-full min-w-0 space-y-6">
       {/* Main Form Content */}
       {isLockedAfterSave && (
         <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
@@ -5534,12 +5538,14 @@ export default function PackageOfPracticeForm() {
             )}
           </div>
         </div>
+          </>
+        )}
 
         {/* ===================================================================== */}
-        {/* SECTION 4: Package of Practice (POP) Activity Schedule Table          */}
+        {/* TAB 3: PACKAGE OF PRACTICE (POP) ACTIVITY SCHEDULE TABLE              */}
         {/* Read-Only on Front Page — Shows Full Crop Progress, Details & Solution */}
         {/* ===================================================================== */}
-        {formData.isPopTableEnabled !== false && (
+        {activeTab === 'pop' && formData.isPopTableEnabled !== false && (
           <div className="bg-white rounded-2xl border border-agri-border shadow-card p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-agri-border">
             <div className="flex items-center gap-3">
@@ -5677,8 +5683,6 @@ export default function PackageOfPracticeForm() {
           </div>
         </div>
       )}
-          </>
-        )}
 
         {/* ========================================================================= */}
         {/* TAB 2: FARMER LIFECYCLE                                                   */}
@@ -7430,6 +7434,8 @@ export default function PackageOfPracticeForm() {
         )}
         </fieldset>
       </form>
+      </div>
+        </div>
       </div>
 
       {/* SUBMISSION SUCCESS MODAL */}
