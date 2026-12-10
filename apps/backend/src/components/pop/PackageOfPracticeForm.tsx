@@ -3063,6 +3063,17 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
+      {/* Conversational POP Script Mode — Placed First Above the Fold (keeps full form visible & synced below) */}
+      <PopConversationalAssistant
+        formData={formData}
+        setFormData={setFormData}
+        onOpenReview={() => setShowReviewPreview(true)}
+        onJumpToStep={(s) => {
+          setActiveTab('form');
+          setFormStep(s);
+        }}
+      />
+
       {/* Top Hero Banner — Package of Practice (POP) */}
       <div className="bg-gradient-to-r from-agri-dark via-emerald-950 to-agri-dark text-white rounded-3xl p-8 sm:p-12 shadow-card relative overflow-hidden print:hidden">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -3174,17 +3185,6 @@ export default function PackageOfPracticeForm() {
 
       {/* Main Content Column */}
       <div className="w-full max-w-full min-w-0 space-y-6">
-      {/* Conversational POP Script Mode (keeps full form visible & synced below, with Review before submit) */}
-      <PopConversationalAssistant
-        formData={formData}
-        setFormData={setFormData}
-        onOpenReview={() => setShowReviewPreview(true)}
-        onJumpToStep={(s) => {
-          setActiveTab('form');
-          setFormStep(s);
-        }}
-      />
-
       {/* Main Form Content */}
       {isLockedAfterSave && (
         <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
