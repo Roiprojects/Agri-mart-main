@@ -1233,6 +1233,7 @@ export default function PackageOfPracticeForm() {
   // 'lifecycle' -> 2. Farmer's Lifecycle
   // 'pop' -> 3. Package of Practice
   const [activeTab, setActiveTab] = useState<'form' | 'lifecycle' | 'pop'>('form');
+  const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
 
   // Complete Form State — starts completely empty (no hardcoded values)
   const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
@@ -3112,105 +3113,66 @@ export default function PackageOfPracticeForm() {
       </div>
 
       {/* ========================================================================= */}
-      {/* LEFT-HAND MENU BAR + MAIN CONTENT SHELL                                   */}
-      {/* 1. Farmer's Data | 2. Farmer's Lifecycle | 3. Package of Practice         */}
+      {/* SEQUENTIAL STEP-BY-STEP PROGRESS HEADER (NO SIDEBAR MENU)                 */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Sidebar Menu Bar */}
-        <aside className="lg:col-span-3 lg:sticky lg:top-24 bg-white rounded-3xl border-2 border-emerald-600/30 shadow-card p-3 space-y-2 print:hidden">
-          <div className="px-3 py-2 border-b border-slate-100">
-            <div className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
-              POP Navigation Menu
-            </div>
-            <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">
-              {formData.farmerName || 'Farmer Profile'} {formData.crop ? `• ${formData.crop}` : ''}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('form')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
-              activeTab === 'form'
-                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
-                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
-            }`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeTab === 'form' ? 'bg-amber-400 text-emerald-950' : 'bg-emerald-100 text-emerald-800'
-              }`}
-            >
-              <ClipboardList className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black uppercase tracking-wide">1. Farmer&apos;s Data</div>
-              <div className={`text-[10px] truncate ${activeTab === 'form' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                Profile, Crop &amp; Requirements
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('lifecycle')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
-              activeTab === 'lifecycle'
-                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
-                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
-            }`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeTab === 'lifecycle' ? 'bg-amber-400 text-emerald-950' : 'bg-amber-100 text-amber-800'
-              }`}
-            >
-              <Sprout className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black uppercase tracking-wide flex items-center gap-1.5">
-                <span>2. Farmer&apos;s Lifecycle</span>
-              </div>
-              <div className={`text-[10px] truncate ${activeTab === 'lifecycle' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                Visits, Pest, Soil &amp; Yield
-              </div>
-            </div>
-          </button>
-
+      <div className="bg-white rounded-2xl border border-emerald-200 shadow-xs p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { step: 1 as const, label: '1. Farmer Details', tab: 'form' as const },
+            { step: 2 as const, label: '2. Crop Details', tab: 'form' as const },
+            { step: 3 as const, label: '3. Crop Requirements & Services', tab: 'form' as const },
+          ].map((item) => {
+            const isActive = activeTab === 'form' && formStep === item.step;
+            const isDone = activeTab !== 'form' || formStep > item.step;
+            return (
+              <button
+                key={item.step}
+                type="button"
+                onClick={() => {
+                  setActiveTab('form');
+                  setFormStep(item.step);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
+                  isActive
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                    : isDone
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {isDone && !isActive && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
           <button
             type="button"
             onClick={() => setActiveTab('pop')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left transition-all cursor-pointer border ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
               activeTab === 'pop'
-                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white border-emerald-600 shadow-md'
-                : 'bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeTab === 'pop' ? 'bg-amber-400 text-emerald-950' : 'bg-sky-100 text-sky-800'
-              }`}
-            >
-              <Activity className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black uppercase tracking-wide">3. Package of Practice</div>
-              <div className={`text-[10px] truncate ${activeTab === 'pop' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                {formData.crop || 'Maize'} • Date-wise Packages
-              </div>
-            </div>
+            4. POP Schedule ({formData.crop || 'Maize'})
           </button>
+        </div>
 
-          {formData.sownDate && (
-            <div className="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
-              <div className="font-bold">Sowing Date</div>
-              <div className="font-mono">{formData.sownDate}</div>
-            </div>
-          )}
-        </aside>
+        <button
+          type="button"
+          onClick={() => setActiveTab(activeTab === 'lifecycle' ? 'form' : 'lifecycle')}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+            activeTab === 'lifecycle'
+              ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
+              : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+          }`}
+        >
+          {activeTab === 'lifecycle' ? '← Back to Intake Steps' : 'Farmer Lifecycle (View Only)'}
+        </button>
+      </div>
 
-        {/* Main Content Column */}
-        <div className="lg:col-span-9 w-full max-w-full min-w-0 space-y-6">
+      {/* Main Content Column */}
+      <div className="w-full max-w-full min-w-0 space-y-6">
       {/* Main Form Content */}
       {isLockedAfterSave && (
         <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
@@ -3271,6 +3233,8 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {/* 1. FARM PROFILE (Emerald Theme)                       */}
           {/* ===================================================== */}
+          {formStep === 1 && (
+          <>
           <div
             className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-emerald-600 shadow-sm relative ${
               stateDropdownOpen || districtDropdownOpen || soilDropdownOpen || irrigationDropdownOpen
@@ -3754,9 +3718,29 @@ export default function PackageOfPracticeForm() {
             </div>
           </div>
 
+          <div className="flex justify-end pt-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => {
+                setFormStep(2);
+                window.scrollTo({ top: 180, behavior: 'smooth' });
+              }}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="px-6 font-black shadow-sm"
+            >
+              Next: Crop Details
+            </Button>
+          </div>
+          </>
+          )}
+
           {/* ===================================================== */}
           {/* 2. CROP SELECTION (Amber / Golden Theme)              */}
           {/* ===================================================== */}
+          {formStep === 2 && (
+          <>
           <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-30' : 'z-0'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
@@ -4613,9 +4597,40 @@ export default function PackageOfPracticeForm() {
             );
           })}
 
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setFormStep(1);
+                window.scrollTo({ top: 180, behavior: 'smooth' });
+              }}
+              leftIcon={<ArrowLeft className="w-4 h-4" />}
+            >
+              Back to Farmer Details
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => {
+                setFormStep(3);
+                window.scrollTo({ top: 180, behavior: 'smooth' });
+              }}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="px-6 font-black shadow-sm"
+            >
+              Next: Crop Requirements &amp; Services
+            </Button>
+          </div>
+          </>
+          )}
+
           {/* ===================================================== */}
           {/* 3. CROP REQUIREMENTS AND SERVICES (Sky / Indigo Theme)*/}
           {/* ===================================================== */}
+          {formStep === 3 && (
+          <>
           <div
             className={`rounded-2xl border-2 border-sky-600 shadow-sm relative ${
               cropStageDropdownOpen ||
@@ -5231,9 +5246,13 @@ export default function PackageOfPracticeForm() {
               </div>
             </div>
           </div>
+          </>
+          )}
           </div>
         </div>
 
+        {formStep === 3 && (
+          <>
         {/* Dedicated Section 4: Direct Payment & Order Checkout (Conditional on Material / Equipment selection) */}
         {(showPaymentSection ||
           selectedMaterialItems.length > 0 ||
@@ -5512,9 +5531,35 @@ export default function PackageOfPracticeForm() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setFormStep(2);
+                  window.scrollTo({ top: 180, behavior: 'smooth' });
+                }}
+                leftIcon={<ArrowLeft className="w-4 h-4" />}
+                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
+              >
+                Back to Crop Details
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  handleOpenAddCropModal();
+                  setFormStep(2);
+                  window.scrollTo({ top: 180, behavior: 'smooth' });
+                }}
+                className="bg-amber-400 text-emerald-950 border-amber-300 hover:bg-amber-300 font-black"
+              >
+                + Add Another Crop
+              </Button>
+            </div>
             {!isLockedAfterSave && (
-              <>
+              <div className="flex flex-wrap items-center gap-3">
                 <Button
                   type="button"
                   variant="outline"
@@ -5534,10 +5579,12 @@ export default function PackageOfPracticeForm() {
                 >
                   Submit Digital Form
                 </Button>
-              </>
+              </div>
             )}
           </div>
         </div>
+          </>
+          )}
           </>
         )}
 
@@ -7435,7 +7482,6 @@ export default function PackageOfPracticeForm() {
         </fieldset>
       </form>
       </div>
-        </div>
       </div>
 
       {/* SUBMISSION SUCCESS MODAL */}
