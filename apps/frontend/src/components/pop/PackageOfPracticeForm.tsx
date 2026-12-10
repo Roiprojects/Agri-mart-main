@@ -3747,6 +3747,474 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {formStep === 2 && (
           <>
+          {/* ===================================================== */}
+          {/* UNIFIED: CROP SELECTION AND REQUIREMENTS              */}
+          {/* Exact Crop Selection + Crop Requirements & Services   */}
+          {/* ===================================================== */}
+          <div className="w-full max-w-full min-w-0 rounded-2xl border-2 border-sky-600 shadow-sm relative">
+            <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-amber-300 text-sky-950 font-black text-sm flex items-center justify-center shadow-xs">
+                  2
+                </span>
+                <span>Crop Selection and Requirements</span>
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenAddCropModal}
+                  className="bg-white hover:bg-sky-50 text-sky-950 font-black text-xs px-3.5 py-1.5 rounded-full shadow-sm border border-sky-200 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>+ Add New Crop</span>
+                </button>
+                {(formData.crop || formData.cropType || (formData.additionalCrops && formData.additionalCrops.length > 0)) && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenDeleteCropModal('primary', formData.crop || 'Crop #1')}
+                    className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-sm transition cursor-pointer flex items-center gap-1"
+                  >
+                    <span>Delete Crop</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="divide-y divide-sky-200 bg-white text-black">
+              {/* Crop Type */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop type
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    value={formData.cropType || ''}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, cropType: e.target.value }))}
+                    placeholder="-- Select or Type Crop Type --"
+                    list="pop-unified-crop-types"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                  <datalist id="pop-unified-crop-types">
+                    {BASE_CROP_TYPES.map((t) => (
+                      <option key={t} value={t} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              {/* Crop */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="crop"
+                    value={formData.crop || ''}
+                    onChange={handleInputChange}
+                    placeholder="-- Select or Type Crop --"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Variety */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Variety
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="variety"
+                    value={formData.variety || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Crop Variety"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Planting Date */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Planting Date
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="date"
+                    name="plantingDate"
+                    value={formData.plantingDate || ''}
+                    onChange={handleInputChange}
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Crop Age */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop Age
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="cropAge"
+                    value={formData.cropAge || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Crop Age (e.g. 30 Days)"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Crop Acreage */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop Acreage
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="cropAcreage"
+                    value={formData.cropAcreage || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Acreage (e.g. 2.5 Acres)"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Plant Count */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Plant Count
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="plantCount"
+                    value={formData.plantCount || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Plant Count"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* GPS Location */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  GPS Location
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="gpsLocation"
+                    value={formData.gpsLocation || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter or Capture GPS Location"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Spacing */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Spacing
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="spacing"
+                    value={formData.spacing || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Plant Spacing (e.g. 60x20 cm)"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Crop Stage */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop Stage
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="cropStage"
+                    value={formData.cropStage || ''}
+                    onChange={handleInputChange}
+                    placeholder="-- Select or Type Crop Stage --"
+                    list="pop-unified-crop-stages"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                  <datalist id="pop-unified-crop-stages">
+                    {BASE_CROP_STAGES.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              {/* Crop Cycle Days */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Crop Cycle (Days)
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="cropCycleDays"
+                    value={formData.cropCycleDays || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Crop Cycle Days"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Problem Type */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Problem Type
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="problemType"
+                    value={formData.problemType || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Problem Type"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Main Requirement */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Main Requirement
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="mainRequirement"
+                    value={formData.mainRequirement || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Main Requirement"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Service Availability */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Service Availability
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="serviceAvailability"
+                    value={formData.serviceAvailability || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Service Availability"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Solution Type */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Solution Type
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="solutionType"
+                    value={formData.solutionType || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Solution Type"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Application Method */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Application Method
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="applicationMethod"
+                    value={formData.applicationMethod || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Application Method"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Service Type */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Service Type
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="serviceType"
+                    value={formData.serviceType || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Service Type"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Farm Material */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Materials Needed
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="farmMaterial"
+                    value={formData.farmMaterial || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Materials Needed"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Equipment */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Equipment Needed
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="equipment"
+                    value={formData.equipment || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Equipment Needed"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Harvest Planning */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Harvest Planning
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="harvestPlanning"
+                    value={formData.harvestPlanning || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Harvest Planning"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Packaging Type */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                  Packaging Type
+                </label>
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                  <input
+                    type="text"
+                    name="packagingType"
+                    value={formData.packagingType || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter Packaging Type"
+                    className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Recreated Unified "Crop Selection and Requirements" Cards for Each Additional Crop */}
+          {(formData.additionalCrops || []).map((cropBlock, idx) => (
+            <div key={`unified-${cropBlock.id}`} className="w-full max-w-full min-w-0 rounded-2xl border-2 border-sky-600 shadow-sm relative">
+              <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-amber-300 text-sky-950 font-black text-sm flex items-center justify-center shadow-xs">
+                    {idx + 2}
+                  </span>
+                  <span>Crop #{idx + 2} — Crop Selection and Requirements</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => handleOpenDeleteCropModal(cropBlock.id, cropBlock.crop || `Crop #${idx + 2}`)}
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-sm transition cursor-pointer"
+                >
+                  Delete Crop #{idx + 2}
+                </button>
+              </div>
+              <div className="divide-y divide-sky-200 bg-white text-black">
+                {[
+                  { label: 'Crop type', key: 'cropType' as const, placeholder: '-- Select or Type Crop Type --' },
+                  { label: 'Crop', key: 'crop' as const, placeholder: '-- Select or Type Crop --' },
+                  { label: 'Variety', key: 'variety' as const, placeholder: 'Enter Crop Variety' },
+                  { label: 'Planting Date', key: 'plantingDate' as const, type: 'date', placeholder: '' },
+                  { label: 'Crop Age', key: 'cropAge' as const, placeholder: 'Enter Crop Age' },
+                  { label: 'Crop Acreage', key: 'cropAcreage' as const, placeholder: 'Enter Acreage' },
+                  { label: 'Plant Count', key: 'plantCount' as const, placeholder: 'Enter Plant Count' },
+                  { label: 'GPS Location', key: 'gpsLocation' as const, placeholder: 'Enter GPS Location' },
+                  { label: 'Spacing', key: 'spacing' as const, placeholder: 'Enter Plant Spacing' },
+                  { label: 'Crop Stage', key: 'currentCropStage' as const, placeholder: 'Enter Crop Stage' },
+                  { label: 'Crop Cycle (Days)', key: 'cropCycleDays' as const, placeholder: 'Enter Crop Cycle Days' },
+                  { label: 'Problem Type', key: 'problemFaced' as const, placeholder: 'Enter Problem Type' },
+                  { label: 'Main Requirement', key: 'mainRequirement' as const, placeholder: 'Enter Main Requirement' },
+                  { label: 'Service Availability', key: 'serviceAvailability' as const, placeholder: 'Enter Service Availability' },
+                  { label: 'Solution Type', key: 'solutionType' as const, placeholder: 'Enter Solution Type' },
+                  { label: 'Application Method', key: 'applicationMethod' as const, placeholder: 'Enter Application Method' },
+                  { label: 'Service Type', key: 'serviceType' as const, placeholder: 'Enter Service Type' },
+                  { label: 'Materials Needed', key: 'farmMaterial' as const, placeholder: 'Enter Materials Needed' },
+                  { label: 'Equipment Needed', key: 'equipment' as const, placeholder: 'Enter Equipment Needed' },
+                  { label: 'Harvest Planning', key: 'harvestPlanning' as const, placeholder: 'Enter Harvest Planning' },
+                  { label: 'Packaging Type', key: 'packagingType' as const, placeholder: 'Enter Packaging Type' },
+                ].map((field) => (
+                  <div key={field.key} className="grid grid-cols-1 md:grid-cols-12">
+                    <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+                      {field.label}
+                    </label>
+                    <div className="md:col-span-9 bg-white p-2 min-w-0">
+                      <input
+                        type={field.type || 'text'}
+                        value={String((cropBlock as any)[field.key] || '')}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, field.key, e.target.value)}
+                        placeholder={field.placeholder}
+                        className="w-full bg-white px-3 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {/* Reference Divider — Original Sections Kept Below for Cross-Checking */}
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-900">
+            Reference Sections (Kept below for cross-checking until verified — synced live with the unified Crop Selection and Requirements form above)
+          </div>
+
           <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-30' : 'z-0'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
