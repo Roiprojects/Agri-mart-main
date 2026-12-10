@@ -272,6 +272,10 @@ function AuthPageContent() {
                     type="tel"
                     name="login_mobile_no_autofill"
                     autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
+                    readOnly
+                    onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                     required
                     maxLength={10}
                     value={loginMobile}
@@ -289,7 +293,11 @@ function AuthPageContent() {
                   <input
                     type={showLoginPass ? 'text' : 'password'}
                     name="login_password_no_autofill"
-                    autoComplete="new-password"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
+                    readOnly
+                    onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
