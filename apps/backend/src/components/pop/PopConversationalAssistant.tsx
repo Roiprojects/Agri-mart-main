@@ -1,52 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, User, Send, Sparkles, ChevronDown, ChevronUp, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { Bot, User, Send, Sparkles, RotateCcw, CheckCircle2, FileText } from 'lucide-react';
 
 interface PopConversationalAssistantProps {
   formData: Record<string, any>;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
   onOpenReview: () => void;
-  onJumpToStep?: (step: 1 | 2) => void;
+  showFullForm: boolean;
+  onToggleFullForm: () => void;
 }
-
-interface ScriptStep {
-  key: string;
-  question: string;
-  stepGroup: 1 | 2;
-  options?: string[];
-  placeholder?: string;
-}
-
-const CONVERSATION_SCRIPT: ScriptStep[] = [
-  { key: 'name', question: 'Welcome to Agri-Mart Package of Practice! First, what is the farmer’s full name?', stepGroup: 1, placeholder: 'Enter full name' },
-  { key: 'mobileNumber', question: 'What is the farmer’s 10-digit mobile number?', stepGroup: 1, placeholder: '10-digit mobile number' },
-  { key: 'pinCode', question: 'What is your 6-digit farm PIN code?', stepGroup: 1, options: ['581106', '580026', '571401'], placeholder: '6-digit PIN code' },
-  { key: 'villagePanchayat', question: 'Which Village / Panchayat is the farm in?', stepGroup: 1, placeholder: 'Enter village / panchayat' },
-  { key: 'taluk', question: 'Which Taluk?', stepGroup: 1, placeholder: 'Enter taluk' },
-  { key: 'district', question: 'Which District?', stepGroup: 1, placeholder: 'Enter district' },
-  { key: 'acres', question: 'How many acres of land do you have?', stepGroup: 1, options: ['2', '5', '10'], placeholder: 'Enter acres' },
-  { key: 'soilType', question: 'What is your Soil Type?', stepGroup: 1, options: ['Red Sandy Loam', 'Black Cotton Soil', 'Loamy Soil', 'Clay Soil', 'Alluvial Soil'] },
-  { key: 'irrigationType', question: 'What is your Irrigation Type?', stepGroup: 1, options: ['Drip Irrigation', 'Sprinkler Irrigation', 'Borewell / Tubewell', 'Canal / Surface', 'Rainfed'] },
-  { key: 'waterSource', question: 'What is your Water Source?', stepGroup: 1, options: ['Borewell', 'Canal', 'Open Well', 'Rainfed', 'River / Tank'] },
-  { key: 'cropType', question: 'Now let’s detail your crop. Which Crop Type / Category are you growing?', stepGroup: 2, options: ['Cereals & Millets', 'Vegetables', 'Spices & Condiments', 'Pulses', 'Oilseeds', 'Commercial Crops'] },
-  { key: 'crop', question: 'Which specific Crop are you growing?', stepGroup: 2, options: ['Maize', 'Paddy', 'Tomato', 'Turmeric', 'Chilli', 'Cotton', 'Sugarcane'] },
-  { key: 'variety', question: 'Which Crop Variety? (or type Standard)', stepGroup: 2, options: ['Hybrid', 'Local / Desi', 'Standard'] },
-  { key: 'plantingDate', question: 'What is the Planting / Sowing Date? (YYYY-MM-DD)', stepGroup: 2, options: [new Date().toISOString().split('T')[0]] },
-  { key: 'cropAcreage', question: 'How many acres for this crop?', stepGroup: 2, options: ['1 Acre', '2.5 Acres', '5 Acres'] },
-  { key: 'cropStage', question: 'What is the current Crop Stage?', stepGroup: 2, options: ['Land preparation', 'Germination', 'Vegetative growth', 'Flowering', 'Fruit setting', 'Harvesting'] },
-  { key: 'cropCycleDays', question: 'What is the expected Crop Cycle (Days)?', stepGroup: 2, options: ['90', '110', '120', '150'] },
-  { key: 'problemType', question: 'What Problem Type is faced in this crop?', stepGroup: 2, options: ['Fall Armyworm (FAW)', 'Leaf Blight / Fungal', 'Nutrient Deficiency', 'Weed Competition', 'None'] },
-  { key: 'mainRequirement', question: 'What is your Main Requirement for this crop?', stepGroup: 2, options: ['Balanced NPK Nutrition', 'Pest & Disease Control', 'Weed Management', 'Mechanization / Harvesting'] },
-  { key: 'serviceAvailability', question: 'What Service Availability do you need?', stepGroup: 2, options: ['Immediate (Within 48 hrs)', 'This Week', 'Scheduled Monthly'] },
-  { key: 'solutionType', question: 'Preferred Solution Type?', stepGroup: 2, options: ['Integrated Pest Management (IPM)', 'Organic / Bio-Inputs', 'Chemical + Foliar Spray', 'Mechanical Service'] },
-  { key: 'applicationMethod', question: 'Preferred Application Method?', stepGroup: 2, options: ['Foliar Spray', 'Drip Fertigation', 'Basal Soil Application', 'Drone Spraying'] },
-  { key: 'serviceType', question: 'Which Service Type is needed?', stepGroup: 2, options: ['Boom Spraying', 'Drone Spraying', 'Rotavator / Ploughing', 'Combine Harvesting', 'None'] },
-  { key: 'farmMaterial', question: 'Which Farm Materials are needed?', stepGroup: 2, options: ['Certified Seeds', 'DAP / Urea / MOP', 'Bio-Fertilizers', 'Pheromone Traps & Sprays'] },
-  { key: 'equipment', question: 'Which Equipment is needed?', stepGroup: 2, options: ['Battery Boom Sprayer', 'Power Weeder', 'Tractor Rotavator', 'Combine Harvester', 'None'] },
-  { key: 'harvestPlanning', question: 'What is your Harvest Planning?', stepGroup: 2, options: ['Manual Harvesting', 'Combine Harvester', 'Graded Sorting & Drying'] },
-  { key: 'packagingType', question: 'What Packaging Type is needed?', stepGroup: 2, options: ['50 kg Gunny / PP Bags', 'Plastic Crates', '25 kg Leno Bags'] },
-];
 
 interface ChatMsg {
   id: string;
@@ -56,23 +19,42 @@ interface ChatMsg {
   time: string;
 }
 
+const TRACKED_FIELDS = [
+  { key: 'name', label: 'Farmer Name' },
+  { key: 'mobileNumber', label: 'Mobile' },
+  { key: 'pinCode', label: 'PIN Code' },
+  { key: 'villagePanchayat', label: 'Village' },
+  { key: 'district', label: 'District' },
+  { key: 'acres', label: 'Acres' },
+  { key: 'soilType', label: 'Soil Type' },
+  { key: 'irrigationType', label: 'Irrigation' },
+  { key: 'crop', label: 'Crop' },
+  { key: 'cropStage', label: 'Crop Stage' },
+  { key: 'problemType', label: 'Problem' },
+  { key: 'mainRequirement', label: 'Requirement' },
+  { key: 'farmMaterial', label: 'Materials' },
+  { key: 'equipment', label: 'Equipment' },
+];
+
 const timeNow = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
 export function PopConversationalAssistant({
   formData,
   setFormData,
   onOpenReview,
-  onJumpToStep,
+  showFullForm,
+  onToggleFullForm,
 }: PopConversationalAssistantProps) {
-  const [expanded, setExpanded] = useState(true);
-  const [stepIdx, setStepIdx] = useState(0);
+  const [currentStepKey, setCurrentStepKey] = useState<string>('name');
+  const [quickOptions, setQuickOptions] = useState<string[]>([]);
+  const [isComplete, setIsComplete] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'init-0',
       sender: 'bot',
-      text: CONVERSATION_SCRIPT[0].question,
-      options: CONVERSATION_SCRIPT[0].options,
+      text: 'Namaskara! I am your Agri-Mart POP AI Assistant. Chat with me naturally — I will ask one question at a time, automatically extract and fill all Package of Practice fields in the background, and only move forward once each required detail is captured. First, what is the farmer’s full name?',
       time: timeNow(),
     },
   ]);
@@ -82,53 +64,93 @@ export function PopConversationalAssistant({
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const currentScript = CONVERSATION_SCRIPT[stepIdx];
-  const isFinished = stepIdx >= CONVERSATION_SCRIPT.length;
+  const filledCount = TRACKED_FIELDS.filter((f) => Boolean(String(formData[f.key] || '').trim())).length;
 
-  const submitAnswer = (raw: string) => {
+  const sendMessage = async (raw: string) => {
     const val = raw.trim();
-    if (!val || isFinished) return;
+    if (!val || isSending) return;
     setInputVal('');
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, sender: 'user', text: val, time: timeNow() }]);
+    setIsSending(true);
 
-    const q = CONVERSATION_SCRIPT[stepIdx];
-    setFormData((prev: any) => ({ ...prev, [q.key]: val }));
+    try {
+      const res = await fetch('/api/pop/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: val,
+          currentStepKey,
+          currentFormData: formData,
+        }),
+      });
+      const data = await res.json();
+      if (data?.extractedFields && Object.keys(data.extractedFields).length > 0) {
+        const extracted = { ...data.extractedFields };
+        // Auto-resolve PIN code to village/taluk/district if pinCode was extracted
+        if (extracted.pinCode && (!formData.villagePanchayat || !formData.district)) {
+          try {
+            const pRes = await fetch(`/api/checkout/pincode-lookup?pincode=${extracted.pinCode}`);
+            const pJson = await pRes.json();
+            if (pJson?.success) {
+              if (pJson.village && !extracted.villagePanchayat && !formData.villagePanchayat) {
+                extracted.villagePanchayat = pJson.village;
+              }
+              if (pJson.taluk && !extracted.taluk && !formData.taluk) {
+                extracted.taluk = pJson.taluk;
+              }
+              if (pJson.district && !extracted.district && !formData.district) {
+                extracted.district = pJson.district;
+              }
+              if (pJson.state && !extracted.state && !formData.state) {
+                extracted.state = pJson.state;
+              }
+            }
+          } catch {}
+        }
+        setFormData((prev: any) => ({ ...prev, ...extracted }));
+      }
 
-    const nextIdx = stepIdx + 1;
-    const nextQ = CONVERSATION_SCRIPT[nextIdx];
-    if (nextQ && onJumpToStep) {
-      onJumpToStep(nextQ.stepGroup);
+      if (data?.nextRequiredKey) {
+        setCurrentStepKey(data.nextRequiredKey);
+      }
+      setQuickOptions(Array.isArray(data?.quickOptions) ? data.quickOptions : []);
+      setIsComplete(Boolean(data?.isComplete));
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          sender: 'bot',
+          text: data?.reply || 'Please continue.',
+          options: Array.isArray(data?.quickOptions) ? data.quickOptions : [],
+          time: timeNow(),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-err-${Date.now()}`,
+          sender: 'bot',
+          text: 'Network error while processing your message. Please try again.',
+          time: timeNow(),
+        },
+      ]);
+    } finally {
+      setIsSending(false);
     }
-
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, sender: 'user', text: `${q.key === 'name' ? '' : ''}${val}`, time: timeNow() },
-      nextQ
-        ? {
-            id: `b-${Date.now() + 1}`,
-            sender: 'bot',
-            text: nextQ.question,
-            options: nextQ.options,
-            time: timeNow(),
-          }
-        : {
-            id: `b-${Date.now() + 1}`,
-            sender: 'bot',
-            text: 'All scripted questions are answered and synced into the form below! Click "Review & Submit Form" to verify all details before submitting.',
-            time: timeNow(),
-          },
-    ]);
-    setStepIdx(nextIdx);
   };
 
-  const resetChat = () => {
-    setStepIdx(0);
+  const resetConversation = () => {
+    setCurrentStepKey('name');
+    setQuickOptions([]);
+    setIsComplete(false);
     setInputVal('');
     setMessages([
       {
         id: `init-${Date.now()}`,
         sender: 'bot',
-        text: CONVERSATION_SCRIPT[0].question,
-        options: CONVERSATION_SCRIPT[0].options,
+        text: 'Conversation reset. Let’s start fresh — what is the farmer’s full name?',
         time: timeNow(),
       },
     ]);
@@ -136,130 +158,150 @@ export function PopConversationalAssistant({
 
   return (
     <div className="bg-white rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden print:hidden">
-      <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" />
+      {/* Header */}
+      <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-black tracking-wide">
-              Conversational POP Script Mode ({Math.min(stepIdx, CONVERSATION_SCRIPT.length)} / {CONVERSATION_SCRIPT.length} Answered)
-            </div>
-            <div className="text-[11px] text-emerald-100/90">
-              Every answer updates the full form below in real time — review before submitting
-            </div>
+            <h2 className="text-sm sm:text-base font-black tracking-wide">
+              Agri-Mart POP AI Assistant ({filledCount} / {TRACKED_FIELDS.length} Fields Auto-Filled)
+            </h2>
+            <p className="text-[11px] text-emerald-100/90">
+              Conversational data collection — fields populate automatically in the background as you chat
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={resetChat}
-            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+            onClick={onToggleFullForm}
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" /> Restart Script
+            <FileText className="w-3.5 h-3.5" />
+            <span>{showFullForm ? 'Hide Populated Form' : 'View / Edit Populated Form'}</span>
           </button>
           <button
             type="button"
-            onClick={() => setExpanded((p) => !p)}
-            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+            onClick={resetConversation}
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
           >
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            <span>{expanded ? 'Hide Chat' : 'Show Chat'}</span>
+            <RotateCcw className="w-3.5 h-3.5" /> Restart
           </button>
         </div>
       </div>
 
-      {expanded && (
-        <div className="flex flex-col">
-          {/* Visible Conversation History */}
-          <div className="p-4 space-y-3 max-h-72 overflow-y-auto bg-slate-50/70">
-            {messages.map((m) => (
-              <div key={m.id} className={`flex items-start gap-2 ${m.sender === 'bot' ? 'justify-start' : 'justify-end'}`}>
-                {m.sender === 'bot' && (
-                  <div className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                    <Bot className="w-3.5 h-3.5" />
-                  </div>
-                )}
-                <div
-                  className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                    m.sender === 'bot'
-                      ? 'bg-white border border-slate-200 text-slate-800'
-                      : 'bg-emerald-700 text-white font-semibold'
-                  }`}
-                >
-                  <div>{m.text}</div>
-                  <div className={`text-[10px] mt-0.5 ${m.sender === 'bot' ? 'text-slate-400' : 'text-emerald-100'}`}>
-                    {m.time}
-                  </div>
-                </div>
-                {m.sender === 'user' && (
-                  <div className="w-7 h-7 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
-                    <User className="w-3.5 h-3.5" />
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {!isFinished && currentScript?.options && (
-              <div className="pl-9 flex flex-wrap gap-1.5">
-                {currentScript.options.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => submitAnswer(opt)}
-                    className="px-3 py-1 rounded-full bg-white border border-emerald-300 hover:bg-emerald-700 hover:text-white text-emerald-900 text-[11px] font-bold cursor-pointer transition"
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div ref={endRef} />
-          </div>
-
-          {/* Input Bar + Review Before Submit */}
-          <div className="p-3 border-t border-slate-200 bg-white flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              disabled={isFinished}
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  submitAnswer(inputVal);
-                }
-              }}
-              placeholder={
-                isFinished
-                  ? 'All questions answered! Click Review & Submit Form to verify.'
-                  : currentScript?.placeholder || 'Type your answer or tap a quick option above...'
-              }
-              className="flex-1 min-w-[200px] px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50"
-            />
-            {!isFinished && (
-              <button
-                type="button"
-                disabled={!inputVal.trim()}
-                onClick={() => submitAnswer(inputVal)}
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              >
-                <span>Reply</span>
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenReview}
-              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+      {/* Live Auto-Filled Progress Pills */}
+      <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex flex-wrap gap-1.5">
+        {TRACKED_FIELDS.map((f) => {
+          const val = String(formData[f.key] || '').trim();
+          const done = Boolean(val);
+          return (
+            <span
+              key={f.key}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border ${
+                done
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : f.key === currentStepKey
+                  ? 'bg-amber-100 text-amber-950 border-amber-400'
+                  : 'bg-white text-slate-500 border-slate-200'
+              }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Review &amp; Submit Form</span>
-            </button>
+              {done && <CheckCircle2 className="w-2.5 h-2.5" />}
+              <span>{f.label}{done ? `: ${val.slice(0, 18)}` : ''}</span>
+            </span>
+          );
+        })}
+      </div>
+
+      {/* Chat History */}
+      <div className="p-4 sm:p-5 space-y-3.5 max-h-[420px] overflow-y-auto bg-slate-50/60">
+        {messages.map((m) => (
+          <div key={m.id} className={`flex items-start gap-2.5 ${m.sender === 'bot' ? 'justify-start' : 'justify-end'}`}>
+            {m.sender === 'bot' && (
+              <div className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                <Bot className="w-4 h-4" />
+              </div>
+            )}
+            <div
+              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-2xs ${
+                m.sender === 'bot'
+                  ? 'bg-white border border-slate-200 text-slate-800'
+                  : 'bg-emerald-700 text-white font-semibold'
+              }`}
+            >
+              <div>{m.text}</div>
+              <div className={`text-[10px] mt-1 ${m.sender === 'bot' ? 'text-slate-400' : 'text-emerald-100'}`}>
+                {m.time}
+              </div>
+            </div>
+            {m.sender === 'user' && (
+              <div className="w-8 h-8 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
+                <User className="w-4 h-4" />
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        ))}
+
+        {!isComplete && quickOptions.length > 0 && (
+          <div className="pl-10 flex flex-wrap gap-1.5">
+            {quickOptions.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => sendMessage(opt)}
+                className="px-3 py-1.5 rounded-full bg-white border border-emerald-300 hover:bg-emerald-700 hover:text-white text-emerald-900 text-xs font-bold cursor-pointer transition"
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div ref={endRef} />
+      </div>
+
+      {/* Chat Input Bar */}
+      <div className="p-3 sm:p-4 border-t border-slate-200 bg-white flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          disabled={isComplete || isSending}
+          value={inputVal}
+          onChange={(e) => setInputVal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              sendMessage(inputVal);
+            }
+          }}
+          placeholder={
+            isComplete
+              ? 'All fields captured! Click Review & Submit Form to finalize.'
+              : 'Reply naturally (e.g. "Ramesh, 9845190812, 5 acres black soil growing Maize")...'
+          }
+          className="flex-1 min-w-[220px] px-4 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50"
+        />
+        {!isComplete && (
+          <button
+            type="button"
+            disabled={!inputVal.trim() || isSending}
+            onClick={() => sendMessage(inputVal)}
+            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <span>{isSending ? 'Thinking...' : 'Send'}</span>
+            <Send className="w-3.5 h-3.5" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onOpenReview}
+          className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>Review &amp; Submit Form</span>
+        </button>
+      </div>
     </div>
   );
 }

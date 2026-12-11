@@ -1245,6 +1245,7 @@ export default function PackageOfPracticeForm() {
   // Status & UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showReviewPreview, setShowReviewPreview] = useState(false);
+  const [showFullForm, setShowFullForm] = useState(false);
   const [isLockedAfterSave, setIsLockedAfterSave] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [submissionId, setSubmissionId] = useState('');
@@ -3063,17 +3064,17 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
-      {/* Conversational POP Script Mode — Placed First Above the Fold (keeps full form visible & synced below) */}
+      {/* Conversational AI Assistant — Autonomous POP Intake (leads the experience) */}
       <PopConversationalAssistant
         formData={formData}
         setFormData={setFormData}
         onOpenReview={() => setShowReviewPreview(true)}
-        onJumpToStep={(s) => {
-          setActiveTab('form');
-          setFormStep(s);
-        }}
+        showFullForm={showFullForm}
+        onToggleFullForm={() => setShowFullForm((prev) => !prev)}
       />
 
+      {showFullForm && (
+        <>
       {/* Top Hero Banner — Package of Practice (POP) */}
       <div className="bg-gradient-to-r from-agri-dark via-emerald-950 to-agri-dark text-white rounded-3xl p-8 sm:p-12 shadow-card relative overflow-hidden print:hidden">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -7495,6 +7496,8 @@ export default function PackageOfPracticeForm() {
       </form>
       </div>
       </div>
+        </>
+      )}
 
       {/* SUBMISSION SUCCESS MODAL */}
       {/* REVIEW & CONFIRM MODAL BEFORE SAVING */}
