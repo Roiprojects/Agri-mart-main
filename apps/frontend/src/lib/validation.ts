@@ -161,3 +161,17 @@ export function validatePinCode(
 
   return { valid: true, cleaned: trimmed };
 }
+
+/**
+ * Validates a 6-digit Indian PIN code ONLY if present (non-empty).
+ * If empty/blank (e.g. skipped in conversational POP), returns valid: true.
+ */
+export function validatePinCodeOptional(
+  rawPin: string | undefined | null
+): ValidationResult {
+  const trimmed = String(rawPin ?? '').trim();
+  if (!trimmed) {
+    return { valid: true, cleaned: '' };
+  }
+  return validatePinCode(trimmed);
+}

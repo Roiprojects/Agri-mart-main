@@ -1,76 +1,252 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, User, Send, Sparkles, RotateCcw, CheckCircle2, FileText } from 'lucide-react';
+import {
+  Sparkles,
+  User,
+  ArrowUp,
+  RotateCcw,
+  CheckCircle2,
+  FileText,
+  SkipForward,
+  CornerUpLeft,
+  PanelRightOpen,
+  PanelRightClose,
+  Pencil,
+  Plus,
+  Printer,
+  Calendar,
+  ShieldCheck,
+  Loader2,
+  Sprout,
+} from 'lucide-react';
 
 interface PopConversationalAssistantProps {
   formData: Record<string, any>;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
   onOpenReview: () => void;
+  onConfirmSave: () => Promise<void> | void;
+  isSubmitting?: boolean;
+  submissionSuccess?: boolean;
+  submissionId?: string;
+  onPrint?: () => void;
+  onResetAll?: () => void;
   showFullForm: boolean;
   onToggleFullForm: () => void;
+  onOpenScheduleTab?: () => void;
+}
+
+interface CapturedChip {
+  key: string;
+  label: string;
+  value: string;
 }
 
 interface ChatMsg {
   id: string;
   sender: 'bot' | 'user';
   text: string;
+  captured?: CapturedChip[];
   options?: string[];
   time: string;
 }
 
-const TRACKED_FIELDS = [
-  { key: 'name', label: 'Farmer Name' },
-  { key: 'mobileNumber', label: 'Mobile' },
-  { key: 'pinCode', label: 'PIN Code' },
-  { key: 'villagePanchayat', label: 'Village' },
-  { key: 'district', label: 'District' },
-  { key: 'acres', label: 'Acres' },
-  { key: 'soilType', label: 'Soil Type' },
-  { key: 'irrigationType', label: 'Irrigation' },
-  { key: 'crop', label: 'Crop' },
-  { key: 'cropStage', label: 'Crop Stage' },
-  { key: 'problemType', label: 'Problem' },
-  { key: 'mainRequirement', label: 'Requirement' },
-  { key: 'farmMaterial', label: 'Materials' },
-  { key: 'equipment', label: 'Equipment' },
+interface QuestionMeta {
+  key: string;
+  label: string;
+  section: string;
+  mandatory: boolean;
+  placeholder: string;
+  options?: string[];
+}
+
+const SECTION_FIELDS: {
+  section: string;
+  fields: { key: string; label: string; mandatory?: boolean }[];
+}[] = [
+  {
+    section: 'Farmer Identity',
+    fields: [
+      { key: 'name', label: 'Farmer Name', mandatory: true },
+      { key: 'mobileNumber', label: 'Mobile Number', mandatory: true },
+    ],
+  },
+  {
+    section: 'Farm Location & Land',
+    fields: [
+      { key: 'pinCode', label: 'PIN Code' },
+      { key: 'villagePanchayat', label: 'Village / Panchayat' },
+      { key: 'taluk', label: 'Taluk' },
+      { key: 'district', label: 'District' },
+      { key: 'address', label: 'Farm Address' },
+      { key: 'acres', label: 'Land Size (Acres)' },
+      { key: 'soilType', label: 'Soil Type' },
+      { key: 'irrigationType', label: 'Irrigation Method' },
+    ],
+  },
+  {
+    section: 'Crop Details',
+    fields: [
+      { key: 'crop', label: 'Primary Crop' },
+      { key: 'variety', label: 'Seed Variety' },
+      { key: 'plantingDate', label: 'Planting Date' },
+      { key: 'cropStage', label: 'Crop Stage' },
+    ],
+  },
+  {
+    section: 'Requirements & Services',
+    fields: [
+      { key: 'problemType', label: 'Problem / Challenge' },
+      { key: 'mainRequirement', label: 'Main Requirement' },
+      { key: 'farmMaterial', label: 'Materials Needed' },
+      { key: 'equipment', label: 'Equipment / Services' },
+    ],
+  },
 ];
 
-const timeNow = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+const INITIAL_QUESTION: QuestionMeta = {
+  key: 'name',
+  label: 'Farmer Name',
+  section: 'Farmer Identity',
+  mandatory: true,
+  placeholder: 'Type the farmer’s full name (e.g. Ramesh Patil)...',
+};
+
+const timeNow = () =>
+  new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+/** Renders lightweight markdown (**bold** and newlines) cleanly like ChatGPT/Gemini */
+function FormattedChatText({ text }: { text: string }) {
+  const paragraphs = text.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {paragraphs.map((line, idx) => {
+        if (!line.trim()) return <div key={idx} className="h-1" />;
+        const segments = line.split(/(\*\*[^*]+\*\*)/g);
+        return (
+          <p key={idx} className="leading-relaxed">
+            {segments.map((seg, sIdx) => {
+              if (seg.startsWith('**') && seg.endsWith('**')) {
+                return (
+                  <strong key={sIdx} className="font-bold text-slate-950">
+                    {seg.slice(2, -2)}
+                  </strong>
+                );
+              }
+              return <React.Fragment key={sIdx}>{seg}</React.Fragment>;
+            })}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 
 export function PopConversationalAssistant({
   formData,
   setFormData,
   onOpenReview,
+  onConfirmSave,
+  isSubmitting = false,
+  submissionSuccess = false,
+  submissionId = '',
+  onPrint,
+  onResetAll,
   showFullForm,
   onToggleFullForm,
+  onOpenScheduleTab,
 }: PopConversationalAssistantProps) {
   const [currentStepKey, setCurrentStepKey] = useState<string>('name');
+  const [currentQuestion, setCurrentQuestion] = useState<QuestionMeta | null>(INITIAL_QUESTION);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [skippedKeys, setSkippedKeys] = useState<string[]>([]);
+  const [addCropMode, setAddCropMode] = useState(false);
+  const [addCropStepIndex, setAddCropStepIndex] = useState(0);
+  const [addCropDraft, setAddCropDraft] = useState<Record<string, string>>({});
   const [quickOptions, setQuickOptions] = useState<string[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [inputVal, setInputVal] = useState('');
+  const [showSummaryPanel, setShowSummaryPanel] = useState(true);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'init-0',
       sender: 'bot',
-      text: 'Namaskara! I am your Agri-Mart POP AI Assistant. Chat with me naturally — I will ask one question at a time, automatically extract and fill all Package of Practice fields in the background, and only move forward once each required detail is captured. First, what is the farmer’s full name?',
+      text: 'Namaskara! I’m your **Agri-Mart Package of Practice Assistant**. I’ll ask you simple questions one by one and collect all your farm and crop details automatically.\n\nOnly **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question anytime.\n\nTo start, **what is the farmer’s full name?**',
       time: timeNow(),
     },
   ]);
-  const endRef = useRef<HTMLDivElement | null>(null);
 
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const hasHydratedPrefillRef = useRef(false);
+
+  // Smooth scroll inside the chat container (doesn't jump the whole page unexpectedly)
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  }, [messages, isSending, isComplete, submissionSuccess]);
 
-  const filledCount = TRACKED_FIELDS.filter((f) => Boolean(String(formData[f.key] || '').trim())).length;
+  // Refocus input cleanly after assistant replies
+  useEffect(() => {
+    if (!isSending && !isComplete) {
+      inputRef.current?.focus();
+    }
+  }, [isSending, isComplete]);
 
-  const sendMessage = async (raw: string) => {
-    const val = raw.trim();
-    if (!val || isSending) return;
+  // If a logged-in farmer already has a saved record loaded into formData on mount, greet them naturally once
+  useEffect(() => {
+    if (hasHydratedPrefillRef.current) return;
+    if (formData?.id && formData?.name && formData?.mobileNumber) {
+      hasHydratedPrefillRef.current = true;
+      setMessages([
+        {
+          id: `prefill-${Date.now()}`,
+          sender: 'bot',
+          text: `Welcome back, **${formData.name}**! I’ve loaded your saved Package of Practice profile (**${formData.crop || 'Farm Profile'}**). You can click any field in **Collected Details** to update it in chat, add another crop, or start a fresh chat.`,
+          time: timeNow(),
+        },
+      ]);
+      setCurrentStepKey('done');
+      setCurrentQuestion(null);
+      setIsComplete(true);
+    }
+  }, [formData?.id, formData?.name, formData?.mobileNumber, formData?.crop]);
+
+  const allTrackedKeys = SECTION_FIELDS.flatMap((s) => s.fields).filter(
+    (f) => f.key !== 'taluk'
+  );
+  const answeredCount = allTrackedKeys.filter((f) =>
+    Boolean(String(formData[f.key] || '').trim())
+  ).length;
+  const totalCount = allTrackedKeys.length;
+  const progressPercent = isComplete
+    ? 100
+    : Math.min(99, Math.round(((answeredCount + skippedKeys.length) / totalCount) * 100));
+
+  const canSaveNow =
+    Boolean(String(formData.name || '').trim()) &&
+    /^[6-9]\d{9}$/.test(String(formData.mobileNumber || '').replace(/\D/g, '').slice(-10));
+
+  const callChatApi = async (payload: {
+    action?: string;
+    message?: string;
+    targetKey?: string;
+    userBubbleText?: string;
+  }) => {
+    if (isSending) return;
+    const displayText = payload.userBubbleText ?? payload.message?.trim() ?? '';
+
+    if (displayText) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, sender: 'user', text: displayText, time: timeNow() },
+      ]);
+    }
+
     setInputVal('');
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, sender: 'user', text: val, time: timeNow() }]);
     setIsSending(true);
 
     try {
@@ -78,41 +254,42 @@ export function PopConversationalAssistant({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: val,
+          action: payload.action || 'CHAT',
+          message: payload.message || '',
+          targetKey: payload.targetKey,
           currentStepKey,
+          editingKey,
+          skippedKeys,
+          addCropMode,
+          addCropStepIndex,
+          addCropDraft,
           currentFormData: formData,
         }),
       });
       const data = await res.json();
+
       if (data?.extractedFields && Object.keys(data.extractedFields).length > 0) {
-        const extracted = { ...data.extractedFields };
-        // Auto-resolve PIN code to village/taluk/district if pinCode was extracted
-        if (extracted.pinCode && (!formData.villagePanchayat || !formData.district)) {
-          try {
-            const pRes = await fetch(`/api/checkout/pincode-lookup?pincode=${extracted.pinCode}`);
-            const pJson = await pRes.json();
-            if (pJson?.success) {
-              if (pJson.village && !extracted.villagePanchayat && !formData.villagePanchayat) {
-                extracted.villagePanchayat = pJson.village;
-              }
-              if (pJson.taluk && !extracted.taluk && !formData.taluk) {
-                extracted.taluk = pJson.taluk;
-              }
-              if (pJson.district && !extracted.district && !formData.district) {
-                extracted.district = pJson.district;
-              }
-              if (pJson.state && !extracted.state && !formData.state) {
-                extracted.state = pJson.state;
-              }
-            }
-          } catch {}
-        }
-        setFormData((prev: any) => ({ ...prev, ...extracted }));
+        setFormData((prev: any) => ({ ...prev, ...data.extractedFields }));
       }
 
+      if (data?.newAdditionalCrop) {
+        setFormData((prev: any) => ({
+          ...prev,
+          additionalCrops: [...(prev.additionalCrops || []), data.newAdditionalCrop],
+        }));
+      }
+
+      if (Array.isArray(data?.skippedKeys)) {
+        setSkippedKeys(data.skippedKeys);
+      }
       if (data?.nextRequiredKey) {
         setCurrentStepKey(data.nextRequiredKey);
       }
+      setCurrentQuestion(data?.currentQuestion || null);
+      setEditingKey(data?.editingKey || null);
+      setAddCropMode(Boolean(data?.addCropMode));
+      setAddCropStepIndex(Number(data?.addCropStepIndex || 0));
+      setAddCropDraft(data?.addCropDraft || {});
       setQuickOptions(Array.isArray(data?.quickOptions) ? data.quickOptions : []);
       setIsComplete(Boolean(data?.isComplete));
 
@@ -122,6 +299,7 @@ export function PopConversationalAssistant({
           id: `b-${Date.now()}`,
           sender: 'bot',
           text: data?.reply || 'Please continue.',
+          captured: Array.isArray(data?.capturedSummary) ? data.capturedSummary : [],
           options: Array.isArray(data?.quickOptions) ? data.quickOptions : [],
           time: timeNow(),
         },
@@ -132,7 +310,7 @@ export function PopConversationalAssistant({
         {
           id: `b-err-${Date.now()}`,
           sender: 'bot',
-          text: 'Network error while processing your message. Please try again.',
+          text: 'I hit a brief connection hiccup. Could you send that again?',
           time: timeNow(),
         },
       ]);
@@ -141,166 +319,610 @@ export function PopConversationalAssistant({
     }
   };
 
-  const resetConversation = () => {
+  const handleSend = (raw?: string) => {
+    const text = (raw ?? inputVal).trim();
+    if (!text || isSending) return;
+    callChatApi({ action: 'CHAT', message: text, userBubbleText: text });
+  };
+
+  const handleSkip = () => {
+    if (isSending || currentQuestion?.mandatory) return;
+    callChatApi({ action: 'SKIP', message: 'skip', userBubbleText: 'Skip this question' });
+  };
+
+  const handleBack = () => {
+    if (isSending) return;
+    callChatApi({ action: 'BACK', message: 'back', userBubbleText: 'Go back to previous question' });
+  };
+
+  const handleEditField = (key: string, label: string) => {
+    if (isSending) return;
+    callChatApi({
+      action: 'EDIT_FIELD',
+      targetKey: key,
+      userBubbleText: `Update ${label}`,
+    });
+  };
+
+  const handleStartAddCrop = () => {
+    if (isSending) return;
+    callChatApi({
+      action: 'START_ADD_CROP',
+      userBubbleText: 'Add another crop',
+    });
+  };
+
+  const handleNewChat = () => {
+    hasHydratedPrefillRef.current = true;
     setCurrentStepKey('name');
+    setCurrentQuestion(INITIAL_QUESTION);
+    setEditingKey(null);
+    setSkippedKeys([]);
+    setAddCropMode(false);
+    setAddCropStepIndex(0);
+    setAddCropDraft({});
     setQuickOptions([]);
     setIsComplete(false);
     setInputVal('');
+    if (onResetAll) {
+      onResetAll();
+    }
     setMessages([
       {
         id: `init-${Date.now()}`,
         sender: 'bot',
-        text: 'Conversation reset. Let’s start fresh — what is the farmer’s full name?',
+        text: 'Started a fresh Package of Practice chat! Only **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question.\n\n**What is the farmer’s full name?**',
         time: timeNow(),
       },
     ]);
   };
 
+  const isOptionalStep =
+    !isComplete &&
+    (addCropMode || (currentQuestion !== null && !currentQuestion.mandatory));
+
+  const latestBotIndex = (() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].sender === 'bot') return i;
+    }
+    return -1;
+  })();
+
   return (
-    <div className="bg-white rounded-3xl border-2 border-emerald-600/40 shadow-card overflow-hidden print:hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
+    <div className="w-full bg-white rounded-3xl border border-slate-200/90 shadow-lg overflow-hidden print:hidden">
+      {/* Minimal ChatGPT / Gemini Top Bar */}
+      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 bg-white flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Sparkles className="w-4 h-4" />
           </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-black tracking-wide">
-              Agri-Mart POP AI Assistant ({filledCount} / {TRACKED_FIELDS.length} Fields Auto-Filled)
-            </h2>
-            <p className="text-[11px] text-emerald-100/90">
-              Conversational data collection — fields populate automatically in the background as you chat
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                Package of Practice AI Chat
+              </h1>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {isComplete ? 'Ready to Save' : currentQuestion?.section || 'In Progress'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 truncate">
+              {answeredCount} of {totalCount} answers collected
+              {formData.crop ? ` · ${formData.crop} POP synced` : ''}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSummaryPanel((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition cursor-pointer ${
+              showSummaryPanel
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {showSummaryPanel ? (
+              <PanelRightClose className="w-3.5 h-3.5" />
+            ) : (
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            )}
+            <span>Collected ({answeredCount})</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleFullForm}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer"
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>{showFullForm ? 'Hide Populated Form' : 'View / Edit Populated Form'}</span>
+            <FileText className="w-3.5 h-3.5 text-emerald-700" />
+            <span className="hidden sm:inline">
+              {showFullForm ? 'Hide Full Form' : 'Full Form & Schedule'}
+            </span>
+            <span className="sm:hidden">{showFullForm ? 'Hide Form' : 'Form'}</span>
           </button>
+
           <button
             type="button"
-            onClick={resetConversation}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+            onClick={handleNewChat}
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer"
+            title="Start a new POP conversation"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Restart
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">New Chat</span>
           </button>
         </div>
       </div>
 
-      {/* Live Auto-Filled Progress Pills */}
-      <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex flex-wrap gap-1.5">
-        {TRACKED_FIELDS.map((f) => {
-          const val = String(formData[f.key] || '').trim();
-          const done = Boolean(val);
-          return (
-            <span
-              key={f.key}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border ${
-                done
-                  ? 'bg-emerald-700 text-white border-emerald-700'
-                  : f.key === currentStepKey
-                  ? 'bg-amber-100 text-amber-950 border-amber-400'
-                  : 'bg-white text-slate-500 border-slate-200'
-              }`}
-            >
-              {done && <CheckCircle2 className="w-2.5 h-2.5" />}
-              <span>{f.label}{done ? `: ${val.slice(0, 18)}` : ''}</span>
-            </span>
-          );
-        })}
+      {/* Slim Continuous Progress Bar */}
+      <div className="w-full h-1 bg-slate-100">
+        <div
+          className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
+          style={{ width: `${Math.max(4, progressPercent)}%` }}
+        />
       </div>
 
-      {/* Chat History */}
-      <div className="p-4 sm:p-5 space-y-3.5 max-h-[420px] overflow-y-auto bg-slate-50/60">
-        {messages.map((m) => (
-          <div key={m.id} className={`flex items-start gap-2.5 ${m.sender === 'bot' ? 'justify-start' : 'justify-end'}`}>
-            {m.sender === 'bot' && (
-              <div className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4" />
+      {/* Main Two-Column Chat Workspace */}
+      <div className="flex flex-col lg:flex-row min-h-[580px] h-[72vh] max-h-[780px]">
+        {/* Left / Main: ChatGPT / Gemini Style Conversation Column */}
+        <div className="flex-1 flex flex-col min-w-0 bg-[#fafbf9] h-full">
+          {/* Scrollable Message Stream */}
+          <div
+            ref={chatScrollRef}
+            className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6"
+          >
+            <div className="max-w-3xl mx-auto space-y-6">
+              {messages.map((m, idx) => {
+                const isLatestBot = idx === latestBotIndex;
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex gap-3 sm:gap-4 ${
+                      m.sender === 'user' ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    {m.sender === 'bot' && (
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                        <Sparkles className="w-4 h-4" />
+                      </div>
+                    )}
+
+                    <div
+                      className={
+                        m.sender === 'user'
+                          ? 'max-w-[82%] sm:max-w-[75%] bg-emerald-800 text-white rounded-3xl rounded-tr-md px-4 sm:px-5 py-3 text-sm shadow-xs'
+                          : 'flex-1 min-w-0 max-w-[90%] text-sm sm:text-[15px] text-slate-800 space-y-2.5'
+                      }
+                    >
+                      {m.sender === 'bot' ? (
+                        <>
+                          {/* Subtle inline confirmation pills for fields stored on this turn */}
+                          {m.captured && m.captured.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mb-1">
+                              {m.captured.map((c) => (
+                                <span
+                                  key={`${c.key}-${c.value}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80"
+                                >
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  <span>{c.label}:</span>
+                                  <strong className="font-bold">{c.value}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="bg-white border border-slate-200/80 rounded-2xl rounded-tl-md px-4 sm:px-5 py-3.5 shadow-2xs">
+                            <FormattedChatText text={m.text} />
+                          </div>
+
+                          {/* Tappable Quick-Reply Chips (only shown under the latest bot message) */}
+                          {isLatestBot && !isComplete && quickOptions.length > 0 && !isSending && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {quickOptions.map((opt) => (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  onClick={() => handleSend(opt)}
+                                  className="px-3.5 py-1.5 rounded-full bg-white hover:bg-emerald-700 hover:text-white hover:border-emerald-700 text-slate-800 border border-slate-300 text-xs font-semibold transition shadow-2xs cursor-pointer"
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="text-[10px] text-slate-400 pl-1">{m.time}</div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="leading-relaxed whitespace-pre-wrap">{m.text}</div>
+                          <div className="text-[10px] text-emerald-200/90 mt-1 text-right">
+                            {m.time}
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {m.sender === 'user' && (
+                      <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <User className="w-4 h-4" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Typing Indicator while AI thinks */}
+              {isSending && (
+                <div className="flex gap-3 sm:gap-4 justify-start">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4 animate-pulse" />
+                  </div>
+                  <div className="bg-white border border-slate-200/80 rounded-2xl rounded-tl-md px-4 py-3 inline-flex items-center gap-1.5 shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-bounce [animation-delay:0ms]" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-bounce [animation-delay:150ms]" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-bounce [animation-delay:300ms]" />
+                  </div>
+                </div>
+              )}
+
+              {/* In-Chat Review & Save Summary Card when Conversation Completes */}
+              {isComplete && !submissionSuccess && (
+                <div className="ml-0 sm:ml-12 bg-white rounded-2xl border-2 border-emerald-200 shadow-sm p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-emerald-700" />
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">
+                          Collected Package of Practice Summary
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Click any field to change it in chat, or save directly to Agri-Mart.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      {answeredCount} Answers Captured
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {allTrackedKeys.map((f) => {
+                      const val = String(formData[f.key] || '').trim();
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => handleEditField(f.key, f.label)}
+                          className="text-left p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-300 transition flex items-center justify-between gap-2 group cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                              {f.label}
+                            </span>
+                            <span
+                              className={`block truncate font-bold mt-0.5 ${
+                                val ? 'text-slate-900' : 'text-slate-400 italic font-normal'
+                              }`}
+                            >
+                              {val || 'Skipped'}
+                            </span>
+                          </div>
+                          <Pencil className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Additional Crops List (if any) */}
+                  {Array.isArray(formData.additionalCrops) && formData.additionalCrops.length > 0 && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                        <Sprout className="w-3.5 h-3.5" />
+                        <span>Additional Crops ({formData.additionalCrops.length})</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {formData.additionalCrops.map((c: any, idx: number) => (
+                          <span
+                            key={c.id || idx}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-950"
+                          >
+                            {c.crop}
+                            {c.variety ? ` · ${c.variety}` : ''}
+                            {c.cropAcreage ? ` · ${c.cropAcreage}` : ''}
+                            {c.currentCropStage ? ` (${c.currentCropStage})` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={!canSaveNow || isSubmitting}
+                      onClick={() => onConfirmSave()}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-xs transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4" />
+                      )}
+                      <span>{isSubmitting ? 'Saving POP...' : 'Confirm & Save POP'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleStartAddCrop}
+                      className="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Another Crop</span>
+                    </button>
+
+                    {onOpenScheduleTab && (
+                      <button
+                        type="button"
+                        onClick={onOpenScheduleTab}
+                        className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>View {formData.crop || 'Crop'} Schedule</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* In-Chat Saved Confirmation Card */}
+              {submissionSuccess && (
+                <div className="ml-0 sm:ml-12 bg-emerald-50 rounded-2xl border-2 border-emerald-400 p-5 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-emerald-950">
+                        Package of Practice Saved Successfully!
+                      </h3>
+                      <p className="text-xs text-emerald-800">
+                        Tracking Reference:{' '}
+                        <strong className="font-mono font-black">{submissionId}</strong>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {onPrint && (
+                      <button
+                        type="button"
+                        onClick={onPrint}
+                        className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Print POP Slip</span>
+                      </button>
+                    )}
+                    {onOpenScheduleTab && (
+                      <button
+                        type="button"
+                        onClick={onOpenScheduleTab}
+                        className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>View Full POP Schedule</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleNewChat}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Start New Registration</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ChatGPT / Gemini Floating Pill Composer */}
+          <div className="px-4 sm:px-8 pb-4 pt-2 bg-gradient-to-t from-[#fafbf9] via-[#fafbf9] to-transparent">
+            <div className="max-w-3xl mx-auto space-y-2">
+              <div className="bg-white rounded-3xl border border-slate-300/90 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20 shadow-sm px-3 sm:px-4 py-2 flex items-center gap-2 transition">
+                {currentStepKey !== 'name' && !isComplete && !addCropMode && (
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    disabled={isSending}
+                    title="Go back to previous question"
+                    className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <CornerUpLeft className="w-4 h-4" />
+                  </button>
+                )}
+
+                <input
+                  ref={inputRef}
+                  type="text"
+                  disabled={isSending}
+                  value={inputVal}
+                  onChange={(e) => setInputVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  placeholder={
+                    isComplete
+                      ? 'Ask to change any detail (e.g. "change crop to Tomato") or type "add another crop"...'
+                      : currentQuestion?.placeholder || 'Type your answer...'
+                  }
+                  className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none"
+                />
+
+                {isOptionalStep && (
+                  <button
+                    type="button"
+                    disabled={isSending}
+                    onClick={handleSkip}
+                    className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span>Skip</span>
+                    <SkipForward className="w-3 h-3" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={!inputVal.trim() || isSending}
+                  onClick={() => handleSend()}
+                  aria-label="Send message"
+                  className="w-9 h-9 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-400"
+                >
+                  <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+                </button>
               </div>
-            )}
-            <div
-              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-2xs ${
-                m.sender === 'bot'
-                  ? 'bg-white border border-slate-200 text-slate-800'
-                  : 'bg-emerald-700 text-white font-semibold'
-              }`}
-            >
-              <div>{m.text}</div>
-              <div className={`text-[10px] mt-1 ${m.sender === 'bot' ? 'text-slate-400' : 'text-emerald-100'}`}>
-                {m.time}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] text-slate-400">
+                <span>
+                  {currentQuestion?.mandatory
+                    ? `* ${currentQuestion.label} is mandatory`
+                    : isComplete
+                    ? 'Tip: Type "change crop to Chilli" or click any item on the right to edit.'
+                    : 'Press Enter to send · Optional questions can be skipped'}
+                </span>
+                {canSaveNow && !isComplete && (
+                  <button
+                    type="button"
+                    onClick={onOpenReview}
+                    className="text-emerald-700 hover:text-emerald-900 font-bold underline underline-offset-2 cursor-pointer"
+                  >
+                    Review &amp; Save Early →
+                  </button>
+                )}
               </div>
             </div>
-            {m.sender === 'user' && (
-              <div className="w-8 h-8 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
-                <User className="w-4 h-4" />
+          </div>
+        </div>
+
+        {/* Right Collapsible Live Collected Answers Ledger (like ChatGPT Canvas / Gemini Side Panel) */}
+        {showSummaryPanel && (
+          <aside className="w-full lg:w-80 xl:w-88 border-t lg:border-t-0 lg:border-l border-slate-200 bg-white flex flex-col max-h-[340px] lg:max-h-none">
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">
+                  Collected Answers
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Auto-saved live · Click any row to edit
+                </p>
               </div>
-            )}
-          </div>
-        ))}
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                {answeredCount}/{totalCount}
+              </span>
+            </div>
 
-        {!isComplete && quickOptions.length > 0 && (
-          <div className="pl-10 flex flex-wrap gap-1.5">
-            {quickOptions.map((opt) => (
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+              {SECTION_FIELDS.map((group) => (
+                <div key={group.section} className="space-y-1.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
+                    {group.section}
+                  </div>
+                  <div className="space-y-1">
+                    {group.fields.map((f) => {
+                      const val = String(formData[f.key] || '').trim();
+                      const isActive =
+                        !isComplete && (editingKey === f.key || currentStepKey === f.key);
+                      const isSkipped = !val && skippedKeys.includes(f.key);
+                      const isEditable = f.key !== 'taluk';
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          disabled={!isEditable || isSending}
+                          onClick={() => isEditable && handleEditField(f.key, f.label)}
+                          className={`w-full text-left px-3 py-2 rounded-xl border text-xs transition flex items-center justify-between gap-2 ${
+                            isActive
+                              ? 'bg-amber-50 border-amber-300 ring-1 ring-amber-200'
+                              : val
+                              ? 'bg-emerald-50/50 border-emerald-200/80 hover:border-emerald-400'
+                              : 'bg-slate-50/60 border-slate-200/60 hover:border-slate-300'
+                          } ${isEditable ? 'cursor-pointer' : 'cursor-default'}`}
+                        >
+                          <div className="min-w-0">
+                            <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                              <span>{f.label}</span>
+                              {f.mandatory && <span className="text-rose-500">*</span>}
+                            </span>
+                            <span
+                              className={`block truncate mt-0.5 ${
+                                val
+                                  ? 'font-bold text-slate-900'
+                                  : isActive
+                                  ? 'font-semibold text-amber-800'
+                                  : isSkipped
+                                  ? 'italic text-slate-400'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {val || (isActive ? 'Asking now...' : isSkipped ? 'Skipped' : 'Waiting...')}
+                            </span>
+                          </div>
+                          {val ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          ) : isActive ? (
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              {Array.isArray(formData.additionalCrops) && formData.additionalCrops.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 px-1">
+                    Additional Crops ({formData.additionalCrops.length})
+                  </div>
+                  {formData.additionalCrops.map((c: any, idx: number) => (
+                    <div
+                      key={c.id || idx}
+                      className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs"
+                    >
+                      <div className="font-bold text-emerald-950">{c.crop}</div>
+                      <div className="text-[11px] text-emerald-800">
+                        {[c.variety, c.cropAcreage, c.currentCropStage].filter(Boolean).join(' · ') || 'Added via chat'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar Footer Action */}
+            <div className="p-3 border-t border-slate-200 bg-slate-50/70 space-y-2">
               <button
-                key={opt}
                 type="button"
-                onClick={() => sendMessage(opt)}
-                className="px-3 py-1.5 rounded-full bg-white border border-emerald-300 hover:bg-emerald-700 hover:text-white text-emerald-900 text-xs font-bold cursor-pointer transition"
+                disabled={!canSaveNow || isSubmitting}
+                onClick={onOpenReview}
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-500"
               >
-                {opt}
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {canSaveNow
+                    ? 'Review & Save POP'
+                    : 'Answer Name & Mobile to Save'}
+                </span>
               </button>
-            ))}
-          </div>
+            </div>
+          </aside>
         )}
-
-        <div ref={endRef} />
-      </div>
-
-      {/* Chat Input Bar */}
-      <div className="p-3 sm:p-4 border-t border-slate-200 bg-white flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          disabled={isComplete || isSending}
-          value={inputVal}
-          onChange={(e) => setInputVal(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              sendMessage(inputVal);
-            }
-          }}
-          placeholder={
-            isComplete
-              ? 'All fields captured! Click Review & Submit Form to finalize.'
-              : 'Reply naturally (e.g. "Ramesh, 9845190812, 5 acres black soil growing Maize")...'
-          }
-          className="flex-1 min-w-[220px] px-4 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50"
-        />
-        {!isComplete && (
-          <button
-            type="button"
-            disabled={!inputVal.trim() || isSending}
-            onClick={() => sendMessage(inputVal)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <span>{isSending ? 'Thinking...' : 'Send'}</span>
-            <Send className="w-3.5 h-3.5" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onOpenReview}
-          className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          <span>Review &amp; Submit Form</span>
-        </button>
       </div>
     </div>
   );

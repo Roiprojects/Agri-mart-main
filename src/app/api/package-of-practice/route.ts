@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
-import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
+import { validatePhoneNumber, validateEmailOptional, validatePinCodeOptional } from '@/lib/validation';
 
 export interface FarmerLoginAccount {
   id: string;
@@ -1687,7 +1687,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: emailValidation.error }, { status: 400 });
     }
 
-    const pinValidation = validatePinCode(data.pinCode);
+    const pinValidation = validatePinCodeOptional(data.pinCode);
     if (!pinValidation.valid) {
       return NextResponse.json({ success: false, error: pinValidation.error }, { status: 400 });
     }

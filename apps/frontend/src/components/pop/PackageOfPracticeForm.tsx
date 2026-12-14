@@ -41,7 +41,7 @@ import CropConfirmationModal from '@/components/crop/CropConfirmationModal';
 import { FieldCameraCaptureModal, CropSummaryItem, CapturedPhotoItem, sanitizeFieldPhotos } from '@/components/pop/FieldCameraCaptureModal';
 import { CROP_VARIETIES_BY_CATEGORY, ALL_CROP_VARIETIES } from '@/lib/crop-varieties';
 import { useAuth } from '@/lib/auth-client';
-import { validatePhoneNumber, validateEmailOptional, validatePinCode } from '@/lib/validation';
+import { validatePhoneNumber, validateEmailOptional, validatePinCode, validatePinCodeOptional } from '@/lib/validation';
 import { PopConversationalAssistant } from '@/components/pop/PopConversationalAssistant';
 
 export interface ScheduleRow {
@@ -1241,6 +1241,13 @@ export default function PackageOfPracticeForm() {
 
   // Read-only Standardized POP Activity Schedule Table
   const [schedule, setSchedule] = useState<ScheduleRow[]>(POP_PRESETS.Maize.schedule);
+
+  // Keep POP Activity Schedule automatically synced whenever Primary Crop changes (including from Conversational Chat)
+  useEffect(() => {
+    if (formData.crop && POP_PRESETS[formData.crop]) {
+      setSchedule(POP_PRESETS[formData.crop].schedule);
+    }
+  }, [formData.crop]);
 
   // Status & UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -2775,9 +2782,9 @@ export default function PackageOfPracticeForm() {
       return;
     }
 
-    const pinValidation = validatePinCode(formData.pinCode);
+    const pinValidation = validatePinCodeOptional(formData.pinCode);
     if (!pinValidation.valid) {
-      alert(pinValidation.error || 'Please enter a valid 6-digit Pin Code.');
+      alert(pinValidation.error || 'Please enter a valid 6-digit Pin Code or leave it empty.');
       return;
     }
 
@@ -2788,8 +2795,19 @@ export default function PackageOfPracticeForm() {
   const handleConfirmSave = async () => {
     const phoneValidation = validatePhoneNumber(formData.mobileNumber);
     const emailValidation = validateEmailOptional(formData.emailId);
-    const pinValidation = validatePinCode(formData.pinCode);
-    if (!phoneValidation.valid || !emailValidation.valid || !pinValidation.valid) return;
+    const pinValidation = validatePinCodeOptional(formData.pinCode);
+    if (!phoneValidation.valid) {
+      alert(phoneValidation.error || 'Please enter a valid 10-digit Mobile Number.');
+      return;
+    }
+    if (!emailValidation.valid) {
+      alert(emailValidation.error || 'Please enter a valid Email ID or leave it empty.');
+      return;
+    }
+    if (!pinValidation.valid) {
+      alert(pinValidation.error || 'Please enter a valid 6-digit PIN Code or leave it empty.');
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -3064,13 +3082,32 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
-      {/* Conversational AI Assistant — Autonomous POP Intake (leads the experience) */}
+      {/* Conversational AI Assistant — ChatGPT / Gemini Style One-by-One POP Intake */}
       <PopConversationalAssistant
         formData={formData}
         setFormData={setFormData}
         onOpenReview={() => setShowReviewPreview(true)}
+        onConfirmSave={handleConfirmSave}
+        isSubmitting={isSubmitting}
+        submissionSuccess={submissionSuccess}
+        submissionId={submissionId}
+        onPrint={handlePrint}
+        onResetAll={() => {
+          setFormData({ ...EMPTY_FORM_DATA });
+          setSelectedLifecycleCropId('primary');
+          setCropLifecycleMap({});
+          setCropExtraLifecycleStagesMap({});
+          setSchedule(POP_PRESETS.Maize.schedule);
+          setSubmissionSuccess(false);
+          setSubmissionId('');
+          setIsLockedAfterSave(false);
+        }}
         showFullForm={showFullForm}
         onToggleFullForm={() => setShowFullForm((prev) => !prev)}
+        onOpenScheduleTab={() => {
+          setShowFullForm(true);
+          setActiveTab('pop');
+        }}
       />
 
       {showFullForm && (
