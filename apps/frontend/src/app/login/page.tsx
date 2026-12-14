@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { dispatchAuthChanged } from '@/lib/auth-client';
@@ -18,7 +18,11 @@ import {
   AlertCircle,
   Loader2,
   ShieldCheck,
+  X,
+  Scale,
 } from 'lucide-react';
+
+const SIGNUP_DRAFT_KEY = 'agrimart_signup_draft_v1';
 
 function AuthPageContent() {
   const router = useRouter();
@@ -47,9 +51,66 @@ function AuthPageContent() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showSignupPass, setShowSignupPass] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const draftHydratedRef = useRef(false);
+
+  // Restore ONLY what the user themselves entered during this session (e.g. if returning from /terms)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SIGNUP_DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.fullName) setFullName(String(parsed.fullName));
+          if (parsed.signupEmail) setSignupEmail(String(parsed.signupEmail));
+          if (parsed.mobileNumber) setMobileNumber(String(parsed.mobileNumber));
+          if (parsed.signupPassword) setSignupPassword(String(parsed.signupPassword));
+          if (parsed.confirmPassword) setConfirmPassword(String(parsed.confirmPassword));
+          if (typeof parsed.agreeTerms === 'boolean') setAgreeTerms(parsed.agreeTerms);
+          if (parsed.mode === 'signup') setMode('signup');
+        }
+      }
+    } catch {
+      // ignore storage errors
+    } finally {
+      draftHydratedRef.current = true;
+    }
+  }, []);
+
+  // Persist ONLY user-entered signup details in sessionStorage
+  useEffect(() => {
+    if (!draftHydratedRef.current) return;
+    try {
+      const hasAnyInput =
+        Boolean(fullName || signupEmail || mobileNumber || signupPassword || confirmPassword || agreeTerms);
+      if (!hasAnyInput) {
+        sessionStorage.removeItem(SIGNUP_DRAFT_KEY);
+      } else {
+        sessionStorage.setItem(
+          SIGNUP_DRAFT_KEY,
+          JSON.stringify({
+            mode,
+            fullName,
+            signupEmail,
+            mobileNumber,
+            signupPassword,
+            confirmPassword,
+            agreeTerms,
+          })
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [mode, fullName, signupEmail, mobileNumber, signupPassword, confirmPassword, agreeTerms]);
 
   useEffect(() => {
-    setMode(searchParams.get('mode') === 'signup' ? 'signup' : 'login');
+    const paramMode = searchParams.get('mode');
+    if (paramMode === 'signup') {
+      setMode('signup');
+    } else if (paramMode === 'login') {
+      setMode('login');
+    }
   }, [searchParams]);
 
   const submitLogin = async (reactivate = false) => {
@@ -168,6 +229,9 @@ function AuthPageContent() {
         return;
       }
 
+      try {
+        sessionStorage.removeItem(SIGNUP_DRAFT_KEY);
+      } catch {}
       dispatchAuthChanged();
       setSuccess('Account created and logged in! Redirecting...');
       router.push(redirectUrl);
@@ -458,9 +522,13 @@ function AuthPageContent() {
                 />
                 <span>
                   I agree to the{' '}
-                  <Link href="/terms" className="text-agri-green font-semibold hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setShowTermsModal(true)}
+                    className="text-agri-green font-semibold hover:underline cursor-pointer"
+                  >
                     Terms and Conditions
-                  </Link>
+                  </button>
                 </span>
               </label>
 
@@ -495,6 +563,88 @@ function AuthPageContent() {
           </div>
         </div>
       </div>
+
+      {showTermsModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2 text-agri-green font-extrabold text-sm">
+                <Scale className="w-4 h-4" />
+                <span>AGRI MART MEGA — Terms &amp; Conditions</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTermsModal(false)}
+                className="w-8 h-8 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+                aria-label="Close Terms and Conditions"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed">
+              <div>
+                <h3 className="font-bold text-slate-900 mb-1">1. Acceptance of Terms</h3>
+                <p>
+                  By using the AGRI MART MEGA platform, purchasing agricultural machinery, booking on-field services, or entering into farm equipment rental agreements, you agree to comply with these terms under the laws of Karnataka and India.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 mb-1">2. Equipment Rental &amp; Security Deposit Policy</h3>
+                <p>
+                  A refundable security deposit is required for self-operated equipment rentals and is returned within 24 hours of equipment return after technical inspection.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 mb-1">3. 1-Year AMC &amp; Warranty</h3>
+                <p>
+                  All new power equipment carries a 1-year manufacturer warranty against defective metallurgy and assembly errors, plus two scheduled field tune-ups.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 mb-1">4. GPS On-Field Services Execution</h3>
+                <p>
+                  Tractor ploughing, rotavator tilling, and drone spraying require safe parcel approach roads and viable weather conditions; weather delays are rescheduled without penalty.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 mb-1">5. Jurisdiction &amp; Disputes</h3>
+                <p>
+                  Any disputes arising under these terms shall be subject to the exclusive jurisdiction of the competent courts in Hubballi-Dharwad, Karnataka.
+                </p>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              <Link
+                href="/terms"
+                className="text-xs font-semibold text-slate-600 hover:text-agri-green underline"
+              >
+                Open full Terms page
+              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTermsModal(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAgreeTerms(true);
+                    setShowTermsModal(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-agri-green hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Agree &amp; Continue
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
