@@ -3791,7 +3791,7 @@ export default function PackageOfPracticeForm() {
           {/* ===================================================== */}
           {formStep === 2 && (
           <>
-          <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen ? 'z-30' : 'z-0'}`}>
+          <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen || cropStageDropdownOpen || problemDropdownOpen || mainReqDropdownOpen || solutionDropdownOpen || serviceAvailabilityDropdownOpen || materialsDropdownOpen || equipmentDropdownOpen ? 'z-30' : 'z-0'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
@@ -4172,11 +4172,11 @@ export default function PackageOfPracticeForm() {
               </div>
 
               {/* Row 6: Survey Number */}
-              <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
-                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 rounded-bl-[14px] min-w-0">
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
                   Survey Number
                 </label>
-                <div className="md:col-span-10 bg-white p-2 rounded-br-[14px] min-w-0">
+                <div className="md:col-span-10 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="surveyNumber"
@@ -4187,38 +4187,19 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* ===================================================== */}
-          {/* 3. CROP REQUIREMENTS AND SERVICES (Sky / Indigo Theme)*/}
-          {/* ===================================================== */}
-          <div
-            className={`rounded-2xl border-2 border-sky-600 shadow-sm relative ${
-              cropStageDropdownOpen ||
-              problemDropdownOpen ||
-              mainReqDropdownOpen ||
-              solutionDropdownOpen ||
-              serviceAvailabilityDropdownOpen ||
-              materialsDropdownOpen ||
-              equipmentDropdownOpen
-                ? 'z-30'
-                : 'z-0'
-            }`}
-          >
-            <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-3 rounded-t-[14px] flex items-center justify-between">
-              <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-lg bg-amber-300 text-sky-950 font-black text-sm flex items-center justify-center shadow-xs">
-                  3
+              {/* ===================================================== */}
+              {/* CROP REQUIREMENTS AND SERVICES (Inside Crop Selection)*/}
+              {/* ===================================================== */}
+              <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-2.5 flex items-center justify-between">
+                <span className="text-xs sm:text-sm font-extrabold tracking-wide flex items-center gap-2">
+                  <span>Crop Requirements and Services</span>
                 </span>
-                <span>Crop Requirements and Services</span>
-              </h3>
-              <span className="text-[11px] font-bold bg-white/15 px-3 py-1 rounded-full text-sky-50">
-                Diagnosis, Inputs & Mechanization
-              </span>
-            </div>
+                <span className="text-[11px] font-bold bg-white/15 px-3 py-0.5 rounded-full text-sky-50">
+                  Diagnosis, Inputs &amp; Mechanization
+                </span>
+              </div>
 
-            <div className="divide-y divide-sky-200 bg-white text-black">
               {/* Crop Stage */}
               <div className="grid grid-cols-1 md:grid-cols-12">
                 <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
@@ -4791,11 +4772,11 @@ export default function PackageOfPracticeForm() {
               </div>
 
               {/* Packaging Type */}
-              <div className="grid grid-cols-1 md:grid-cols-12">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+              <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 rounded-bl-[14px] min-w-0">
                   Packaging Type
                 </label>
-                <div className="md:col-span-9 bg-white p-2 min-w-0">
+                <div className="md:col-span-9 bg-white p-2 rounded-br-[14px] min-w-0">
                   <input
                     type="text"
                     name="packagingType"
