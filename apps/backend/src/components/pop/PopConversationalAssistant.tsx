@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import {
   Sparkles,
   User,
@@ -19,11 +20,15 @@ import {
   ShieldCheck,
   Loader2,
   Sprout,
+  Lock,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
 
 interface PopConversationalAssistantProps {
   formData: Record<string, any>;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
+  isLoggedIn: boolean;
   onOpenReview: () => void;
   onConfirmSave: () => Promise<void> | void;
   isSubmitting?: boolean;
@@ -145,6 +150,7 @@ function FormattedChatText({ text }: { text: string }) {
 export function PopConversationalAssistant({
   formData,
   setFormData,
+  isLoggedIn,
   onOpenReview,
   onConfirmSave,
   isSubmitting = false,
@@ -237,6 +243,18 @@ export function PopConversationalAssistant({
     userBubbleText?: string;
   }) => {
     if (isSending) return;
+    if (!isLoggedIn) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-auth-${Date.now()}`,
+          sender: 'bot',
+          text: 'Please **Log In** or **Sign Up** first before starting your Package of Practice conversation.',
+          time: timeNow(),
+        },
+      ]);
+      return;
+    }
     const displayText = payload.userBubbleText ?? payload.message?.trim() ?? '';
 
     if (displayText) {
@@ -517,8 +535,8 @@ export function PopConversationalAssistant({
                             <FormattedChatText text={m.text} />
                           </div>
 
-                          {/* Tappable Quick-Reply Chips (only shown under the latest bot message) */}
-                          {isLatestBot && !isComplete && quickOptions.length > 0 && !isSending && (
+                          {/* Tappable Quick-Reply Chips (only shown under the latest bot message when logged in) */}
+                          {isLoggedIn && isLatestBot && !isComplete && quickOptions.length > 0 && !isSending && (
                             <div className="flex flex-wrap gap-2 pt-1">
                               {quickOptions.map((opt) => (
                                 <button
@@ -568,8 +586,43 @@ export function PopConversationalAssistant({
                 </div>
               )}
 
+              {/* Login Required Gate Card when user is not logged in */}
+              {!isLoggedIn && (
+                <div className="ml-0 sm:ml-12 bg-amber-50/90 rounded-2xl border-2 border-amber-300 p-5 space-y-3 shadow-xs">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-black text-slate-900">
+                        Log In Required to Start POP Chat
+                      </h3>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Please <strong>Log In</strong> or <strong>Sign Up</strong> with your farmer account before sending messages so your Package of Practice answers are securely linked to your profile.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Link
+                      href="/login?redirect=/package-of-practice"
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Log In to Chat</span>
+                    </Link>
+                    <Link
+                      href="/login?mode=signup&redirect=/package-of-practice"
+                      className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Sign Up</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+
               {/* In-Chat Review & Save Summary Card when Conversation Completes */}
-              {isComplete && !submissionSuccess && (
+              {isLoggedIn && isComplete && !submissionSuccess && (
                 <div className="ml-0 sm:ml-12 bg-white rounded-2xl border-2 border-emerald-200 shadow-sm p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
@@ -733,7 +786,7 @@ export function PopConversationalAssistant({
           <div className="px-4 sm:px-8 pb-4 pt-2 bg-gradient-to-t from-[#fafbf9] via-[#fafbf9] to-transparent">
             <div className="max-w-3xl mx-auto space-y-2">
               <div className="bg-white rounded-3xl border border-slate-300/90 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20 shadow-sm px-3 sm:px-4 py-2 flex items-center gap-2 transition">
-                {currentStepKey !== 'name' && !isComplete && !addCropMode && (
+                {isLoggedIn && currentStepKey !== 'name' && !isComplete && !addCropMode && (
                   <button
                     type="button"
                     onClick={handleBack}
@@ -748,7 +801,7 @@ export function PopConversationalAssistant({
                 <input
                   ref={inputRef}
                   type="text"
-                  disabled={isSending}
+                  disabled={!isLoggedIn || isSending}
                   value={inputVal}
                   onChange={(e) => setInputVal(e.target.value)}
                   onKeyDown={(e) => {
@@ -758,14 +811,16 @@ export function PopConversationalAssistant({
                     }
                   }}
                   placeholder={
-                    isComplete
+                    !isLoggedIn
+                      ? 'Please Log In or Sign Up first to chat with the POP Assistant...'
+                      : isComplete
                       ? 'Ask to change any detail (e.g. "change crop to Tomato") or type "add another crop"...'
                       : currentQuestion?.placeholder || 'Type your answer...'
                   }
-                  className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none disabled:cursor-not-allowed"
                 />
 
-                {isOptionalStep && (
+                {isLoggedIn && isOptionalStep && (
                   <button
                     type="button"
                     disabled={isSending}
@@ -777,15 +832,25 @@ export function PopConversationalAssistant({
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  disabled={!inputVal.trim() || isSending}
-                  onClick={() => handleSend()}
-                  aria-label="Send message"
-                  className="w-9 h-9 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-400"
-                >
-                  <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-                </button>
+                {isLoggedIn ? (
+                  <button
+                    type="button"
+                    disabled={!inputVal.trim() || isSending}
+                    onClick={() => handleSend()}
+                    aria-label="Send message"
+                    className="w-9 h-9 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                ) : (
+                  <Link
+                    href="/login?redirect=/package-of-practice"
+                    className="px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Log In</span>
+                  </Link>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] text-slate-400">
@@ -839,7 +904,7 @@ export function PopConversationalAssistant({
                       const isActive =
                         !isComplete && (editingKey === f.key || currentStepKey === f.key);
                       const isSkipped = !val && skippedKeys.includes(f.key);
-                      const isEditable = f.key !== 'taluk';
+                      const isEditable = isLoggedIn && f.key !== 'taluk';
                       return (
                         <button
                           key={f.key}

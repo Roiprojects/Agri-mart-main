@@ -3086,6 +3086,7 @@ export default function PackageOfPracticeForm() {
       <PopConversationalAssistant
         formData={formData}
         setFormData={setFormData}
+        isLoggedIn={isLoggedIn}
         onOpenReview={() => setShowReviewPreview(true)}
         onConfirmSave={handleConfirmSave}
         isSubmitting={isSubmitting}
