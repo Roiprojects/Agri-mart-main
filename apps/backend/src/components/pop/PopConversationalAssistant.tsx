@@ -70,41 +70,57 @@ const SECTION_FIELDS: {
   fields: { key: string; label: string; mandatory?: boolean }[];
 }[] = [
   {
-    section: 'Farmer Identity',
+    section: 'Farmer Details',
     fields: [
       { key: 'name', label: 'Farmer Name', mandatory: true },
       { key: 'mobileNumber', label: 'Mobile Number', mandatory: true },
-    ],
-  },
-  {
-    section: 'Farm Location & Land',
-    fields: [
+      { key: 'emailId', label: 'Email ID' },
+      { key: 'farmerId', label: 'Farmer ID' },
+      { key: 'date', label: 'Registration Date' },
+      { key: 'language', label: 'Preferred Language' },
       { key: 'pinCode', label: 'PIN Code' },
       { key: 'villagePanchayat', label: 'Village / Panchayat' },
       { key: 'taluk', label: 'Taluk' },
       { key: 'district', label: 'District' },
-      { key: 'address', label: 'Farm Address' },
-      { key: 'acres', label: 'Land Size (Acres)' },
+      { key: 'state', label: 'State' },
+      { key: 'address', label: 'Address' },
+      { key: 'surveyNumber', label: 'Survey Number' },
+      { key: 'jobWorkLocation', label: 'Job Work Location' },
+      { key: 'acres', label: 'Total Acres' },
       { key: 'soilType', label: 'Soil Type' },
-      { key: 'irrigationType', label: 'Irrigation Method' },
+      { key: 'irrigationType', label: 'Irrigation Type' },
+      { key: 'waterSource', label: 'Water Source' },
     ],
   },
   {
     section: 'Crop Details',
     fields: [
+      { key: 'cropType', label: 'Crop Type' },
       { key: 'crop', label: 'Primary Crop' },
-      { key: 'variety', label: 'Seed Variety' },
-      { key: 'plantingDate', label: 'Planting Date' },
-      { key: 'cropStage', label: 'Crop Stage' },
+      { key: 'variety', label: 'Variety / Hybrid' },
+      { key: 'plantingDate', label: 'Planting / Sown Date' },
+      { key: 'cropAge', label: 'Crop Age' },
+      { key: 'cropAcreage', label: 'Crop Acreage' },
+      { key: 'gpsLocation', label: 'GPS Location' },
+      { key: 'plantCount', label: 'Plant Count' },
+      { key: 'spacing', label: 'Plant Spacing' },
+      { key: 'currentCropStage', label: 'Current Crop Stage' },
     ],
   },
   {
-    section: 'Requirements & Services',
+    section: 'Crop Requirements & Services',
     fields: [
-      { key: 'problemType', label: 'Problem / Challenge' },
+      { key: 'cropCycleDays', label: 'Crop Cycle Days' },
       { key: 'mainRequirement', label: 'Main Requirement' },
-      { key: 'farmMaterial', label: 'Materials Needed' },
+      { key: 'problemType', label: 'Problem Type' },
+      { key: 'serviceAvailability', label: 'Service Availability' },
+      { key: 'solutionType', label: 'Solution Type' },
+      { key: 'applicationMethod', label: 'Application Method' },
+      { key: 'serviceType', label: 'Service Type' },
+      { key: 'farmMaterial', label: 'Farm Materials Needed' },
       { key: 'equipment', label: 'Equipment / Services' },
+      { key: 'harvestPlanning', label: 'Harvest Planning' },
+      { key: 'packagingType', label: 'Packaging Type' },
     ],
   },
 ];
@@ -112,7 +128,7 @@ const SECTION_FIELDS: {
 const INITIAL_QUESTION: QuestionMeta = {
   key: 'name',
   label: 'Farmer Name',
-  section: 'Farmer Identity',
+  section: 'Farmer Details',
   mandatory: true,
   placeholder: 'Type the farmer’s full name (e.g. Ramesh Patil)...',
 };
@@ -221,9 +237,7 @@ export function PopConversationalAssistant({
     }
   }, [formData?.id, formData?.name, formData?.mobileNumber, formData?.crop]);
 
-  const allTrackedKeys = SECTION_FIELDS.flatMap((s) => s.fields).filter(
-    (f) => f.key !== 'taluk'
-  );
+  const allTrackedKeys = SECTION_FIELDS.flatMap((s) => s.fields);
   const answeredCount = allTrackedKeys.filter((f) =>
     Boolean(String(formData[f.key] || '').trim())
   ).length;
@@ -904,7 +918,7 @@ export function PopConversationalAssistant({
                       const isActive =
                         !isComplete && (editingKey === f.key || currentStepKey === f.key);
                       const isSkipped = !val && skippedKeys.includes(f.key);
-                      const isEditable = isLoggedIn && f.key !== 'taluk';
+                      const isEditable = isLoggedIn;
                       return (
                         <button
                           key={f.key}

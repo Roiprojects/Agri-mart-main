@@ -3170,8 +3170,7 @@ export default function PackageOfPracticeForm() {
         <div className="flex flex-wrap items-center gap-2">
           {[
             { step: 1 as const, label: '1. Farmer Details', tab: 'form' as const },
-            { step: 2 as const, label: '2. Crop Details', tab: 'form' as const },
-            { step: 3 as const, label: '3. Crop Requirements & Services', tab: 'form' as const },
+            { step: 2 as const, label: '2. Crop Details & Requirements', tab: 'form' as const },
           ].map((item) => {
             const isActive = activeTab === 'form' && formStep === item.step;
             const isDone = activeTab !== 'form' || formStep > item.step;
@@ -3205,7 +3204,7 @@ export default function PackageOfPracticeForm() {
                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            4. POP Schedule ({formData.crop || 'Maize'})
+            3. POP Schedule ({formData.crop || 'Maize'})
           </button>
         </div>
 
@@ -3781,7 +3780,7 @@ export default function PackageOfPracticeForm() {
               rightIcon={<ArrowRight className="w-4 h-4" />}
               className="px-6 font-black shadow-sm"
             >
-              Next: Crop Details
+              Next: Crop Details &amp; Requirements
             </Button>
           </div>
           </>
@@ -4191,497 +4190,9 @@ export default function PackageOfPracticeForm() {
             </div>
           </div>
 
-          {/* ===================================================================== */}
-          {/* ADDITIONAL CROP SELECTION BLOCKS (Opened when clicking + Add New Crop) */}
-          {/* ===================================================================== */}
-          {(formData.additionalCrops || []).map((cropBlock, idx) => {
-            const isExtraTypeOpen = extraCropTypeOpenId === cropBlock.id;
-            const isExtraCropOpen = extraCropOpenId === cropBlock.id;
-            const isExtraVarietyOpen = extraVarietyOpenId === cropBlock.id;
-            const isExtraStageOpen = extraCurrentCropStageOpenId === cropBlock.id;
-            const customTypeVal = extraCropTypeInputs[cropBlock.id] || '';
-            const customCropVal = extraCropInputs[cropBlock.id] || '';
-            const customVarietyVal = extraVarietyInputs[cropBlock.id] || '';
-            const customStageVal = extraCurrentCropStageInputs[cropBlock.id] || '';
-
-            return (
-              <div key={cropBlock.id} className="rounded-2xl border-2 border-amber-500 shadow-sm">
-                <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
-                    <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
-                      2.{idx + 2}
-                    </span>
-                    <span>Crop Selection (Crop #{idx + 2})</span>
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenAddCropModal}
-                      className="bg-white hover:bg-amber-50 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full shadow-sm border border-amber-200 transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <span>+ Add New Crop</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDeleteCropModal(cropBlock.id, cropBlock.crop || `Crop #${idx + 2}`)}
-                      className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-sm transition cursor-pointer"
-                    >
-                      <span>Delete Crop</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white text-black">
-                  {/* Row 1: Crop type | Crop */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Crop type
-                    </label>
-                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
-                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
-                        <input
-                          type="text"
-                          value={cropBlock.cropType || ''}
-                          onFocus={() => setExtraCropTypeOpenId(cropBlock.id)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                            handleUpdateAdditionalCrop(cropBlock.id, 'cropType', val);
-                            setExtraCropTypeOpenId(cropBlock.id);
-                          }}
-                          placeholder="-- Select or Type Crop Type --"
-                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
-                        />
-                        <button type="button" onClick={() => setExtraCropTypeOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraTypeOpen ? '▲' : '▼'}</button>
-                      </div>
-
-                      {isExtraTypeOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
-                          <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-
-                            {BASE_CROP_TYPES.map((cropTypeOption) => {
-                              const isSelected = cropBlock.cropType === cropTypeOption;
-                              return (
-                                <button
-                                  key={cropTypeOption}
-                                  type="button"
-                                  onClick={() => {
-                                    setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
-                                    handleUpdateAdditionalCrop(cropBlock.id, 'cropType', cropTypeOption);
-                                    setExtraCropTypeOpenId(null);
-                                  }}
-                                  className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-amber-500 text-slate-950 font-bold'
-                                      : 'bg-white hover:bg-amber-50 text-black'
-                                  }`}
-                                >
-                                  <span>{cropTypeOption}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Crop
-                    </label>
-                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
-                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
-                        <input
-                          type="text"
-                          value={cropBlock.crop || ''}
-                          onFocus={() => setExtraCropOpenId(cropBlock.id)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                            handleUpdateAdditionalCrop(cropBlock.id, 'crop', val);
-                            setExtraCropOpenId(cropBlock.id);
-                          }}
-                          placeholder="-- Select or Type Crop --"
-                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
-                        />
-                        <button type="button" onClick={() => setExtraCropOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraCropOpen ? '▲' : '▼'}</button>
-                      </div>
-
-                      {isExtraCropOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
-                          <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
-
-                            {BASE_CROPS.map((cropOption) => {
-                              const isSelected = cropBlock.crop === cropOption;
-                              return (
-                                <button
-                                  key={cropOption}
-                                  type="button"
-                                  onClick={() => {
-                                    setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
-                                    handleUpdateAdditionalCrop(cropBlock.id, 'crop', cropOption);
-                                    setExtraCropOpenId(null);
-                                  }}
-                                  className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-amber-500 text-slate-950 font-bold'
-                                      : 'bg-white hover:bg-amber-50 text-black'
-                                  }`}
-                                >
-                                  <span>{cropOption}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Row 2: Variety | Planting Date */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Variety
-                    </label>
-                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
-                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
-                        <input
-                          type="text"
-                          value={cropBlock.variety || ''}
-                          onFocus={() => setExtraVarietyOpenId(cropBlock.id)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
-                            handleUpdateAdditionalCrop(cropBlock.id, 'variety', val);
-                            setExtraVarietyOpenId(cropBlock.id);
-                          }}
-                          placeholder="-- Select or Type Variety --"
-                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
-                        />
-                        <button type="button" onClick={() => setExtraVarietyOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraVarietyOpen ? '▲' : '▼'}</button>
-                      </div>
-
-                      {isExtraVarietyOpen && (
-                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
-                          <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
-                            {CROP_VARIETIES_BY_CATEGORY.map((group) => {
-                              const q = customVarietyVal.trim().toLowerCase();
-                              const filteredVarieties = q
-                                ? group.varieties.filter((v) => v.toLowerCase().includes(q))
-                                : group.varieties;
-                              if (filteredVarieties.length === 0) return null;
-                              return (
-                                <div key={group.category} className="py-1">
-                                  <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
-                                    {group.category}
-                                  </div>
-                                  {filteredVarieties.map((varOption) => {
-                                    const isSelected = cropBlock.variety === varOption;
-                                    return (
-                                      <button
-                                        key={varOption}
-                                        type="button"
-                                        onClick={() => {
-                                          setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
-                                          handleUpdateAdditionalCrop(cropBlock.id, 'variety', varOption);
-                                          setExtraVarietyOpenId(null);
-                                        }}
-                                        className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
-                                          isSelected
-                                            ? 'bg-amber-500 text-slate-950 font-bold'
-                                            : 'bg-white hover:bg-amber-50 text-black'
-                                        }`}
-                                      >
-                                        <span>{varOption}</span>
-                                        {isSelected && <span className="text-xs font-black">✓</span>}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Planting Date
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 min-w-0">
-                      <input
-                        type="date"
-                        value={cropBlock.plantingDate}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(cropBlock.id, 'plantingDate', e.target.value)
-                        }
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 3: Crop Age | Crop Acreage */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Crop Age
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.cropAge}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(cropBlock.id, 'cropAge', e.target.value)
-                        }
-                        placeholder="Enter Crop Age"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm text-black font-semibold placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Crop Acreage
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.cropAcreage}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(cropBlock.id, 'cropAcreage', e.target.value)
-                        }
-                        placeholder="Enter Crop Acreage"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 4: Plant Count | GPS Location (Directly below Crop Acreage) */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Plant Count
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.plantCount}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(cropBlock.id, 'plantCount', e.target.value)
-                        }
-                        placeholder="Enter Plant Count"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-700 mr-1.5 shrink-0" />
-                      GPS Location
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 min-w-0">
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-start gap-1.5">
-                          <input
-                            type="text"
-                            value={cropBlock.gpsLocation || ''}
-                            onChange={(e) =>
-                              handleUpdateAdditionalCrop(cropBlock.id, 'gpsLocation', e.target.value)
-                            }
-                            placeholder="e.g. 12.971598, 77.594562"
-                            className="flex-1 min-w-0 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                          />
-                          <div className="flex flex-col gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleCaptureExactGps(cropBlock.id)}
-                              disabled={isCapturingGps[cropBlock.id]}
-                              className="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
-                              title="Capture current GPS coordinates for this crop"
-                            >
-                              {isCapturingGps[cropBlock.id] ? (
-                                <>
-                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                  <span>Detecting...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Navigation className="w-3.5 h-3.5 text-amber-300" />
-                                  <span>Capture GPS</span>
-                                </>
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleUsePreviousCropLocation(cropBlock.id, idx)}
-                              className="w-full px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
-                              title="Auto-fill GPS location & Survey Number from the first crop"
-                            >
-                              <MapPin className="w-3.5 h-3.5 text-amber-700" />
-                              <span>Use Old Location</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                          {cropBlock.gpsLocation ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-emerald-700 font-bold flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                                {cropBlock.gpsAccuracy ? `Exact GPS Locked (±${cropBlock.gpsAccuracy}m)` : 'GPS Coordinates Captured'}
-                              </span>
-                              <a
-                                href={`https://www.google.com/maps?q=${encodeURIComponent(cropBlock.gpsLocation)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-blue-600 hover:underline font-semibold"
-                              >
-                                View on Map ↗
-                              </a>
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 italic">Choose &ldquo;Current GPS&rdquo; for a new location or &ldquo;Use Old Location&rdquo; to copy from previous crop</span>
-                          )}
-                        </div>
-                        {gpsError[cropBlock.id] && (
-                          <div className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3 shrink-0" />
-                            <span>{gpsError[cropBlock.id]}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 5: Spacing | Current Crop Stage */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Spacing
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.spacing || ''}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(cropBlock.id, 'spacing', e.target.value)
-                        }
-                        placeholder="Enter Spacing"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Current Crop Stage
-                    </label>
-                    <div className="md:col-span-4 bg-white p-2 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.currentCropStage || ''}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(
-                            cropBlock.id,
-                            'currentCropStage',
-                            e.target.value
-                          )
-                        }
-                        placeholder="Enter Current Crop Stage"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 6: Survey Number */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
-                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
-                      Survey Number
-                    </label>
-                    <div className="md:col-span-10 bg-white p-2 min-w-0">
-                      <input
-                        type="text"
-                        value={cropBlock.surveyNumber || ''}
-                        onChange={(e) =>
-                          handleUpdateAdditionalCrop(
-                            cropBlock.id,
-                            'surveyNumber',
-                            e.target.value
-                          )
-                        }
-                        placeholder="Enter Survey Number"
-                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Optional Per-Crop Requirements & Services (Vary crop to crop; can be left empty) */}
-                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2">
-                    <div className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wide flex items-center justify-between">
-                      <span>Crop #{idx + 2} Requirements &amp; Services (Optional)</span>
-                      <span className="text-[10px] font-normal text-slate-500">Leave empty if not required for this crop</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                      <input
-                        type="text"
-                        value={cropBlock.problemFaced || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'problemFaced', e.target.value)}
-                        placeholder="Problem Faced (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.mainRequirement || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'mainRequirement', e.target.value)}
-                        placeholder="Main Requirement (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.farmMaterial || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'farmMaterial', e.target.value)}
-                        placeholder="Materials Needed (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.equipment || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'equipment', e.target.value)}
-                        placeholder="Equipment Needed (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setFormStep(1);
-                window.scrollTo({ top: 180, behavior: 'smooth' });
-              }}
-              leftIcon={<ArrowLeft className="w-4 h-4" />}
-            >
-              Back to Farmer Details
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              onClick={() => {
-                setFormStep(3);
-                window.scrollTo({ top: 180, behavior: 'smooth' });
-              }}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="px-6 font-black shadow-sm"
-            >
-              Next: Crop Requirements &amp; Services
-            </Button>
-          </div>
-          </>
-          )}
-
           {/* ===================================================== */}
           {/* 3. CROP REQUIREMENTS AND SERVICES (Sky / Indigo Theme)*/}
           {/* ===================================================== */}
-          {formStep === 3 && (
-          <>
           <div
             className={`rounded-2xl border-2 border-sky-600 shadow-sm relative ${
               cropStageDropdownOpen ||
@@ -5297,12 +4808,473 @@ export default function PackageOfPracticeForm() {
               </div>
             </div>
           </div>
+
+
+          {/* ===================================================================== */}
+          {/* ADDITIONAL CROP SELECTION BLOCKS (Opened when clicking + Add New Crop) */}
+          {/* ===================================================================== */}
+          {(formData.additionalCrops || []).map((cropBlock, idx) => {
+            const isExtraTypeOpen = extraCropTypeOpenId === cropBlock.id;
+            const isExtraCropOpen = extraCropOpenId === cropBlock.id;
+            const isExtraVarietyOpen = extraVarietyOpenId === cropBlock.id;
+            const isExtraStageOpen = extraCurrentCropStageOpenId === cropBlock.id;
+            const customTypeVal = extraCropTypeInputs[cropBlock.id] || '';
+            const customCropVal = extraCropInputs[cropBlock.id] || '';
+            const customVarietyVal = extraVarietyInputs[cropBlock.id] || '';
+            const customStageVal = extraCurrentCropStageInputs[cropBlock.id] || '';
+
+            return (
+              <div key={cropBlock.id} className="rounded-2xl border-2 border-amber-500 shadow-sm">
+                <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-lg bg-white text-amber-900 font-black text-sm flex items-center justify-center shadow-xs">
+                      2.{idx + 2}
+                    </span>
+                    <span>Crop Selection (Crop #{idx + 2})</span>
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleOpenAddCropModal}
+                      className="bg-white hover:bg-amber-50 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full shadow-sm border border-amber-200 transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>+ Add New Crop</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDeleteCropModal(cropBlock.id, cropBlock.crop || `Crop #${idx + 2}`)}
+                      className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-sm transition cursor-pointer"
+                    >
+                      <span>Delete Crop</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white text-black">
+                  {/* Row 1: Crop type | Crop */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Crop type
+                    </label>
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.cropType || ''}
+                          onFocus={() => setExtraCropTypeOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'cropType', val);
+                            setExtraCropTypeOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Crop Type --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraCropTypeOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraTypeOpen ? '▲' : '▼'}</button>
+                      </div>
+
+                      {isExtraTypeOpen && (
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                          <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
+
+                            {BASE_CROP_TYPES.map((cropTypeOption) => {
+                              const isSelected = cropBlock.cropType === cropTypeOption;
+                              return (
+                                <button
+                                  key={cropTypeOption}
+                                  type="button"
+                                  onClick={() => {
+                                    setExtraCropTypeInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
+                                    handleUpdateAdditionalCrop(cropBlock.id, 'cropType', cropTypeOption);
+                                    setExtraCropTypeOpenId(null);
+                                  }}
+                                  className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-amber-500 text-slate-950 font-bold'
+                                      : 'bg-white hover:bg-amber-50 text-black'
+                                  }`}
+                                >
+                                  <span>{cropTypeOption}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Crop
+                    </label>
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 relative min-w-0">
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.crop || ''}
+                          onFocus={() => setExtraCropOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'crop', val);
+                            setExtraCropOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Crop --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraCropOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraCropOpen ? '▲' : '▼'}</button>
+                      </div>
+
+                      {isExtraCropOpen && (
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                          <div className="max-h-60 overflow-y-auto divide-y divide-amber-100">
+
+                            {BASE_CROPS.map((cropOption) => {
+                              const isSelected = cropBlock.crop === cropOption;
+                              return (
+                                <button
+                                  key={cropOption}
+                                  type="button"
+                                  onClick={() => {
+                                    setExtraCropInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
+                                    handleUpdateAdditionalCrop(cropBlock.id, 'crop', cropOption);
+                                    setExtraCropOpenId(null);
+                                  }}
+                                  className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-amber-500 text-slate-950 font-bold'
+                                      : 'bg-white hover:bg-amber-50 text-black'
+                                  }`}
+                                >
+                                  <span>{cropOption}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Row 2: Variety | Planting Date */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Variety
+                    </label>
+                    <div data-pop-dropdown="true" className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 relative min-w-0">
+                      <div className="w-full bg-white px-3 py-1.5 border border-amber-300 focus-within:ring-2 focus-within:ring-amber-500 rounded-lg flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={cropBlock.variety || ''}
+                          onFocus={() => setExtraVarietyOpenId(cropBlock.id)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: val }));
+                            handleUpdateAdditionalCrop(cropBlock.id, 'variety', val);
+                            setExtraVarietyOpenId(cropBlock.id);
+                          }}
+                          placeholder="-- Select or Type Variety --"
+                          className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                        />
+                        <button type="button" onClick={() => setExtraVarietyOpenId((prev) => (prev === cropBlock.id ? null : cropBlock.id))} className="text-amber-700 text-xs font-black shrink-0 cursor-pointer px-1">{isExtraVarietyOpen ? '▲' : '▼'}</button>
+                      </div>
+
+                      {isExtraVarietyOpen && (
+                        <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-amber-500 rounded-xl shadow-2xl overflow-hidden">
+                          <div className="max-h-64 overflow-y-auto divide-y divide-amber-100">
+                            {CROP_VARIETIES_BY_CATEGORY.map((group) => {
+                              const q = customVarietyVal.trim().toLowerCase();
+                              const filteredVarieties = q
+                                ? group.varieties.filter((v) => v.toLowerCase().includes(q))
+                                : group.varieties;
+                              if (filteredVarieties.length === 0) return null;
+                              return (
+                                <div key={group.category} className="py-1">
+                                  <div className="px-3.5 py-1 bg-amber-100/70 text-[10px] font-black uppercase tracking-wider text-amber-950">
+                                    {group.category}
+                                  </div>
+                                  {filteredVarieties.map((varOption) => {
+                                    const isSelected = cropBlock.variety === varOption;
+                                    return (
+                                      <button
+                                        key={varOption}
+                                        type="button"
+                                        onClick={() => {
+                                          setExtraVarietyInputs((prev) => ({ ...prev, [cropBlock.id]: '' }));
+                                          handleUpdateAdditionalCrop(cropBlock.id, 'variety', varOption);
+                                          setExtraVarietyOpenId(null);
+                                        }}
+                                        className={`w-full px-3.5 py-1.5 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                          isSelected
+                                            ? 'bg-amber-500 text-slate-950 font-bold'
+                                            : 'bg-white hover:bg-amber-50 text-black'
+                                        }`}
+                                      >
+                                        <span>{varOption}</span>
+                                        {isSelected && <span className="text-xs font-black">✓</span>}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Planting Date
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
+                      <input
+                        type="date"
+                        value={cropBlock.plantingDate}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(cropBlock.id, 'plantingDate', e.target.value)
+                        }
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 3: Crop Age | Crop Acreage */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Crop Age
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.cropAge}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(cropBlock.id, 'cropAge', e.target.value)
+                        }
+                        placeholder="Enter Crop Age"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm text-black font-semibold placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Crop Acreage
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.cropAcreage}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(cropBlock.id, 'cropAcreage', e.target.value)
+                        }
+                        placeholder="Enter Crop Acreage"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 4: Plant Count | GPS Location (Directly below Crop Acreage) */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Plant Count
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.plantCount}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(cropBlock.id, 'plantCount', e.target.value)
+                        }
+                        placeholder="Enter Plant Count"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-700 mr-1.5 shrink-0" />
+                      GPS Location
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-start gap-1.5">
+                          <input
+                            type="text"
+                            value={cropBlock.gpsLocation || ''}
+                            onChange={(e) =>
+                              handleUpdateAdditionalCrop(cropBlock.id, 'gpsLocation', e.target.value)
+                            }
+                            placeholder="e.g. 12.971598, 77.594562"
+                            className="flex-1 min-w-0 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-mono font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                          />
+                          <div className="flex flex-col gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCaptureExactGps(cropBlock.id)}
+                              disabled={isCapturingGps[cropBlock.id]}
+                              className="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
+                              title="Capture current GPS coordinates for this crop"
+                            >
+                              {isCapturingGps[cropBlock.id] ? (
+                                <>
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Detecting...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Navigation className="w-3.5 h-3.5 text-amber-300" />
+                                  <span>Capture GPS</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUsePreviousCropLocation(cropBlock.id, idx)}
+                              className="w-full px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+                              title="Auto-fill GPS location & Survey Number from the first crop"
+                            >
+                              <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                              <span>Use Old Location</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                          {cropBlock.gpsLocation ? (
+                            <div className="flex items-center gap-2">
+                              <span className="text-emerald-700 font-bold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                {cropBlock.gpsAccuracy ? `Exact GPS Locked (±${cropBlock.gpsAccuracy}m)` : 'GPS Coordinates Captured'}
+                              </span>
+                              <a
+                                href={`https://www.google.com/maps?q=${encodeURIComponent(cropBlock.gpsLocation)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 hover:underline font-semibold"
+                              >
+                                View on Map ↗
+                              </a>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic">Choose &ldquo;Current GPS&rdquo; for a new location or &ldquo;Use Old Location&rdquo; to copy from previous crop</span>
+                          )}
+                        </div>
+                        {gpsError[cropBlock.id] && (
+                          <div className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                            <AlertCircle className="w-3 h-3 shrink-0" />
+                            <span>{gpsError[cropBlock.id]}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 5: Spacing | Current Crop Stage */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Spacing
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.spacing || ''}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(cropBlock.id, 'spacing', e.target.value)
+                        }
+                        placeholder="Enter Spacing"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Current Crop Stage
+                    </label>
+                    <div className="md:col-span-4 bg-white p-2 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.currentCropStage || ''}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(
+                            cropBlock.id,
+                            'currentCropStage',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Enter Current Crop Stage"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 6: Survey Number */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 border-b border-amber-200">
+                    <label className="md:col-span-2 bg-amber-50/90 px-4 py-3 text-xs font-bold text-amber-950 flex items-center border-b md:border-b-0 md:border-r border-amber-200 min-w-0">
+                      Survey Number
+                    </label>
+                    <div className="md:col-span-10 bg-white p-2 min-w-0">
+                      <input
+                        type="text"
+                        value={cropBlock.surveyNumber || ''}
+                        onChange={(e) =>
+                          handleUpdateAdditionalCrop(
+                            cropBlock.id,
+                            'surveyNumber',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Enter Survey Number"
+                        className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Optional Per-Crop Requirements & Services (Vary crop to crop; can be left empty) */}
+                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2">
+                    <div className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wide flex items-center justify-between">
+                      <span>Crop #{idx + 2} Requirements &amp; Services (Optional)</span>
+                      <span className="text-[10px] font-normal text-slate-500">Leave empty if not required for this crop</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                      <input
+                        type="text"
+                        value={cropBlock.problemFaced || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'problemFaced', e.target.value)}
+                        placeholder="Problem Faced (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.mainRequirement || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'mainRequirement', e.target.value)}
+                        placeholder="Main Requirement (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.farmMaterial || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'farmMaterial', e.target.value)}
+                        placeholder="Materials Needed (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <input
+                        type="text"
+                        value={cropBlock.equipment || ''}
+                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'equipment', e.target.value)}
+                        placeholder="Equipment Needed (Optional)"
+                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+
           </>
           )}
+
           </div>
         </div>
 
-        {formStep === 3 && (
+        {formStep === 2 && (
           <>
         {/* Dedicated Section 4: Direct Payment & Order Checkout (Conditional on Material / Equipment selection) */}
         {(showPaymentSection ||
@@ -5588,13 +5560,13 @@ export default function PackageOfPracticeForm() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setFormStep(2);
+                  setFormStep(1);
                   window.scrollTo({ top: 180, behavior: 'smooth' });
                 }}
                 leftIcon={<ArrowLeft className="w-4 h-4" />}
                 className="bg-white/10 text-white border-white/25 hover:bg-white/20"
               >
-                Back to Crop Details
+                Back to Farmer Details
               </Button>
               <Button
                 type="button"

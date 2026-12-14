@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validatePhoneNumber, validatePinCode } from '@/lib/validation';
+import { validateEmailOptional, validatePhoneNumber, validatePinCode } from '@/lib/validation';
 
 export interface PopQuestionSpec {
   key: string;
   label: string;
-  section: 'Farmer Identity' | 'Farm Location & Land' | 'Crop Details' | 'Requirements & Services';
+  section: 'Farmer Details' | 'Crop Details' | 'Crop Requirements & Services';
   mandatory: boolean;
   question: string;
   placeholder: string;
@@ -12,10 +12,11 @@ export interface PopQuestionSpec {
 }
 
 export const POP_CHAT_FLOW: PopQuestionSpec[] = [
+  // 1. Farmer Details (Name & Mobile mandatory; remaining optional & skippable after asking)
   {
     key: 'name',
     label: 'Farmer Name',
-    section: 'Farmer Identity',
+    section: 'Farmer Details',
     mandatory: true,
     question: 'What is the farmer’s full name?',
     placeholder: 'e.g. Ramesh Patil',
@@ -23,58 +24,125 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
   {
     key: 'mobileNumber',
     label: 'Mobile Number',
-    section: 'Farmer Identity',
+    section: 'Farmer Details',
     mandatory: true,
     question: 'What is your 10-digit mobile number?',
     placeholder: 'e.g. 9845190812',
   },
   {
+    key: 'emailId',
+    label: 'Email ID',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is your email address? (Optional — click Skip if you don’t have one.)',
+    placeholder: 'e.g. ramesh@gmail.com',
+  },
+  {
+    key: 'farmerId',
+    label: 'Farmer ID',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Do you have a Farmer ID / FRUITS ID? (Optional)',
+    placeholder: 'e.g. FRM-KA-2026-1042',
+  },
+  {
+    key: 'date',
+    label: 'Registration Date',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is today’s date or registration date? (Optional)',
+    placeholder: 'e.g. 2026-12-14',
+    options: ['Today'],
+  },
+  {
+    key: 'language',
+    label: 'Preferred Language',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Which language do you prefer for crop advisories?',
+    placeholder: 'e.g. Kannada, English, Hindi',
+    options: ['Kannada', 'English', 'Hindi', 'Telugu', 'Marathi'],
+  },
+  {
     key: 'pinCode',
     label: 'PIN Code',
-    section: 'Farm Location & Land',
+    section: 'Farmer Details',
     mandatory: false,
-    question: 'What is your farm’s 6-digit PIN code? I’ll auto-fill your village, taluk, and district from it.',
+    question: 'What is your farm’s 6-digit PIN code? I’ll auto-fill your village, taluk, district, and state from it.',
     placeholder: 'e.g. 581110 (or click Skip)',
     options: ['581110', '581106', '580026', '571401'],
   },
   {
     key: 'villagePanchayat',
     label: 'Village / Panchayat',
-    section: 'Farm Location & Land',
+    section: 'Farmer Details',
     mandatory: false,
     question: 'Which village or panchayat is your farm located in?',
     placeholder: 'e.g. Koppa, Byadgi',
   },
   {
+    key: 'taluk',
+    label: 'Taluk',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Which taluk is your farm in?',
+    placeholder: 'e.g. Haveri, Maddur, Hubballi',
+  },
+  {
     key: 'district',
     label: 'District',
-    section: 'Farm Location & Land',
+    section: 'Farmer Details',
     mandatory: false,
     question: 'Which district is your farm in?',
     placeholder: 'e.g. Haveri',
     options: ['Haveri', 'Dharwad', 'Belagavi', 'Davanagere', 'Mandya', 'Bengaluru Rural'],
   },
   {
-    key: 'address',
-    label: 'Farm Address / Survey No.',
-    section: 'Farm Location & Land',
+    key: 'state',
+    label: 'State',
+    section: 'Farmer Details',
     mandatory: false,
-    question: 'Would you like to add your farm address or survey number?',
-    placeholder: 'e.g. Survey No. 142/2A, Main Canal Road',
+    question: 'Which state is your farm in?',
+    placeholder: 'e.g. Karnataka',
+    options: ['Karnataka', 'Maharashtra', 'Andhra Pradesh', 'Tamil Nadu', 'Telangana'],
+  },
+  {
+    key: 'address',
+    label: 'Address',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Would you like to add your full farm address?',
+    placeholder: 'e.g. No. 48, Temple Street, Koppa Village',
+  },
+  {
+    key: 'surveyNumber',
+    label: 'Survey Number',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is your land Survey Number? (Optional)',
+    placeholder: 'e.g. 142/2A',
+  },
+  {
+    key: 'jobWorkLocation',
+    label: 'Job Work Location',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is the nearest landmark or job work location for field service?',
+    placeholder: 'e.g. Near Main Canal Road',
   },
   {
     key: 'acres',
-    label: 'Land Size (Acres)',
-    section: 'Farm Location & Land',
+    label: 'Total Acres',
+    section: 'Farmer Details',
     mandatory: false,
-    question: 'How many acres of land are you cultivating?',
-    placeholder: 'e.g. 5 acres',
+    question: 'How many total acres of land are you cultivating?',
+    placeholder: 'e.g. 5 Acres',
     options: ['1 Acre', '2 Acres', '5 Acres', '10 Acres'],
   },
   {
     key: 'soilType',
     label: 'Soil Type',
-    section: 'Farm Location & Land',
+    section: 'Farmer Details',
     mandatory: false,
     question: 'What type of soil do you have on this farm?',
     placeholder: 'e.g. Black Cotton Soil',
@@ -82,12 +150,32 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
   },
   {
     key: 'irrigationType',
-    label: 'Irrigation Method',
-    section: 'Farm Location & Land',
+    label: 'Irrigation Type',
+    section: 'Farmer Details',
     mandatory: false,
     question: 'Which irrigation method do you use?',
     placeholder: 'e.g. Drip Irrigation',
     options: ['Drip Irrigation', 'Sprinkler Irrigation', 'Borewell / Tubewell', 'Canal / Surface', 'Rainfed'],
+  },
+  {
+    key: 'waterSource',
+    label: 'Water Source',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is your primary water source?',
+    placeholder: 'e.g. Borewell, Canal, Rainfed',
+    options: ['Borewell', 'Canal', 'Open Well', 'Farm Pond', 'Rainfed'],
+  },
+
+  // 2. Crop Details
+  {
+    key: 'cropType',
+    label: 'Crop Type',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'What category is your crop?',
+    placeholder: 'e.g. Field and commercial crops, Vegetables',
+    options: ['Field and commercial crops', 'Vegetables', 'Fruits', 'Spices & Plantation'],
   },
   {
     key: 'crop',
@@ -96,20 +184,20 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     mandatory: false,
     question: 'Which crop are you growing or planning to sow?',
     placeholder: 'e.g. Maize, Paddy, Tomato...',
-    options: ['Maize', 'Paddy', 'Tomato', 'Turmeric', 'Chilli', 'Cotton', 'Sugarcane'],
+    options: ['Maize', 'Paddy', 'Tomato', 'Turmeric', 'Chilli', 'Cotton', 'Sugarcane', 'Ragi'],
   },
   {
     key: 'variety',
-    label: 'Crop Variety / Hybrid',
+    label: 'Variety / Hybrid',
     section: 'Crop Details',
     mandatory: false,
-    question: 'Do you know the seed variety or hybrid name?',
+    question: 'What is the seed variety or hybrid name?',
     placeholder: 'e.g. Pioneer 3396, Arka Rakshak',
     options: ['Pioneer 3396', 'NK-6240', 'Arka Rakshak', 'Local / Not sure'],
   },
   {
     key: 'plantingDate',
-    label: 'Planting / Sowing Date',
+    label: 'Planting / Sown Date',
     section: 'Crop Details',
     mandatory: false,
     question: 'When did you sow or plan to sow this crop?',
@@ -117,7 +205,50 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     options: ['Not sown yet', 'Sown this week', '2 weeks ago', '1 month ago'],
   },
   {
-    key: 'cropStage',
+    key: 'cropAge',
+    label: 'Crop Age',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'What is the current age of the crop (in days or weeks)?',
+    placeholder: 'e.g. 28 Days',
+    options: ['Pre-sowing (0 Days)', '15 Days', '30 Days', '45 Days', '60+ Days'],
+  },
+  {
+    key: 'cropAcreage',
+    label: 'Crop Acreage',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'How many acres are under this primary crop?',
+    placeholder: 'e.g. 2.0 Acres',
+    options: ['1 Acre', '2 Acres', '3 Acres', '5 Acres'],
+  },
+  {
+    key: 'gpsLocation',
+    label: 'GPS Location',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'Do you have GPS coordinates or location pin for this plot? (Optional)',
+    placeholder: 'e.g. 14.7935, 75.4044 (or Skip)',
+  },
+  {
+    key: 'plantCount',
+    label: 'Plant Count',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'What is your approximate plant population / plant count per acre? (Optional)',
+    placeholder: 'e.g. 33,333 Plants / Acre',
+  },
+  {
+    key: 'spacing',
+    label: 'Plant Spacing',
+    section: 'Crop Details',
+    mandatory: false,
+    question: 'What row-to-plant spacing are you using? (Optional)',
+    placeholder: 'e.g. 60cm x 20cm',
+    options: ['60cm x 20cm', '90cm x 45cm', '45cm x 30cm'],
+  },
+  {
+    key: 'currentCropStage',
     label: 'Current Crop Stage',
     section: 'Crop Details',
     mandatory: false,
@@ -125,28 +256,75 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     placeholder: 'e.g. Vegetative growth',
     options: ['Land preparation', 'Germination', 'Vegetative growth', 'Flowering', 'Fruit setting', 'Harvesting'],
   },
+
+  // 3. Crop Requirements & Services
   {
-    key: 'problemType',
-    label: 'Pest / Disease / Weed Issue',
-    section: 'Requirements & Services',
+    key: 'cropCycleDays',
+    label: 'Crop Cycle Days',
+    section: 'Crop Requirements & Services',
     mandatory: false,
-    question: 'Are you facing any pest, disease, nutrient, or weed challenges right now?',
-    placeholder: 'e.g. Fall Armyworm or No Current Issues',
-    options: ['Fall Armyworm (FAW)', 'Leaf Blight / Fungal', 'Nutrient Deficiency', 'Weed Competition', 'No Current Issues'],
+    question: 'What is the expected total crop cycle duration (in days)?',
+    placeholder: 'e.g. 110 Days',
+    options: ['90 Days', '110 Days', '120 Days', '150 Days', '180+ Days'],
   },
   {
     key: 'mainRequirement',
     label: 'Main Requirement',
-    section: 'Requirements & Services',
+    section: 'Crop Requirements & Services',
     mandatory: false,
     question: 'What is your main requirement from Agri-Mart?',
     placeholder: 'e.g. Balanced NPK Nutrition',
     options: ['Balanced NPK Nutrition', 'Pest & Disease Control', 'Weed Management', 'Mechanization / Harvesting', 'Full Crop Advisory'],
   },
   {
+    key: 'problemType',
+    label: 'Problem Type',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'Are you facing any pest, disease, nutrient, or weed problems?',
+    placeholder: 'e.g. Fall Armyworm or No Current Issues',
+    options: ['Fall Armyworm (FAW)', 'Leaf Blight / Fungal', 'Nutrient Deficiency', 'Weed Competition', 'No Current Issues'],
+  },
+  {
+    key: 'serviceAvailability',
+    label: 'Service Availability',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'How soon do you need service or delivery support?',
+    placeholder: 'e.g. Immediate / Within 3 Days',
+    options: ['Immediate / Urgent', 'Within 3 Days', 'This Week', 'Scheduled Later'],
+  },
+  {
+    key: 'solutionType',
+    label: 'Solution Type',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'Which type of solution are you looking for?',
+    placeholder: 'e.g. Integrated Pest Management',
+    options: ['Integrated Nutrient Management', 'Integrated Pest Management', 'Bio-Stimulant & Growth', 'Mechanized Job Work'],
+  },
+  {
+    key: 'applicationMethod',
+    label: 'Application Method',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'Which application method do you prefer?',
+    placeholder: 'e.g. Foliar Spray, Drip / Fertigation',
+    options: ['Foliar Spray', 'Drip / Fertigation', 'Soil Drench / Basal', 'Drone Spray'],
+  },
+  {
+    key: 'serviceType',
+    label: 'Service Type',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'Which agronomic or field service do you need?',
+    placeholder: 'e.g. Agronomy Advisory + Input Supply',
+    options: ['Agronomy Advisory', 'Input Supply', 'Equipment Rental', 'Drone Spraying Service'],
+  },
+  {
     key: 'farmMaterial',
-    label: 'Materials / Inputs Needed',
-    section: 'Requirements & Services',
+    label: 'Farm Materials Needed',
+    section: 'Crop Requirements & Services',
     mandatory: false,
     question: 'Which farm materials or agri-inputs do you need?',
     placeholder: 'e.g. Certified Seeds, Bio-Fertilizers',
@@ -154,16 +332,40 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
   },
   {
     key: 'equipment',
-    label: 'Equipment / Rental Services',
-    section: 'Requirements & Services',
+    label: 'Equipment / Services',
+    section: 'Crop Requirements & Services',
     mandatory: false,
     question: 'Do you need any farm equipment, machinery, or rental services?',
     placeholder: 'e.g. Battery Boom Sprayer, Power Weeder',
     options: ['Battery Boom Sprayer', 'Power Weeder', 'Tractor Rotavator', 'Drone Spraying', 'None'],
   },
+  {
+    key: 'harvestPlanning',
+    label: 'Harvest Planning',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'What is your harvest planning or expected harvest timeline? (Optional)',
+    placeholder: 'e.g. January 2027 / Mechanical Harvester',
+  },
+  {
+    key: 'packagingType',
+    label: 'Packaging Type',
+    section: 'Crop Requirements & Services',
+    mandatory: false,
+    question: 'What packaging type do you need for post-harvest produce? (Optional)',
+    placeholder: 'e.g. 50kg HDPE Bags, Crates',
+    options: ['50kg Gunny / HDPE Bags', 'Plastic Crates', 'Bulk / Loose', 'Not Required'],
+  },
 ];
 
 const ADD_CROP_STEPS = [
+  {
+    key: 'cropType',
+    label: 'Additional Crop Type',
+    question: 'What category is this additional crop?',
+    placeholder: 'e.g. Vegetables, Field and commercial crops',
+    options: ['Field and commercial crops', 'Vegetables', 'Fruits', 'Spices & Plantation'],
+  },
   {
     key: 'crop',
     label: 'Additional Crop Name',
@@ -179,6 +381,20 @@ const ADD_CROP_STEPS = [
     options: ['Local / Not sure'],
   },
   {
+    key: 'plantingDate',
+    label: 'Planting Date',
+    question: 'When was this crop planted or planned to be sown?',
+    placeholder: 'e.g. 2026-10-15',
+    options: ['Not sown yet', 'Sown this week', '1 month ago'],
+  },
+  {
+    key: 'cropAge',
+    label: 'Crop Age',
+    question: 'What is the age of this crop?',
+    placeholder: 'e.g. 30 Days',
+    options: ['15 Days', '30 Days', '45 Days'],
+  },
+  {
     key: 'cropAcreage',
     label: 'Crop Acreage',
     question: 'How many acres is this crop planted on?',
@@ -186,11 +402,57 @@ const ADD_CROP_STEPS = [
     options: ['1 Acre', '2 Acres', '3 Acres', '5 Acres'],
   },
   {
+    key: 'plantCount',
+    label: 'Plant Count',
+    question: 'What is the approximate plant count? (Optional)',
+    placeholder: 'e.g. 11,000 Plants / Acre',
+  },
+  {
+    key: 'spacing',
+    label: 'Plant Spacing',
+    question: 'What spacing is used for this crop? (Optional)',
+    placeholder: 'e.g. 90cm x 45cm',
+  },
+  {
     key: 'currentCropStage',
     label: 'Crop Stage',
     question: 'What is the current growth stage of this crop?',
     placeholder: 'e.g. Flowering',
     options: ['Land preparation', 'Germination', 'Vegetative growth', 'Flowering', 'Fruit setting', 'Harvesting'],
+  },
+  {
+    key: 'surveyNumber',
+    label: 'Survey Number',
+    question: 'What is the survey number for this plot? (Optional)',
+    placeholder: 'e.g. 142/2A',
+  },
+  {
+    key: 'problemFaced',
+    label: 'Problem Faced (Requirement)',
+    question: 'Are you facing any pest, disease, or weed problem in this crop?',
+    placeholder: 'e.g. Leaf miner / No current issues',
+    options: ['Fall Armyworm (FAW)', 'Leaf Blight / Fungal', 'Nutrient Deficiency', 'No Current Issues'],
+  },
+  {
+    key: 'mainRequirement',
+    label: 'Main Requirement',
+    question: 'What is your main requirement for this crop?',
+    placeholder: 'e.g. Balanced NPK Nutrition',
+    options: ['Balanced NPK Nutrition', 'Pest & Disease Control', 'Weed Management', 'Mechanization / Harvesting'],
+  },
+  {
+    key: 'farmMaterial',
+    label: 'Materials Needed',
+    question: 'Which materials or inputs are needed for this crop?',
+    placeholder: 'e.g. Certified Seeds, Bio-Fertilizers',
+    options: ['Certified Seeds', 'Bio-Fertilizers & NPK', 'Crop Protection / Sprays', 'None'],
+  },
+  {
+    key: 'equipment',
+    label: 'Equipment Needed',
+    question: 'Do you need any equipment or machinery for this crop?',
+    placeholder: 'e.g. Battery Boom Sprayer',
+    options: ['Battery Boom Sprayer', 'Power Weeder', 'Tractor Rotavator', 'Drone Spraying', 'None'],
   },
 ];
 
@@ -298,16 +560,10 @@ function isBackIntent(text: string): boolean {
 function detectHelpQuestion(text: string): string | null {
   const clean = text.trim().toLowerCase();
   if (clean === 'help' || clean === '?' || clean.startsWith('how does this work')) {
-    return 'I ask you one Package of Practice question at a time and save every answer automatically into your farm profile. Only **Farmer Name** and **Mobile Number** are mandatory — you can answer naturally or click **Skip** on any optional question, and review everything before saving.';
+    return 'I ask you one Package of Practice question at a time across Farmer Details, Crop Details, and Crop Requirements & Services, and save every answer automatically into your farm profile. Only **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question anytime.';
   }
   if (clean.includes('what is pop') || clean.includes('what is package of practice')) {
     return 'A **Package of Practice (POP)** is a university-verified, stage-by-stage crop advisory covering land preparation, sowing, nutrition, pest control, irrigation, and harvest planning tailored to your farm.';
-  }
-  if (clean.includes('why') && (clean.includes('mobile') || clean.includes('phone') || clean.includes('number'))) {
-    return 'Your 10-digit mobile number links your Package of Practice to your Agri-Mart farmer profile so you receive tracking updates and crop advisories.';
-  }
-  if (clean.includes('why') && clean.includes('pin')) {
-    return 'Your 6-digit PIN code lets me automatically fill your village, taluk, district, and state — plus match local weather and soil advisories. You can also skip it if you prefer.';
   }
   return null;
 }
@@ -324,33 +580,59 @@ function detectEditIntent(text: string): { targetKey: string; newValue?: string 
     mobile: 'mobileNumber',
     phone: 'mobileNumber',
     'mobile number': 'mobileNumber',
-    'phone number': 'mobileNumber',
+    email: 'emailId',
+    'email id': 'emailId',
+    'farmer id': 'farmerId',
+    date: 'date',
+    language: 'language',
     pin: 'pinCode',
     pincode: 'pinCode',
     'pin code': 'pinCode',
     village: 'villagePanchayat',
     panchayat: 'villagePanchayat',
+    taluk: 'taluk',
     district: 'district',
+    state: 'state',
     address: 'address',
+    'survey number': 'surveyNumber',
+    'job work location': 'jobWorkLocation',
     acres: 'acres',
     acre: 'acres',
     land: 'acres',
-    'land size': 'acres',
     soil: 'soilType',
     'soil type': 'soilType',
     irrigation: 'irrigationType',
+    'water source': 'waterSource',
+    'crop type': 'cropType',
     crop: 'crop',
     'primary crop': 'crop',
     variety: 'variety',
     'planting date': 'plantingDate',
     'sowing date': 'plantingDate',
-    stage: 'cropStage',
-    'crop stage': 'cropStage',
-    problem: 'problemType',
+    'crop age': 'cropAge',
+    'crop acreage': 'cropAcreage',
+    gps: 'gpsLocation',
+    'gps location': 'gpsLocation',
+    'plant count': 'plantCount',
+    spacing: 'spacing',
+    stage: 'currentCropStage',
+    'crop stage': 'currentCropStage',
+    'crop cycle days': 'cropCycleDays',
     requirement: 'mainRequirement',
+    'main requirement': 'mainRequirement',
+    problem: 'problemType',
+    'problem type': 'problemType',
+    'service availability': 'serviceAvailability',
+    'solution type': 'solutionType',
+    solution: 'solutionType',
+    'application method': 'applicationMethod',
+    'service type': 'serviceType',
     material: 'farmMaterial',
     materials: 'farmMaterial',
     equipment: 'equipment',
+    'harvest planning': 'harvestPlanning',
+    'packaging type': 'packagingType',
+    packaging: 'packagingType',
   };
 
   const targetKey = aliasMap[rawField];
@@ -377,7 +659,16 @@ function deterministicExtract(
     }
   }
 
-  // 2. Opportunistically extract 6-digit PIN code
+  // 2. Opportunistically extract email if present
+  const emailMatch = text.match(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/);
+  if (emailMatch) {
+    const eCheck = validateEmailOptional(emailMatch[0]);
+    if (eCheck.valid && eCheck.cleaned) {
+      extracted.emailId = eCheck.cleaned;
+    }
+  }
+
+  // 3. Opportunistically extract 6-digit PIN code
   const pinMatch = text.match(/\b([1-9]\d{5})\b/);
   if (pinMatch && (!mobMatch || !mobMatch[1].includes(pinMatch[1]))) {
     const pinCheck = validatePinCode(pinMatch[1]);
@@ -386,13 +677,13 @@ function deterministicExtract(
     }
   }
 
-  // 3. Opportunistically extract acres (e.g. "5 acres", "2.5 ac")
+  // 4. Opportunistically extract acres (e.g. "5 acres", "2.5 ac")
   const acresMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:acres?|ac)\b/);
-  if (acresMatch) {
+  if (acresMatch && expectedKey !== 'cropAcreage') {
     extracted.acres = `${acresMatch[1]} Acres`;
   }
 
-  // 4. Opportunistically match soil, irrigation, crop, stage
+  // 5. Opportunistically match soil, irrigation, crop, stage
   for (const s of KNOWN_SOILS) {
     if (lower.includes(s.toLowerCase().split(' ')[0]) && (expectedKey === 'soilType' || lower.includes('soil') || lower.includes('loam') || lower.includes('cotton') || lower.includes('alluvial') || lower.includes('laterite'))) {
       extracted.soilType = s;
@@ -414,14 +705,14 @@ function deterministicExtract(
     }
   }
   for (const st of KNOWN_STAGES) {
-    if (lower.includes(st.toLowerCase().split(' ')[0]) && (expectedKey === 'cropStage' || lower.includes('stage') || lower.includes('flowering') || lower.includes('germination') || lower.includes('vegetative') || lower.includes('harvesting'))) {
-      extracted.cropStage = st;
+    if (lower.includes(st.toLowerCase().split(' ')[0]) && (expectedKey === 'currentCropStage' || lower.includes('stage') || lower.includes('flowering') || lower.includes('germination') || lower.includes('vegetative') || lower.includes('harvesting'))) {
       extracted.currentCropStage = st;
+      extracted.cropStage = st;
       break;
     }
   }
 
-  // 5. Assign direct answer for the currently expected field if not yet extracted
+  // 6. Assign direct answer for the currently expected field if not yet extracted
   const shouldAssignDirect = !extracted[expectedKey] && (isDirectEdit || !String(currentData[expectedKey] || '').trim());
   if (shouldAssignDirect) {
     if (expectedKey === 'mobileNumber') {
@@ -433,6 +724,15 @@ function deterministicExtract(
         };
       }
       extracted.mobileNumber = pCheck.cleaned!;
+    } else if (expectedKey === 'emailId') {
+      const eCheck = validateEmailOptional(text);
+      if (!eCheck.valid) {
+        return {
+          extracted,
+          validationError: `${eCheck.error || 'Please enter a valid email address.'} Or click **Skip** if you prefer not to add one.`,
+        };
+      }
+      extracted.emailId = eCheck.cleaned || text;
     } else if (expectedKey === 'pinCode') {
       const pinCheck = validatePinCode(text);
       if (!pinCheck.valid) {
@@ -443,7 +743,6 @@ function deterministicExtract(
       }
       extracted.pinCode = pinCheck.cleaned!;
     } else if (expectedKey === 'name') {
-      // Strip common intro phrases and trailing comma clauses if user sent multi-field sentence
       let cleanedName = text
         .replace(/^(hi|hello|namaskara|namaste|hey)[,!.\s]+/i, '')
         .replace(/^(my name is|i am|i'm|name is|this is|farmer name is)\s+/i, '')
@@ -456,7 +755,9 @@ function deterministicExtract(
         };
       }
       extracted.name = cleanedName;
-    } else if (expectedKey === 'acres') {
+    } else if (expectedKey === 'date') {
+      extracted.date = lower === 'today' ? new Date().toISOString().split('T')[0] : text;
+    } else if (expectedKey === 'acres' || expectedKey === 'cropAcreage') {
       const numMatch = text.match(/(\d+(?:\.\d+)?)/);
       if (!numMatch) {
         return {
@@ -464,20 +765,23 @@ function deterministicExtract(
           validationError: 'Please enter the number of acres (for example, **2** or **5.5**), or click **Skip**.',
         };
       }
-      extracted.acres = `${numMatch[1]} Acres`;
-    } else if (expectedKey === 'cropStage') {
-      extracted.cropStage = text;
+      extracted[expectedKey] = `${numMatch[1]} Acres`;
+    } else if (expectedKey === 'currentCropStage') {
       extracted.currentCropStage = text;
+      extracted.cropStage = text;
+    } else if (expectedKey === 'problemType') {
+      extracted.problemType = text;
+      extracted.problemFaced = text;
     } else {
       extracted[expectedKey] = text;
     }
   }
 
-  if (extracted.acres && !currentData.cropAcreage && !extracted.cropAcreage) {
-    extracted.cropAcreage = extracted.acres;
+  if (extracted.currentCropStage && !extracted.cropStage) {
+    extracted.cropStage = extracted.currentCropStage;
   }
-  if (extracted.cropStage && !extracted.currentCropStage) {
-    extracted.currentCropStage = extracted.cropStage;
+  if (extracted.problemType && !extracted.problemFaced) {
+    extracted.problemFaced = extracted.problemType;
   }
 
   return { extracted };
@@ -492,13 +796,14 @@ async function tryGeminiExtract(
   if (!apiKey) return null;
 
   try {
+    const allowedKeys = POP_CHAT_FLOW.map((f) => f.key);
     const prompt = `You are an agricultural Package of Practice conversational extraction assistant.
 Current form state: ${JSON.stringify(currentData)}
 Current question expected key: "${expectedKey}"
 User message: ${JSON.stringify(message)}
 
 Extract ONLY fields explicitly stated by the user into valid JSON with keys from:
-["name","mobileNumber","pinCode","villagePanchayat","taluk","district","state","address","acres","soilType","irrigationType","crop","variety","plantingDate","cropStage","problemType","mainRequirement","farmMaterial","equipment"].
+${JSON.stringify(allowedKeys)}.
 If the user did not state a field, omit that key. Return ONLY a raw JSON object (no markdown).`;
 
     const controller = new AbortController();
@@ -531,56 +836,17 @@ function buildWarmAck(
   extracted: Record<string, string>,
   pinResolvedText?: string
 ): string {
-  const keys = Object.keys(extracted).filter((k) => !['currentCropStage', 'cropAcreage', 'taluk', 'state'].includes(k));
+  const keys = Object.keys(extracted).filter((k) => !['cropStage', 'problemFaced'].includes(k));
   if (keys.length === 0) return '';
-
-  if (pinResolvedText) {
-    return pinResolvedText;
-  }
+  if (pinResolvedText) return pinResolvedText;
 
   if (keys.length === 1) {
     const k = keys[0];
     const v = extracted[k];
-    switch (k) {
-      case 'name':
-        return `Nice to meet you, **${v}**!`;
-      case 'mobileNumber':
-        return `Got your number (**${v}**).`;
-      case 'pinCode':
-        return `Noted PIN code **${v}**.`;
-      case 'villagePanchayat':
-        return `Got it — **${v}**.`;
-      case 'district':
-        return `Recorded **${v}** district.`;
-      case 'address':
-        return `Saved your farm address (**${v}**).`;
-      case 'acres':
-        return `Noted **${v}** of farmland.`;
-      case 'soilType':
-        return `Got it — **${v}**.`;
-      case 'irrigationType':
-        return `Noted **${v}**.`;
-      case 'crop':
-        return `**${v}** is a great choice — I’ve synced the **${v}** POP schedule for you!`;
-      case 'variety':
-        return `Noted variety **${v}**.`;
-      case 'plantingDate':
-        return `Recorded sowing timeline (**${v}**).`;
-      case 'cropStage':
-        return `Got it — crop is at the **${v}** stage.`;
-      case 'problemType':
-        return v.toLowerCase().includes('no ')
-          ? `Glad to hear there are **no current issues**!`
-          : `Noted **${v}** — we’ll tailor recommendations for this.`;
-      case 'mainRequirement':
-        return `Noted your main requirement: **${v}**.`;
-      case 'farmMaterial':
-        return `Recorded materials needed: **${v}**.`;
-      case 'equipment':
-        return `Noted equipment preference: **${v}**.`;
-      default:
-        return `Got it (**${v}**).`;
-    }
+    if (k === 'name') return `Nice to meet you, **${v}**!`;
+    if (k === 'crop') return `**${v}** is a great choice — I’ve synced the **${v}** POP schedule for you!`;
+    const spec = POP_CHAT_FLOW.find((f) => f.key === k);
+    return spec ? `Got **${spec.label}**: **${v}**.` : `Got it (**${v}**).`;
   }
 
   const parts = keys
@@ -639,7 +905,7 @@ export async function POST(request: NextRequest) {
     const addCropDraft: Record<string, string> = body.addCropDraft || {};
 
     // =========================================================================
-    // 1. START ADDING ANOTHER CROP
+    // 1. START ADDING ANOTHER CROP (WITH FULL CROP DETAILS + REQUIREMENTS)
     // =========================================================================
     if (
       action === 'START_ADD_CROP' ||
@@ -653,9 +919,9 @@ export async function POST(request: NextRequest) {
         success: true,
         extractedFields: {},
         capturedSummary: [],
-        reply: `Sure! Let’s add another crop to your profile. ${first.question}`,
+        reply: `Sure! Let’s add another crop along with its requirements & services. ${first.question}`,
         nextRequiredKey: 'add_crop',
-        currentQuestion: { ...first, section: 'Additional Crop', mandatory: false },
+        currentQuestion: { ...first, section: 'Additional Crop & Requirements', mandatory: false },
         skippedKeys,
         editingKey: null,
         addCropMode: true,
@@ -668,7 +934,7 @@ export async function POST(request: NextRequest) {
     }
 
     // =========================================================================
-    // 2. MULTI-CROP MINI-LOOP
+    // 2. MULTI-CROP MINI-LOOP (CROP DETAILS + PER-CROP REQUIREMENTS)
     // =========================================================================
     if (addCropMode) {
       const stepSpec = ADD_CROP_STEPS[addCropStepIndex] || ADD_CROP_STEPS[0];
@@ -737,7 +1003,7 @@ export async function POST(request: NextRequest) {
             : [],
           reply: `${ack}${nextStep.question}`,
           nextRequiredKey: 'add_crop',
-          currentQuestion: { ...nextStep, section: 'Additional Crop', mandatory: false },
+          currentQuestion: { ...nextStep, section: 'Additional Crop & Requirements', mandatory: false },
           skippedKeys,
           editingKey: null,
           addCropMode: true,
@@ -749,27 +1015,30 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      // Finished capturing extra crop!
       const newAdditionalCrop = {
         id: `crop-chat-${Date.now()}`,
-        cropType: '',
+        cropType: nextDraft.cropType || '',
         crop: nextDraft.crop || 'Crop',
         variety: nextDraft.variety || '',
-        plantingDate: '',
-        cropAge: '',
+        plantingDate: nextDraft.plantingDate || '',
+        cropAge: nextDraft.cropAge || '',
         cropAcreage: nextDraft.cropAcreage || '',
-        plantCount: '',
-        spacing: '',
+        plantCount: nextDraft.plantCount || '',
+        spacing: nextDraft.spacing || '',
         currentCropStage: nextDraft.currentCropStage || '',
-        surveyNumber: currentData.surveyNumber || '',
+        surveyNumber: nextDraft.surveyNumber || currentData.surveyNumber || '',
+        problemFaced: nextDraft.problemFaced || '',
+        mainRequirement: nextDraft.mainRequirement || '',
+        farmMaterial: nextDraft.farmMaterial || '',
+        equipment: nextDraft.equipment || '',
       };
       const prog = computeProgress(currentData, skippedKeys);
       return NextResponse.json({
         success: true,
         extractedFields: {},
-        capturedSummary: [{ key: 'additionalCrop', label: 'Added Crop', value: newAdditionalCrop.crop }],
+        capturedSummary: [{ key: 'additionalCrop', label: 'Added Crop + Requirements', value: newAdditionalCrop.crop }],
         newAdditionalCrop,
-        reply: `Added **${newAdditionalCrop.crop}** to your farm profile! Would you like to **add another crop** or **Confirm & Save** your Package of Practice below?`,
+        reply: `Added **${newAdditionalCrop.crop}** along with its **Crop Requirements & Services**! Would you like to **add another crop** or **Confirm & Save** your Package of Practice below?`,
         nextRequiredKey: 'done',
         currentQuestion: null,
         skippedKeys,
@@ -994,7 +1263,6 @@ export async function POST(request: NextRequest) {
       ...det.extracted,
     };
 
-    // Strict Mobile Validation
     if (mergedExtracted.mobileNumber) {
       const pCheck = validatePhoneNumber(mergedExtracted.mobileNumber);
       if (!pCheck.valid) {
@@ -1020,7 +1288,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Strict PIN Validation + Instant Server-Side Auto-Resolution
     let pinResolvedText = '';
     if (mergedExtracted.pinCode) {
       const pinCheck = validatePinCode(mergedExtracted.pinCode);
@@ -1066,7 +1333,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Validation error guard — never advance past current question if invalid
     if (det.validationError && !mergedExtracted[activeKey]) {
       const prog = computeProgress(currentData, skippedKeys);
       return NextResponse.json({
@@ -1090,11 +1356,10 @@ export async function POST(request: NextRequest) {
     const prog = computeProgress(updatedData, cleanedSkipped);
 
     const capturedSummary = Object.keys(mergedExtracted)
-      .filter((k) => !['currentCropStage', 'cropAcreage'].includes(k))
+      .filter((k) => !['cropStage', 'problemFaced'].includes(k))
       .map((k) => {
         const spec = POP_CHAT_FLOW.find((f) => f.key === k);
-        const label = spec?.label || (k === 'taluk' ? 'Taluk' : k === 'state' ? 'State' : k);
-        return { key: k, label, value: mergedExtracted[k] };
+        return { key: k, label: spec?.label || k, value: mergedExtracted[k] };
       });
 
     const ack = buildWarmAck(mergedExtracted, pinResolvedText);
