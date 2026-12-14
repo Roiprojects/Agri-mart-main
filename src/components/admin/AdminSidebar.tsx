@@ -33,6 +33,7 @@ import {
   Leaf,
   Coins,
   ExternalLink,
+  Smartphone,
   X,
 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
@@ -140,6 +141,7 @@ const navTree: NavGroup[] = [
     group: 'Operations & Portals',
     items: [
       { label: 'All Portals Control', href: '/admin/portals', icon: Sliders, badge: 'Master' },
+      { label: 'Mobile App (APK)', href: '/admin/mobile-app', icon: Smartphone, badge: 'APK' },
       { label: 'Finance Portal', href: '/finance', icon: Coins },
       { label: 'Procurement & Agronomy', href: '/procurement', icon: Leaf },
       { label: 'Farmer POP Forms', href: '/procurement/pop-forms', icon: FileText },
