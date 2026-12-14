@@ -1235,6 +1235,8 @@ export default function PackageOfPracticeForm() {
   // 'pop' -> 3. Package of Practice
   const [activeTab, setActiveTab] = useState<'form' | 'lifecycle' | 'pop'>('form');
   const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
+  const [activeCropTab, setActiveCropTab] = useState<string>('primary');
+  const [savedCropTabs, setSavedCropTabs] = useState<Record<string, boolean>>({});
 
   // Complete Form State — starts completely empty (no hardcoded values)
   const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
@@ -2131,6 +2133,11 @@ export default function PackageOfPracticeForm() {
       ...prev,
       additionalCrops: [...(prev.additionalCrops || []), newBlock],
     }));
+    setSavedCropTabs((prev) => ({
+      ...prev,
+      [activeCropTab]: true,
+    }));
+    setActiveCropTab(newBlock.id);
   };
 
   const handleUpdateAdditionalCrop = (
@@ -2159,6 +2166,9 @@ export default function PackageOfPracticeForm() {
       ...prev,
       additionalCrops: (prev.additionalCrops || []).filter((item) => item.id !== blockId),
     }));
+    if (activeCropTab === blockId) {
+      setActiveCropTab('primary');
+    }
   };
 
   // Districts filtered strictly by the currently selected State
@@ -3787,10 +3797,76 @@ export default function PackageOfPracticeForm() {
           )}
 
           {/* ===================================================== */}
-          {/* 2. CROP SELECTION (Amber / Golden Theme)              */}
+          {/* 2. CROP SELECTION & REQUIREMENTS (Single Active Tab)  */}
           {/* ===================================================== */}
-          {formStep === 2 && (
+          {formStep === 2 && (() => {
+            const resolvedCropTab =
+              activeCropTab === 'primary' ||
+              (formData.additionalCrops || []).some((c) => c.id === activeCropTab)
+                ? activeCropTab
+                : 'primary';
+
+            return (
           <>
+          {/* Sequential Crop Tabs Bar — 1 active crop card at a time */}
+          <div className="bg-white rounded-2xl border border-amber-200 shadow-2xs p-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveCropTab('primary')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer ${
+                  resolvedCropTab === 'primary'
+                    ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                    : 'bg-amber-50 text-amber-950 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                <span>Crop #1{formData.crop ? `: ${formData.crop}` : ''}</span>
+                {(savedCropTabs.primary || Boolean(formData.crop)) && (
+                  <CheckCircle2
+                    className={`w-3.5 h-3.5 ${
+                      resolvedCropTab === 'primary' ? 'text-white' : 'text-emerald-600'
+                    }`}
+                  />
+                )}
+              </button>
+
+              {(formData.additionalCrops || []).map((cb, idx) => {
+                const isSelectedTab = resolvedCropTab === cb.id;
+                const isSavedTab = Boolean(savedCropTabs[cb.id] || cb.crop);
+                return (
+                  <button
+                    key={cb.id}
+                    type="button"
+                    onClick={() => setActiveCropTab(cb.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer ${
+                      isSelectedTab
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                        : 'bg-amber-50 text-amber-950 border-amber-200 hover:bg-amber-100'
+                    }`}
+                  >
+                    <span>Crop #{idx + 2}{cb.crop ? `: ${cb.crop}` : ''}</span>
+                    {isSavedTab && (
+                      <CheckCircle2
+                        className={`w-3.5 h-3.5 ${
+                          isSelectedTab ? 'text-white' : 'text-emerald-600'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenAddCropModal}
+              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+            >
+              <span>+ Add New Crop</span>
+            </button>
+          </div>
+
+          {resolvedCropTab === 'primary' && (
           <div className={`w-full max-w-full min-w-0 rounded-2xl border-2 border-amber-500 shadow-sm relative ${cropTypeDropdownOpen || cropDropdownOpen || varietyDropdownOpen || cropStageDropdownOpen || problemDropdownOpen || mainReqDropdownOpen || solutionDropdownOpen || serviceAvailabilityDropdownOpen || materialsDropdownOpen || equipmentDropdownOpen ? 'z-30' : 'z-0'}`}>
             <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-600 text-white px-5 py-3 rounded-t-[14px] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
@@ -4772,11 +4848,11 @@ export default function PackageOfPracticeForm() {
               </div>
 
               {/* Packaging Type */}
-              <div className="grid grid-cols-1 md:grid-cols-12 rounded-b-[14px]">
-                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 rounded-bl-[14px] min-w-0">
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
                   Packaging Type
                 </label>
-                <div className="md:col-span-9 bg-white p-2 rounded-br-[14px] min-w-0">
+                <div className="md:col-span-9 bg-white p-2 min-w-0">
                   <input
                     type="text"
                     name="packagingType"
@@ -4787,14 +4863,51 @@ export default function PackageOfPracticeForm() {
                   />
                 </div>
               </div>
+
+              {/* Save Crop #1 Footer inside Card */}
+              <div className="bg-emerald-50/80 px-5 py-3 rounded-b-[14px] flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-emerald-950 flex items-center gap-1.5">
+                  {savedCropTabs.primary ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Crop #1 ({formData.crop || 'Primary Crop'}) saved in tab.</span>
+                    </>
+                  ) : (
+                    <span>Finish this crop’s details &amp; requirements, then save it before adding another crop.</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedCropTabs((prev) => ({ ...prev, primary: true }));
+                      setSavedDraftToast(true);
+                      setTimeout(() => setSavedDraftToast(false), 2500);
+                    }}
+                    className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{savedCropTabs.primary ? 'Crop #1 Saved ✓' : 'Save Crop #1'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddCropModal}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                  >
+                    <span>+ Add New Crop</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+          )}
 
 
           {/* ===================================================================== */}
           {/* ADDITIONAL CROP SELECTION BLOCKS (Opened when clicking + Add New Crop) */}
           {/* ===================================================================== */}
           {(formData.additionalCrops || []).map((cropBlock, idx) => {
+            if (resolvedCropTab !== cropBlock.id) return null;
             const isExtraTypeOpen = extraCropTypeOpenId === cropBlock.id;
             const isExtraCropOpen = extraCropOpenId === cropBlock.id;
             const isExtraVarietyOpen = extraVarietyOpenId === cropBlock.id;
@@ -5243,6 +5356,41 @@ export default function PackageOfPracticeForm() {
                       />
                     </div>
                   </div>
+
+                  {/* Save Additional Crop Footer inside Card */}
+                  <div className="bg-emerald-50/80 px-5 py-3 rounded-b-[14px] border-t border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-emerald-950 flex items-center gap-1.5">
+                      {savedCropTabs[cropBlock.id] ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>Crop #{idx + 2} ({cropBlock.crop || 'Added Crop'}) saved in tab.</span>
+                        </>
+                      ) : (
+                        <span>Finish this crop’s details &amp; requirements, then save it.</span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSavedCropTabs((prev) => ({ ...prev, [cropBlock.id]: true }));
+                          setSavedDraftToast(true);
+                          setTimeout(() => setSavedDraftToast(false), 2500);
+                        }}
+                        className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>{savedCropTabs[cropBlock.id] ? `Crop #${idx + 2} Saved ✓` : `Save Crop #${idx + 2}`}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleOpenAddCropModal}
+                        className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                      >
+                        <span>+ Add New Crop</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             );
@@ -5250,7 +5398,8 @@ export default function PackageOfPracticeForm() {
 
 
           </>
-          )}
+            );
+          })()}
 
           </div>
         </div>
