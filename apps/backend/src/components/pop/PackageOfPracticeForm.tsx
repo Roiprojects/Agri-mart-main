@@ -163,9 +163,13 @@ export interface CropSelectionItem {
   soilReportFileName?: string;
   soilReportFileData?: string;
   problemFaced?: string;
+  cropStage?: string;
   mainRequirement?: string;
+  serviceAvailability?: string;
   farmMaterial?: string;
   equipment?: string;
+  harvestPlanning?: string;
+  packagingType?: string;
   lifecycleData?: Partial<CropLifecycleData>;
 }
 
@@ -1237,6 +1241,9 @@ export default function PackageOfPracticeForm() {
   const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
   const [activeCropTab, setActiveCropTab] = useState<string>('primary');
   const [savedCropTabs, setSavedCropTabs] = useState<Record<string, boolean>>({});
+  const [extraReqDropdown, setExtraReqDropdown] = useState<{ blockId: string; field: string } | null>(null);
+  const [extraMatChoiceMap, setExtraMatChoiceMap] = useState<Record<string, 'YES' | 'NO'>>({});
+  const [extraEqChoiceMap, setExtraEqChoiceMap] = useState<Record<string, 'YES' | 'NO'>>({});
 
   // Complete Form State — starts completely empty (no hardcoded values)
   const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
@@ -1255,6 +1262,7 @@ export default function PackageOfPracticeForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showReviewPreview, setShowReviewPreview] = useState(false);
   const [showFullForm, setShowFullForm] = useState(false);
+  const [newChatSignal, setNewChatSignal] = useState(0);
   const [isLockedAfterSave, setIsLockedAfterSave] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [submissionId, setSubmissionId] = useState('');
@@ -2169,6 +2177,407 @@ export default function PackageOfPracticeForm() {
     if (activeCropTab === blockId) {
       setActiveCropTab('primary');
     }
+  };
+
+  /** Renders the exact same Crop Requirements & Services rows for Crop #2..N inside their Crop Selection card */
+  const renderExtraCropRequirementsAndServices = (cropBlock: CropSelectionItem, idx: number) => {
+    const bid = cropBlock.id;
+    const isOpen = (field: string) => extraReqDropdown?.blockId === bid && extraReqDropdown?.field === field;
+    const toggleDropdown = (field: string) =>
+      setExtraReqDropdown((prev) => (prev?.blockId === bid && prev?.field === field ? null : { blockId: bid, field }));
+
+    const matChoice = extraMatChoiceMap[bid];
+    const eqChoice = extraEqChoiceMap[bid];
+    const isMatYes = matChoice === 'YES' || Boolean(cropBlock.farmMaterial && cropBlock.farmMaterial !== 'No');
+    const isMatNo = matChoice === 'NO' || cropBlock.farmMaterial === 'No';
+    const isEqYes = eqChoice === 'YES' || Boolean(cropBlock.equipment && cropBlock.equipment !== 'No');
+    const isEqNo = eqChoice === 'NO' || cropBlock.equipment === 'No';
+
+    const renderSelectRow = (
+      label: string,
+      fieldKey: 'cropStage' | 'mainRequirement' | 'problemFaced' | 'serviceAvailability',
+      options: string[],
+      placeholder: string
+    ) => {
+      const val = String((cropBlock as any)[fieldKey] || '');
+      const open = isOpen(fieldKey);
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-12 border-b border-sky-200">
+          <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+            {label}
+          </label>
+          <div data-pop-dropdown="true" className={`md:col-span-9 bg-white p-2 relative min-w-0 ${open ? 'z-[80]' : ''}`}>
+            <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+              <input
+                type="text"
+                value={val}
+                onFocus={() => setExtraReqDropdown({ blockId: bid, field: fieldKey })}
+                onChange={(e) => {
+                  handleUpdateAdditionalCrop(bid, fieldKey, e.target.value);
+                  setExtraReqDropdown({ blockId: bid, field: fieldKey });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setExtraReqDropdown(null);
+                  }
+                }}
+                placeholder={placeholder}
+                className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => toggleDropdown(fieldKey)}
+                className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                aria-label={`Toggle ${label} options`}
+              >
+                {open ? '▲' : '▼'}
+              </button>
+            </div>
+            {open && (
+              <div className="absolute left-2 right-2 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
+                  {options
+                    .filter((opt) => !val.trim() || opt.toLowerCase().includes(val.trim().toLowerCase()))
+                    .map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          handleUpdateAdditionalCrop(bid, fieldKey, opt);
+                          setExtraReqDropdown(null);
+                        }}
+                        className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                          val === opt ? 'bg-sky-600 text-white font-bold' : 'bg-white hover:bg-sky-50 text-black'
+                        }`}
+                      >
+                        <span>{opt}</span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    return (
+      <div className="divide-y divide-sky-200 bg-white text-black">
+        <div className="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 text-white px-5 py-2.5 flex items-center justify-between">
+          <span className="text-xs sm:text-sm font-extrabold tracking-wide flex items-center gap-2">
+            <span>Crop Requirements and Services (Crop #{idx + 2})</span>
+          </span>
+          <span className="text-[11px] font-bold bg-white/15 px-3 py-0.5 rounded-full text-sky-50">
+            Diagnosis, Inputs &amp; Mechanization
+          </span>
+        </div>
+
+        {renderSelectRow('Crop Stage', 'cropStage', BASE_CROP_STAGES, '-- Select or Type Crop Stage --')}
+        {renderSelectRow('Main Requirement', 'mainRequirement', BASE_MAIN_REQUIREMENTS, '-- Select or Type Main Requirement --')}
+        {renderSelectRow('Problem Type', 'problemFaced', BASE_PROBLEM_TYPES, '-- Select or Type Problem Faced --')}
+        {renderSelectRow('Service Availability', 'serviceAvailability', BASE_SERVICE_AVAILABILITIES, '-- Select or Type Service Activity --')}
+
+        {/* Materials Required */}
+        <div className="grid grid-cols-1 md:grid-cols-12">
+          <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+            Materials Required
+          </label>
+          <div className="md:col-span-9 bg-white p-2 space-y-2 relative min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-lg border border-sky-300 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExtraMatChoiceMap((prev) => ({ ...prev, [bid]: 'YES' }));
+                    if (cropBlock.farmMaterial === 'No') handleUpdateAdditionalCrop(bid, 'farmMaterial', '');
+                  }}
+                  className={`px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    isMatYes ? 'bg-sky-600 text-white' : 'bg-white text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExtraMatChoiceMap((prev) => ({ ...prev, [bid]: 'NO' }));
+                    handleUpdateAdditionalCrop(bid, 'farmMaterial', 'No');
+                    setExtraReqDropdown(null);
+                  }}
+                  className={`px-4 py-1.5 text-xs font-bold border-l border-sky-300 transition cursor-pointer ${
+                    isMatNo ? 'bg-slate-700 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+
+              {isMatYes && (
+                <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
+                  <div data-pop-dropdown="true" className={`flex-1 min-w-[180px] relative ${isOpen('farmMaterial') ? 'z-[80]' : ''}`}>
+                    <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={cropBlock.farmMaterial && cropBlock.farmMaterial !== 'No' ? cropBlock.farmMaterial : ''}
+                        onFocus={() => setExtraReqDropdown({ blockId: bid, field: 'farmMaterial' })}
+                        onChange={(e) => {
+                          handleUpdateAdditionalCrop(bid, 'farmMaterial', e.target.value);
+                          setExtraReqDropdown({ blockId: bid, field: 'farmMaterial' });
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            setExtraReqDropdown(null);
+                          }
+                        }}
+                        placeholder="-- Select or Type Product / Material --"
+                        className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleDropdown('farmMaterial')}
+                        className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                        aria-label="Toggle Materials options"
+                      >
+                        {isOpen('farmMaterial') ? '▲' : '▼'}
+                      </button>
+                    </div>
+                    {isOpen('farmMaterial') && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                        <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
+                          {catalogProducts.map((prod) => {
+                            const price = Number(prod.price || prod.defaultVariant?.price || 0);
+                            return (
+                              <button
+                                key={prod.id}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  handleAddMaterialProduct(prod);
+                                  handleUpdateAdditionalCrop(bid, 'farmMaterial', prod.title || prod.name || '');
+                                  setExtraReqDropdown(null);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 bg-white hover:bg-sky-50 text-black cursor-pointer"
+                              >
+                                <span className="truncate">{prod.title || prod.name}</span>
+                                <span className="shrink-0 font-mono text-emerald-700 font-bold">₹{price.toLocaleString('en-IN')} + Add</span>
+                              </button>
+                            );
+                          })}
+                          {BASE_MATERIAL_OPTIONS.map((matOption) => (
+                            <button
+                              key={matOption}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                handleUpdateAdditionalCrop(bid, 'farmMaterial', matOption);
+                                setExtraReqDropdown(null);
+                              }}
+                              className={`w-full px-3.5 py-2 text-left text-xs font-semibold cursor-pointer ${
+                                cropBlock.farmMaterial === matOption ? 'bg-sky-600 text-white font-bold' : 'bg-white hover:bg-sky-50 text-black'
+                              }`}
+                            >
+                              {matOption}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPaymentSection(true);
+                      document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition"
+                  >
+                    Pay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExtraMatChoiceMap((prev) => ({ ...prev, [bid]: 'NO' }));
+                      handleUpdateAdditionalCrop(bid, 'farmMaterial', 'No');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer transition"
+                  >
+                    Decline
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Equipment Required */}
+        <div className="grid grid-cols-1 md:grid-cols-12">
+          <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+            Equipment Required
+          </label>
+          <div className="md:col-span-9 bg-white p-2 space-y-2 relative min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-lg border border-sky-300 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExtraEqChoiceMap((prev) => ({ ...prev, [bid]: 'YES' }));
+                    if (cropBlock.equipment === 'No') handleUpdateAdditionalCrop(bid, 'equipment', '');
+                  }}
+                  className={`px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    isEqYes ? 'bg-sky-600 text-white' : 'bg-white text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExtraEqChoiceMap((prev) => ({ ...prev, [bid]: 'NO' }));
+                    handleUpdateAdditionalCrop(bid, 'equipment', 'No');
+                    setExtraReqDropdown(null);
+                  }}
+                  className={`px-4 py-1.5 text-xs font-bold border-l border-sky-300 transition cursor-pointer ${
+                    isEqNo ? 'bg-slate-700 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+
+              {isEqYes && (
+                <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 relative">
+                  <div data-pop-dropdown="true" className={`flex-1 min-w-[180px] relative ${isOpen('equipment') ? 'z-[80]' : ''}`}>
+                    <div className="w-full bg-white px-3 py-1.5 border border-sky-300 focus-within:ring-2 focus-within:ring-sky-500 rounded-lg flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={cropBlock.equipment && cropBlock.equipment !== 'No' ? cropBlock.equipment : ''}
+                        onFocus={() => setExtraReqDropdown({ blockId: bid, field: 'equipment' })}
+                        onChange={(e) => {
+                          handleUpdateAdditionalCrop(bid, 'equipment', e.target.value);
+                          setExtraReqDropdown({ blockId: bid, field: 'equipment' });
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            setExtraReqDropdown(null);
+                          }
+                        }}
+                        placeholder="-- Select or Type Equipment --"
+                        className="w-full bg-transparent text-sm font-semibold text-black placeholder:text-neutral-400 placeholder:font-normal focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleDropdown('equipment')}
+                        className="text-sky-700 text-xs font-black shrink-0 cursor-pointer px-1"
+                        aria-label="Toggle Equipment options"
+                      >
+                        {isOpen('equipment') ? '▲' : '▼'}
+                      </button>
+                    </div>
+                    {isOpen('equipment') && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-[100] bg-white border-2 border-sky-600 rounded-xl shadow-2xl overflow-hidden">
+                        <div className="max-h-60 overflow-y-auto divide-y divide-sky-100">
+                          {catalogRentals.map((eq) => {
+                            const daily = Number(eq.dailyRate || eq.pricePerDay || 500);
+                            return (
+                              <button
+                                key={eq.id}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  handleAddRentalEquipment(eq);
+                                  handleUpdateAdditionalCrop(bid, 'equipment', eq.title || eq.name || '');
+                                  setExtraReqDropdown(null);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 bg-white hover:bg-sky-50 text-black cursor-pointer"
+                              >
+                                <span className="truncate">{eq.title || eq.name}</span>
+                                <span className="shrink-0 font-mono text-emerald-700 font-bold">₹{daily.toLocaleString('en-IN')}/day + Add</span>
+                              </button>
+                            );
+                          })}
+                          {BASE_EQUIPMENT_OPTIONS.map((eqOption) => (
+                            <button
+                              key={eqOption}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                handleUpdateAdditionalCrop(bid, 'equipment', eqOption);
+                                setExtraReqDropdown(null);
+                              }}
+                              className={`w-full px-3.5 py-2 text-left text-xs font-semibold cursor-pointer ${
+                                cropBlock.equipment === eqOption ? 'bg-sky-600 text-white font-bold' : 'bg-white hover:bg-sky-50 text-black'
+                              }`}
+                            >
+                              {eqOption}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPaymentSection(true);
+                      document.getElementById('pop-payment-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition"
+                  >
+                    Pay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExtraEqChoiceMap((prev) => ({ ...prev, [bid]: 'NO' }));
+                      handleUpdateAdditionalCrop(bid, 'equipment', 'No');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer transition"
+                  >
+                    Decline
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Harvest Planning */}
+        <div className="grid grid-cols-1 md:grid-cols-12">
+          <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+            Harvest Planning
+          </label>
+          <div className="md:col-span-9 bg-white p-2 min-w-0">
+            <input
+              type="text"
+              value={cropBlock.harvestPlanning || ''}
+              onChange={(e) => handleUpdateAdditionalCrop(bid, 'harvestPlanning', e.target.value)}
+              placeholder="Enter Harvest Planning"
+              className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+            />
+          </div>
+        </div>
+
+        {/* Packaging Type */}
+        <div className="grid grid-cols-1 md:grid-cols-12">
+          <label className="md:col-span-3 bg-sky-50/90 px-4 py-3.5 text-xs font-bold text-sky-950 flex items-center border-b md:border-b-0 md:border-r border-sky-200 min-w-0">
+            Packaging Type
+          </label>
+          <div className="md:col-span-9 bg-white p-2 min-w-0">
+            <input
+              type="text"
+              value={cropBlock.packagingType || ''}
+              onChange={(e) => handleUpdateAdditionalCrop(bid, 'packagingType', e.target.value)}
+              placeholder="Enter Packaging Type"
+              className="w-full bg-white px-2.5 py-1.5 text-sm font-semibold text-black placeholder:text-neutral-400 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-lg"
+            />
+          </div>
+        </div>
+      </div>
+    );
   };
 
   // Districts filtered strictly by the currently selected State
@@ -3092,34 +3501,167 @@ export default function PackageOfPracticeForm() {
         </div>
       )}
 
-      {/* Conversational AI Assistant — ChatGPT / Gemini Style One-by-One POP Intake */}
-      <PopConversationalAssistant
-        formData={formData}
-        setFormData={setFormData}
-        isLoggedIn={isLoggedIn}
-        onOpenReview={() => setShowReviewPreview(true)}
-        onConfirmSave={handleConfirmSave}
-        isSubmitting={isSubmitting}
-        submissionSuccess={submissionSuccess}
-        submissionId={submissionId}
-        onPrint={handlePrint}
-        onResetAll={() => {
-          setFormData({ ...EMPTY_FORM_DATA });
-          setSelectedLifecycleCropId('primary');
-          setCropLifecycleMap({});
-          setCropExtraLifecycleStagesMap({});
-          setSchedule(POP_PRESETS.Maize.schedule);
-          setSubmissionSuccess(false);
-          setSubmissionId('');
-          setIsLockedAfterSave(false);
-        }}
-        showFullForm={showFullForm}
-        onToggleFullForm={() => setShowFullForm((prev) => !prev)}
-        onOpenScheduleTab={() => {
-          setShowFullForm(true);
-          setActiveTab('pop');
-        }}
-      />
+      {/* ===================================================================== */}
+      {/* LEFT SIDEBAR NAVBAR + MAIN WORKSPACE (Chat AI & Form Format)          */}
+      {/* ===================================================================== */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <aside className="w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-emerald-200/90 shadow-sm p-3.5 space-y-2 lg:sticky lg:top-6 print:hidden">
+          <div className="px-2 pb-1.5 border-b border-slate-100">
+            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
+              Package of Practice Menu
+            </span>
+          </div>
+
+          {/* 1. Package of Practice Chat AI */}
+          <button
+            type="button"
+            onClick={() => setShowFullForm(false)}
+            className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 transition cursor-pointer ${
+              !showFullForm
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'bg-emerald-50/70 text-emerald-950 hover:bg-emerald-100'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span className="text-left">Package of Practice Chat AI</span>
+          </button>
+
+          {/* 2. New Chat */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowFullForm(false);
+              setNewChatSignal((n) => n + 1);
+            }}
+            className="w-full px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 flex items-center gap-2.5 transition cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>+ New Chat</span>
+          </button>
+
+          {/* 3. Form Format + Sub-sections */}
+          <div className="pt-2 border-t border-slate-100 space-y-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setShowFullForm(true);
+                setActiveTab('form');
+              }}
+              className={`w-full px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2.5 transition cursor-pointer ${
+                showFullForm && activeTab !== 'lifecycle'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+              }`}
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Form Format</span>
+            </button>
+
+            <div className="pl-2.5 space-y-1 border-l-2 border-emerald-200 ml-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(true);
+                  setActiveTab('form');
+                  setFormStep(1);
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                  showFullForm && activeTab === 'form' && formStep === 1
+                    ? 'bg-emerald-100 text-emerald-950'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <ClipboardList className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                <span>Farmer Details</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(true);
+                  setActiveTab('form');
+                  setFormStep(2);
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                  showFullForm && activeTab === 'form' && formStep === 2
+                    ? 'bg-emerald-100 text-emerald-950'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Tractor className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                <span>Crop Details &amp; Requirements</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(true);
+                  setActiveTab('pop');
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                  showFullForm && activeTab === 'pop'
+                    ? 'bg-emerald-100 text-emerald-950'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Sprout className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                <span>POP Schedules</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 4. Separate Farmer Lifecycle Button */}
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                setShowFullForm(true);
+                setActiveTab('lifecycle');
+              }}
+              className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 border transition cursor-pointer ${
+                showFullForm && activeTab === 'lifecycle'
+                  ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
+                  : 'bg-amber-50/70 text-amber-950 border-amber-200 hover:bg-amber-100'
+              }`}
+            >
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>Farmer Lifecycle</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0 w-full space-y-6">
+          {/* Conversational AI Assistant — ChatGPT / Gemini Style One-by-One POP Intake */}
+          {!showFullForm && (
+            <PopConversationalAssistant
+              formData={formData}
+              setFormData={setFormData}
+              isLoggedIn={isLoggedIn}
+              newChatSignal={newChatSignal}
+              onOpenReview={() => setShowReviewPreview(true)}
+              onConfirmSave={handleConfirmSave}
+              isSubmitting={isSubmitting}
+              submissionSuccess={submissionSuccess}
+              submissionId={submissionId}
+              onPrint={handlePrint}
+              onResetAll={() => {
+                setFormData({ ...EMPTY_FORM_DATA });
+                setSelectedLifecycleCropId('primary');
+                setCropLifecycleMap({});
+                setCropExtraLifecycleStagesMap({});
+                setSchedule(POP_PRESETS.Maize.schedule);
+                setSubmissionSuccess(false);
+                setSubmissionId('');
+                setIsLockedAfterSave(false);
+              }}
+              showFullForm={showFullForm}
+              onToggleFullForm={() => setShowFullForm((prev) => !prev)}
+              onOpenScheduleTab={() => {
+                setShowFullForm(true);
+                setActiveTab('pop');
+              }}
+            />
+          )}
 
       {showFullForm && (
         <>
@@ -5319,43 +5861,8 @@ export default function PackageOfPracticeForm() {
                     </div>
                   </div>
 
-                  {/* Optional Per-Crop Requirements & Services (Vary crop to crop; can be left empty) */}
-                  <div className="bg-sky-50/50 p-3 rounded-b-[14px] space-y-2">
-                    <div className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wide flex items-center justify-between">
-                      <span>Crop #{idx + 2} Requirements &amp; Services (Optional)</span>
-                      <span className="text-[10px] font-normal text-slate-500">Leave empty if not required for this crop</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                      <input
-                        type="text"
-                        value={cropBlock.problemFaced || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'problemFaced', e.target.value)}
-                        placeholder="Problem Faced (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.mainRequirement || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'mainRequirement', e.target.value)}
-                        placeholder="Main Requirement (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.farmMaterial || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'farmMaterial', e.target.value)}
-                        placeholder="Materials Needed (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                      <input
-                        type="text"
-                        value={cropBlock.equipment || ''}
-                        onChange={(e) => handleUpdateAdditionalCrop(cropBlock.id, 'equipment', e.target.value)}
-                        placeholder="Equipment Needed (Optional)"
-                        className="w-full bg-white px-2.5 py-1.5 text-xs font-semibold text-black placeholder:text-neutral-400 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      />
-                    </div>
-                  </div>
+                  {/* Full Crop Requirements and Services (Identical to Crop #1) */}
+                  {renderExtraCropRequirementsAndServices(cropBlock, idx)}
 
                   {/* Save Additional Crop Footer inside Card */}
                   <div className="bg-emerald-50/80 px-5 py-3 rounded-b-[14px] border-t border-amber-200 flex flex-wrap items-center justify-between gap-2">
@@ -7638,6 +8145,8 @@ export default function PackageOfPracticeForm() {
       </div>
         </>
       )}
+        </div>
+      </div>
 
       {/* SUBMISSION SUCCESS MODAL */}
       {/* REVIEW & CONFIRM MODAL BEFORE SAVING */}

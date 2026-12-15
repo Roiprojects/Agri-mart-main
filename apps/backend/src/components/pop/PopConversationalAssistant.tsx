@@ -29,6 +29,7 @@ interface PopConversationalAssistantProps {
   formData: Record<string, any>;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
   isLoggedIn: boolean;
+  newChatSignal?: number;
   onOpenReview: () => void;
   onConfirmSave: () => Promise<void> | void;
   isSubmitting?: boolean;
@@ -167,6 +168,7 @@ export function PopConversationalAssistant({
   formData,
   setFormData,
   isLoggedIn,
+  newChatSignal = 0,
   onOpenReview,
   onConfirmSave,
   isSubmitting = false,
@@ -202,6 +204,7 @@ export function PopConversationalAssistant({
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const hasHydratedPrefillRef = useRef(false);
+  const lastNewChatSignalRef = useRef(newChatSignal);
 
   // Smooth scroll inside the chat container (doesn't jump the whole page unexpectedly)
   useEffect(() => {
@@ -408,6 +411,13 @@ export function PopConversationalAssistant({
       },
     ]);
   };
+
+  useEffect(() => {
+    if (newChatSignal > 0 && newChatSignal !== lastNewChatSignalRef.current) {
+      lastNewChatSignalRef.current = newChatSignal;
+      handleNewChat();
+    }
+  }, [newChatSignal]);
 
   const isOptionalStep =
     !isComplete &&
