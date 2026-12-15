@@ -107,11 +107,19 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     options: ['Karnataka', 'Maharashtra', 'Andhra Pradesh', 'Tamil Nadu', 'Telangana'],
   },
   {
+    key: 'gpsLocation',
+    label: 'GPS Location',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Would you like to share your current farm **GPS Location**? Click **Capture Current Location (GPS)** below, or click **Skip** to type your address manually.',
+    placeholder: 'Click "Capture Current Location" or type coordinates (or Skip)',
+  },
+  {
     key: 'address',
     label: 'Address',
     section: 'Farmer Details',
     mandatory: false,
-    question: 'Would you like to add your full farm address?',
+    question: 'Please type your farm address (house/plot, street, or landmark).',
     placeholder: 'e.g. No. 48, Temple Street, Koppa Village',
   },
   {
@@ -221,14 +229,6 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     question: 'How many acres are under this primary crop?',
     placeholder: 'e.g. 2.0 Acres',
     options: ['1 Acre', '2 Acres', '3 Acres', '5 Acres'],
-  },
-  {
-    key: 'gpsLocation',
-    label: 'GPS Location',
-    section: 'Crop Details',
-    mandatory: false,
-    question: 'Do you have GPS coordinates or location pin for this plot? (Optional)',
-    placeholder: 'e.g. 14.7935, 75.4044 (or Skip)',
   },
   {
     key: 'plantCount',
@@ -1128,12 +1128,17 @@ export async function POST(request: NextRequest) {
       const nextMissing = getNextUnansweredStep(currentData, nextSkipped);
       const prog = computeProgress(currentData, nextSkipped);
 
+      const skipPrefix =
+        activeKey === 'gpsLocation'
+          ? 'No problem — skipped GPS location. Let’s capture your address manually instead. '
+          : `No problem — skipped **${activeSpec?.label || 'that question'}**. `;
+
       if (!nextMissing) {
         return NextResponse.json({
           success: true,
           extractedFields: {},
           capturedSummary: [],
-          reply: `No problem — skipped **${activeSpec?.label || 'that question'}**. That wraps up all the questions! Review your collected details below, add another crop if needed, or click **Confirm & Save POP**.`,
+          reply: `${skipPrefix}That wraps up all the questions! Review your collected details below, add another crop if needed, or click **Confirm & Save POP**.`,
           nextRequiredKey: 'done',
           currentQuestion: null,
           skippedKeys: nextSkipped,
@@ -1148,7 +1153,7 @@ export async function POST(request: NextRequest) {
         success: true,
         extractedFields: {},
         capturedSummary: [],
-        reply: `No problem — skipped **${activeSpec?.label || 'that question'}**. ${nextMissing.question}`,
+        reply: `${skipPrefix}${nextMissing.question}`,
         nextRequiredKey: nextMissing.key,
         currentQuestion: nextMissing,
         skippedKeys: nextSkipped,

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Sprout, ClipboardList, ArrowLeft, CheckCircle2, Layers, BookOpen, Users } from 'lucide-react';
+import { Sprout, ClipboardList, ArrowLeft, CheckCircle2, Layers, BookOpen, Users, ShoppingBag } from 'lucide-react';
 
 const globalClientCache = globalThis as unknown as {
   __popRecordsCache?: any[];
@@ -23,14 +23,16 @@ export default function ProcurementPortalGatewayPage() {
   const [masterCropsCount, setMasterCropsCount] = useState<number>(
     globalClientCache.__cgDataCache?.masterGuides?.length ?? 4
   );
+  const [popOrdersCount, setPopOrdersCount] = useState<number>(0);
 
   useEffect(() => {
     const fetchCounts = async () => {
       try {
-        const [popRes, farmersRes, cgRes] = await Promise.all([
+        const [popRes, farmersRes, cgRes, popOrdersRes] = await Promise.all([
           fetch('/api/package-of-practice').catch(() => null),
           fetch('/api/procurement/farmers').catch(() => null),
           fetch('/api/admin/crop-guidance').catch(() => null),
+          fetch('/api/procurement/pop-orders').catch(() => null),
         ]);
 
         if (popRes && popRes.ok) {
@@ -61,6 +63,13 @@ export default function ProcurementPortalGatewayPage() {
           }
           if (Array.isArray(cgJson?.masterGuides)) {
             setMasterCropsCount(cgJson.masterGuides.length);
+          }
+        }
+
+        if (popOrdersRes && popOrdersRes.ok) {
+          const poJson = await popOrdersRes.json();
+          if (Array.isArray(poJson?.orders)) {
+            setPopOrdersCount(poJson.orders.length);
           }
         }
       } catch {}
@@ -98,8 +107,8 @@ export default function ProcurementPortalGatewayPage() {
         </div>
       </div>
 
-      {/* 2 Separate Cards: 1. Package of Practice & 2. Crop Guidance */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* 3 Separate Cards: 1. Package of Practice, 2. Crop Guidance & 3. Orders (POP) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* CARD 1: PACKAGE OF PRACTICE */}
         <Link
           href="/procurement/pop-forms"
@@ -182,6 +191,47 @@ export default function ProcurementPortalGatewayPage() {
 
           <div className="mt-6 flex items-center text-sm font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
             <span>Enter Crop Guidance</span>
+            <span className="ml-1.5">&rarr;</span>
+          </div>
+        </Link>
+
+        {/* CARD 3: ORDERS (POP ONLY) */}
+        <Link
+          href="/procurement/orders"
+          prefetch={true}
+          className="p-7 rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-white hover:bg-sky-50/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg flex flex-col justify-between group"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-800 flex items-center justify-center text-2xl shadow-xs">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <span className="text-xs font-semibold text-sky-800 px-3 py-1 rounded-full bg-sky-50 border border-sky-200">
+                POP Orders
+              </span>
+            </div>
+
+            <h2 className="font-bold text-slate-900 text-xl group-hover:text-sky-800 transition-colors">
+              Orders
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              Receive products, materials, and equipment orders exclusively from Package of Practice (POP) submissions with full customer details, Super Admin &amp; Warehouse routing, and customer invoices.
+            </p>
+
+            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
+                <ShoppingBag className="w-3.5 h-3.5 text-sky-700" />
+                {popOrdersCount} POP Orders
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                Admin &amp; Warehouse Sync
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center text-sm font-bold text-sky-700 group-hover:translate-x-1 transition-transform">
+            <span>Open POP Orders</span>
             <span className="ml-1.5">&rarr;</span>
           </div>
         </Link>

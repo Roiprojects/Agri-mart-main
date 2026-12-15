@@ -3631,8 +3631,8 @@ export default function PackageOfPracticeForm() {
         </aside>
 
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Conversational AI Assistant — ChatGPT / Gemini Style One-by-One POP Intake */}
-          {!showFullForm && (
+          {/* Conversational AI Assistant — stays mounted so switching to Form Format & back preserves chat & continues where you left off */}
+          <div className={showFullForm ? 'hidden' : 'block'}>
             <PopConversationalAssistant
               formData={formData}
               setFormData={setFormData}
@@ -3653,6 +3653,8 @@ export default function PackageOfPracticeForm() {
                 setSubmissionSuccess(false);
                 setSubmissionId('');
                 setIsLockedAfterSave(false);
+                setSavedCropTabs({});
+                setActiveCropTab('primary');
               }}
               showFullForm={showFullForm}
               onToggleFullForm={() => setShowFullForm((prev) => !prev)}
@@ -3661,7 +3663,7 @@ export default function PackageOfPracticeForm() {
                 setActiveTab('pop');
               }}
             />
-          )}
+          </div>
 
       {showFullForm && (
         <>

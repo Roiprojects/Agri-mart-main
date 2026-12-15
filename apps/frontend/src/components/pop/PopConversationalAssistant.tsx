@@ -23,6 +23,7 @@ import {
   Lock,
   LogIn,
   UserPlus,
+  Navigation,
 } from 'lucide-react';
 
 interface PopConversationalAssistantProps {
@@ -190,6 +191,7 @@ export function PopConversationalAssistant({
   const [quickOptions, setQuickOptions] = useState<string[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [showSummaryPanel, setShowSummaryPanel] = useState(true);
   const [messages, setMessages] = useState<ChatMsg[]>([
@@ -241,6 +243,23 @@ export function PopConversationalAssistant({
   }, [formData?.id, formData?.name, formData?.mobileNumber, formData?.crop]);
 
   const allTrackedKeys = SECTION_FIELDS.flatMap((s) => s.fields);
+
+  // If the user filled the current field manually in Form Format, automatically advance to the next unanswered question
+  useEffect(() => {
+    if (isSending || addCropMode || editingKey || currentStepKey === 'done') return;
+    if (String(formData[currentStepKey] || '').trim()) {
+      const skippedSet = new Set(skippedKeys);
+      const nextUnfilled = allTrackedKeys.find(
+        (f) => !String(formData[f.key] || '').trim() && (f.mandatory || !skippedSet.has(f.key))
+      );
+      if (nextUnfilled && nextUnfilled.key !== currentStepKey) {
+        setCurrentStepKey(nextUnfilled.key);
+      } else if (!nextUnfilled) {
+        setCurrentStepKey('done');
+        setIsComplete(true);
+      }
+    }
+  }, [formData, currentStepKey, skippedKeys, isSending, addCropMode, editingKey]);
   const answeredCount = allTrackedKeys.filter((f) =>
     Boolean(String(formData[f.key] || '').trim())
   ).length;
@@ -368,6 +387,57 @@ export function PopConversationalAssistant({
   const handleBack = () => {
     if (isSending) return;
     callChatApi({ action: 'BACK', message: 'back', userBubbleText: 'Go back to previous question' });
+  };
+
+  const handleCaptureGpsInChat = () => {
+    if (!isLoggedIn || isSending || isCapturingGps) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-gps-err-${Date.now()}`,
+          sender: 'bot',
+          text: 'GPS is not available on this browser. Please click **Skip** to enter your address manually.',
+          time: timeNow(),
+        },
+      ]);
+      return;
+    }
+    setIsCapturingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const acc = Math.round(pos.coords.accuracy || 0);
+        const coordsStr = `${lat}, ${lng}`;
+        setFormData((prev: any) => ({
+          ...prev,
+          gpsLocation: coordsStr,
+          gpsLatitude: lat,
+          gpsLongitude: lng,
+          gpsAccuracy: acc,
+        }));
+        setIsCapturingGps(false);
+        callChatApi({
+          action: 'CHAT',
+          message: coordsStr,
+          userBubbleText: `📍 Current GPS: ${coordsStr} (±${acc}m)`,
+        });
+      },
+      () => {
+        setIsCapturingGps(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `b-gps-deny-${Date.now()}`,
+            sender: 'bot',
+            text: 'Could not access your GPS location. Click **Skip** below to enter your farm address manually instead.',
+            time: timeNow(),
+          },
+        ]);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
   };
 
   const handleEditField = (key: string, label: string) => {
@@ -518,9 +588,20 @@ export function PopConversationalAssistant({
                             <FormattedChatText text={m.text} />
                           </div>
 
-                          {/* Tappable Quick-Reply Chips (only shown under the latest bot message when logged in) */}
-                          {isLoggedIn && isLatestBot && !isComplete && quickOptions.length > 0 && !isSending && (
+                          {/* Tappable Quick-Reply Chips & GPS Capture Button (only shown under the latest bot message when logged in) */}
+                          {isLoggedIn && isLatestBot && !isComplete && !isSending && (
                             <div className="flex flex-wrap gap-2 pt-1">
+                              {currentStepKey === 'gpsLocation' && (
+                                <button
+                                  type="button"
+                                  disabled={isCapturingGps}
+                                  onClick={handleCaptureGpsInChat}
+                                  className="px-4 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
+                                >
+                                  <Navigation className="w-3.5 h-3.5" />
+                                  <span>{isCapturingGps ? 'Detecting GPS...' : 'Capture Current Location (GPS)'}</span>
+                                </button>
+                              )}
                               {quickOptions.map((opt) => (
                                 <button
                                   key={opt}
