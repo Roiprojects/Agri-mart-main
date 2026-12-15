@@ -3718,7 +3718,13 @@ class PersistentDevDatabase {
     const order = this.data.orders.find((o) => o.id === orderId || o.orderNumber === orderId);
     if (!order) return null;
     const billHistory = this.ensureBillHistory(order);
-    const rawItems = this.data.orderItems.filter((i) => i.orderId === order.id);
+    const linkedOrderItems = this.data.orderItems.filter((i) => i.orderId === order.id);
+    const rawItems =
+      linkedOrderItems.length > 0
+        ? linkedOrderItems
+        : Array.isArray((order as any).items)
+          ? (order as any).items
+          : [];
     const items = rawItems.map((i: any) => {
       const prod: any = this.getProductById(i.productId) || this.getProductBySlug(i.productId);
       const variant: any = i.variantId

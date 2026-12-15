@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
 import { assignNearestWarehouse } from '@/lib/warehouse-assignment';
+import { readPortalDb, writePortalDb } from '@/lib/warehouse-portal-store';
 
 export interface PopOrderLineItem {
   name: string;
@@ -52,6 +53,9 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
   const allOrderItems: any[] = Array.isArray(raw.orderItems) ? raw.orderItems : [];
   const popForms: any[] = Array.isArray(raw.popForms) ? raw.popForms : [];
   const products: any[] = Array.isArray(raw.products) ? raw.products : [];
+  const variants: any[] = Array.isArray(raw.variants) ? raw.variants : [];
+  const rentalProducts: any[] = Array.isArray(raw.rentalProducts) ? raw.rentalProducts : [];
+  const services: any[] = Array.isArray(raw.services) ? raw.services : [];
   const routingMap: Record<string, any> = raw.popOrderRouting || {};
 
   const lookupProductPrice = (name: string): number => {
@@ -62,7 +66,35 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
         String(p.title || p.name || '').toLowerCase() === q ||
         String(p.title || p.name || '').toLowerCase().includes(q)
     );
-    return Number(found?.price || found?.defaultVariant?.price || 0);
+    if (!found) return 0;
+    const directPrice = Number(found.price || found.defaultVariant?.price || 0);
+    if (directPrice > 0) return directPrice;
+    const defVar = variants.find((v) => v.productId === found.id && v.isDefault) || variants.find((v) => v.productId === found.id);
+    return Number(defVar?.price || 0);
+  };
+
+  const lookupRentalPrice = (name: string): number => {
+    const q = name.trim().toLowerCase();
+    if (!q) return 0;
+    const found = rentalProducts.find(
+      (r) =>
+        String(r.title || r.name || '').toLowerCase() === q ||
+        String(r.title || r.name || '').toLowerCase().includes(q) ||
+        q.includes(String(r.title || r.name || '').toLowerCase())
+    );
+    return Number(found?.dailyRate || found?.price || 0);
+  };
+
+  const lookupServicePrice = (name: string): number => {
+    const q = name.trim().toLowerCase();
+    if (!q) return 0;
+    const found = services.find(
+      (s) =>
+        String(s.title || s.name || '').toLowerCase() === q ||
+        String(s.title || s.name || '').toLowerCase().includes(q) ||
+        q.includes(String(s.title || s.name || '').toLowerCase())
+    );
+    return Number(found?.price || found?.basePrice || found?.ratePerAcre || found?.rate || 0);
   };
 
   const results: UnifiedPopOrder[] = [];
@@ -145,7 +177,12 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
     ) => {
       const val = String(rawVal || '').trim();
       if (!val || val.toLowerCase() === 'no' || val.toLowerCase() === 'none') return;
-      const unitPrice = category === 'Product / Material' ? lookupProductPrice(val) : 0;
+      const unitPrice =
+        category === 'Product / Material'
+          ? lookupProductPrice(val)
+          : category === 'Equipment / Rental'
+            ? lookupRentalPrice(val)
+            : lookupServicePrice(val);
       if (unitPrice <= 0) return;
       items.push({
         name: val,
@@ -166,6 +203,7 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
         const cName = extra?.crop || 'Additional Crop';
         addIfSelected(extra?.farmMaterial, 'Product / Material', cName);
         addIfSelected(extra?.equipment, 'Equipment / Rental', cName);
+        addIfSelected(extra?.serviceType, 'Service', cName);
       }
     }
 
@@ -266,6 +304,7 @@ export async function PATCH(request: NextRequest) {
     const raw = devDb.getRawData() as any;
     if (!raw.popOrderRouting) raw.popOrderRouting = {};
     if (!Array.isArray(raw.orders)) raw.orders = [];
+    if (!Array.isArray(raw.orderItems)) raw.orderItems = [];
 
     const popOrders = buildPopOrdersList();
     const popOrder = popOrders.find((o) => o.id === orderId);
@@ -285,22 +324,32 @@ export async function PATCH(request: NextRequest) {
       // Create a real order record in shared raw.orders so Super Admin (/admin/orders) & Warehouse (/warehouse/orders) receive it immediately!
       const newOrdId = `ord-pop-${Date.now()}`;
       const newOrdNumber = `POP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const mappedItems = popOrder.items.map((it, idx) => ({
+        id: `oi-${newOrdId}-${idx + 1}`,
+        orderId: newOrdId,
+        productId: `pop-item-${idx + 1}`,
+        productName: it.cropName ? `${it.name} (${it.cropName})` : it.name,
+        name: it.cropName ? `${it.name} (${it.cropName})` : it.name,
+        category: it.category,
+        cropName: it.cropName || popOrder.crop,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+        price: it.unitPrice,
+        totalPrice: it.totalPrice,
+      }));
       const newOrderRecord = {
         id: newOrdId,
         orderNumber: newOrdNumber,
         source: 'POP',
+        orderType: 'PRODUCT',
+        originLabel: 'Package of Practice',
         popRecordId: popOrder.popRecordId || popOrder.id,
         trackingCode: popOrder.trackingCode,
         userId: `usr-pop-${popOrder.customerMobile || Date.now()}`,
         customerName: popOrder.customerName,
         customerMobile: popOrder.customerMobile,
-        items: popOrder.items.map((it, idx) => ({
-          productId: `pop-item-${idx + 1}`,
-          name: it.cropName ? `${it.name} (${it.cropName})` : it.name,
-          quantity: it.quantity,
-          price: it.unitPrice,
-          totalPrice: it.totalPrice,
-        })),
+        customerEmail: popOrder.customerEmail || '',
+        items: mappedItems,
         shippingAddress: {
           fullName: popOrder.customerName,
           mobile: popOrder.customerMobile,
@@ -324,31 +373,80 @@ export async function PATCH(request: NextRequest) {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      raw.orders.unshift(newOrdRecord);
+      raw.orders.unshift(newOrderRecord);
+      raw.orderItems.push(...mappedItems);
       linkedOrderId = newOrdId;
     } else {
       const existingOrd = raw.orders.find((o: any) => o.id === linkedOrderId);
       if (existingOrd) {
+        existingOrd.source = existingOrd.source || 'POP';
+        existingOrd.originLabel = existingOrd.originLabel || 'Package of Practice';
         existingOrd.routedToSuperAdmin = target === 'SUPER_ADMIN';
         if (target === 'WAREHOUSE' && chosenWh) {
           existingOrd.assignedWarehouseId = chosenWh.id;
           existingOrd.assignedWarehouseName = chosenWh.name;
           existingOrd.status = 'ASSIGNED_TO_WAREHOUSE';
         } else {
+          existingOrd.assignedWarehouseId = '';
+          existingOrd.assignedWarehouseName = '';
           existingOrd.status = 'CONFIRMED';
         }
         existingOrd.updatedAt = new Date().toISOString();
+
+        const hasOrderItems = raw.orderItems.some((oi: any) => oi.orderId === existingOrd.id);
+        if (!hasOrderItems && Array.isArray(existingOrd.items) && existingOrd.items.length > 0) {
+          raw.orderItems.push(
+            ...existingOrd.items.map((it: any, idx: number) => ({
+              id: it.id || `oi-${existingOrd.id}-${idx + 1}`,
+              orderId: existingOrd.id,
+              productId: it.productId || `pop-item-${idx + 1}`,
+              productName: it.productName || it.name,
+              name: it.name || it.productName,
+              quantity: it.quantity || 1,
+              unitPrice: it.unitPrice ?? it.price ?? 0,
+              price: it.price ?? it.unitPrice ?? 0,
+              totalPrice: it.totalPrice ?? (it.unitPrice ?? it.price ?? 0) * (it.quantity || 1),
+            }))
+          );
+        }
       }
     }
 
     raw.popOrderRouting[orderId] = {
       routingTarget: target,
-      assignedWarehouseId: chosenWh?.id || '',
-      assignedWarehouseName: chosenWh?.name || '',
+      assignedWarehouseId: target === 'WAREHOUSE' ? (chosenWh?.id || '') : '',
+      assignedWarehouseName: target === 'WAREHOUSE' ? (chosenWh?.name || '') : '',
       linkedOrderId,
       updatedAt: new Date().toISOString(),
     };
     devDb.save();
+
+    const portalDb = readPortalDb();
+    if (!Array.isArray(portalDb.orderFulfillments)) portalDb.orderFulfillments = [];
+    const existingFulfillmentIdx = portalDb.orderFulfillments.findIndex((f) => f.orderId === linkedOrderId);
+    if (target === 'WAREHOUSE' && chosenWh?.id) {
+      const fulfillmentRec = {
+        orderId: linkedOrderId,
+        sourceLocationId: chosenWh.id,
+        sourceLocationKind: 'WAREHOUSE' as const,
+        status: 'READY_FOR_DISPATCH' as const,
+        carrierMode: 'IN_HOUSE' as const,
+        updatedAt: new Date().toISOString(),
+        notes: `Routed from Procurement POP (${popOrder.trackingCode})`,
+      };
+      if (existingFulfillmentIdx >= 0) {
+        portalDb.orderFulfillments[existingFulfillmentIdx] = {
+          ...portalDb.orderFulfillments[existingFulfillmentIdx],
+          ...fulfillmentRec,
+        };
+      } else {
+        portalDb.orderFulfillments.unshift(fulfillmentRec);
+      }
+      writePortalDb(portalDb);
+    } else if (target === 'SUPER_ADMIN' && existingFulfillmentIdx >= 0) {
+      portalDb.orderFulfillments.splice(existingFulfillmentIdx, 1);
+      writePortalDb(portalDb);
+    }
 
     return NextResponse.json({
       success: true,

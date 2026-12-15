@@ -1406,7 +1406,7 @@ export function getFullPortalState() {
     pickupLocations: coreDb.pickupLocations || [],
   };
 
-  const popDeliverables = (coreDb.farmerProfiles || []).flatMap((fp: any) =>
+  const profilePopDeliverables = (coreDb.farmerProfiles || []).flatMap((fp: any) =>
     (fp.cropEntries || []).flatMap((ce: any) =>
       (ce.requirements || []).map((req: any, idx: number) => ({
         id: `pop-${fp.id}-${ce.id || idx}-${idx}`,
@@ -1424,6 +1424,40 @@ export function getFullPortalState() {
       }))
     )
   );
+
+  const routedPopDeliverables = rawOrders
+    .filter((ord: any) => {
+      const src = String(ord?.source || '').toUpperCase();
+      const notes = String(ord?.notes || '').toLowerCase();
+      return (src === 'POP' || notes.includes('package of practice')) && Boolean(ord?.assignedWarehouseId);
+    })
+    .flatMap((ord: any) => {
+      const fulfillment = db.orderFulfillments.find((f) => f.orderId === ord.id);
+      const whId = fulfillment?.sourceLocationId || ord.assignedWarehouseId || '';
+      const whName = whId ? getLocationName(db, whId) : ord.assignedWarehouseName || '';
+      const lineItems =
+        Array.isArray(ord.items) && ord.items.length > 0
+          ? ord.items
+          : (coreDb.orderItems || []).filter((oi: any) => oi.orderId === ord.id);
+      return lineItems.map((it: any, idx: number) => ({
+        id: `pop-ord-${ord.id}-${idx + 1}`,
+        orderId: ord.id,
+        orderNumber: ord.orderNumber || ord.id,
+        farmerName: ord.shippingAddress?.fullName || ord.customerName || 'Farmer',
+        farmerPhone: ord.shippingAddress?.mobile || ord.customerMobile || '',
+        village: ord.shippingAddress?.village || ord.shippingAddress?.district || '',
+        cropName: it.cropName || ord.crop || 'Package of Practice',
+        itemType: String(it.category || '').toLowerCase().includes('service') ? 'SERVICE' : 'PRODUCT',
+        itemName: it.productName || it.name || 'POP Product',
+        quantity: it.quantity || 1,
+        scheduledDate: (ord.createdAt || '').slice(0, 10),
+        assignedWarehouseId: whId,
+        assignedWarehouseName: whName,
+        status: ord.status || 'ASSIGNED_TO_WAREHOUSE',
+      }));
+    });
+
+  const popDeliverables = [...routedPopDeliverables, ...profilePopDeliverables];
 
   const enrichedAdjustmentLogs = (db.adjustmentLogs || []).slice(0, 500).map((log) => {
     const cv = catalogVariants.find(
