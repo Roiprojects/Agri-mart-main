@@ -368,7 +368,7 @@ export default function ProcurementPopOrdersPage() {
                           >
                             {warehouses.map((wh) => (
                               <option key={wh.id} value={wh.id}>
-                                {wh.name} ({wh.district})
+                                {wh.name}{wh.district ? ` (${wh.district})` : ''}
                               </option>
                             ))}
                           </select>

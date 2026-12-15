@@ -49,6 +49,7 @@ function isPopOriginOrder(order: any): boolean {
 function buildPopOrdersList(): UnifiedPopOrder[] {
   const raw = devDb.getRawData() as any;
   const orders: any[] = Array.isArray(raw.orders) ? raw.orders : [];
+  const allOrderItems: any[] = Array.isArray(raw.orderItems) ? raw.orderItems : [];
   const popForms: any[] = Array.isArray(raw.popForms) ? raw.popForms : [];
   const products: any[] = Array.isArray(raw.products) ? raw.products : [];
   const routingMap: Record<string, any> = raw.popOrderRouting || {};
@@ -74,13 +75,31 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
 
     const ship = ord.shippingAddress || ord.billingAddress || {};
     const routeMeta = routingMap[ord.id] || {};
-    const items: PopOrderLineItem[] = (Array.isArray(ord.items) ? ord.items : []).map((it: any) => ({
-      name: String(it.name || it.productName || 'Agri-Mart Item'),
-      category: 'Product / Material',
-      quantity: Number(it.quantity || 1),
-      unitPrice: Number(it.price || it.unitPrice || 0),
-      totalPrice: Number(it.totalPrice || (Number(it.price || 0) * Number(it.quantity || 1))),
-    }));
+    const rawLineItems =
+      Array.isArray(ord.items) && ord.items.length > 0
+        ? ord.items
+        : allOrderItems.filter((oi: any) => oi.orderId === ord.id);
+    const items: PopOrderLineItem[] = rawLineItems
+      .map((it: any) => {
+        const qty = Math.max(1, Number(it.quantity || 1));
+        const unitPrice = Number(it.unitPrice ?? it.price ?? 0);
+        const totalPrice = Number(it.totalPrice ?? unitPrice * qty);
+        return {
+          name: String(it.productName || it.name || it.title || '').trim(),
+          category: 'Product / Material' as const,
+          quantity: qty,
+          unitPrice,
+          totalPrice,
+        };
+      })
+      .filter((it: PopOrderLineItem) => Boolean(it.name) && it.unitPrice > 0 && it.totalPrice > 0);
+
+    // Strictly hide any order that has no added products with valid prices
+    if (items.length === 0 || Number(ord.totalAmount || 0) <= 0) {
+      continue;
+    }
+
+    const computedSubtotal = items.reduce((s, i) => s + i.totalPrice, 0);
 
     results.push({
       id: ord.id,
@@ -99,9 +118,9 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
       pinCode: ship.pincode || '',
       crop: ord.crop || 'Package of Practice',
       items,
-      subtotal: Number(ord.subtotal || ord.totalAmount || 0),
+      subtotal: Number(ord.subtotalAmount ?? ord.subtotal ?? computedSubtotal),
       deliveryFee: Number(ord.deliveryFee || 0),
-      totalAmount: Number(ord.totalAmount || 0),
+      totalAmount: Number(ord.totalAmount || computedSubtotal),
       paymentMethod: ord.paymentMethod || 'COD',
       paymentStatus: ord.paymentStatus || 'PENDING',
       routingTarget:
@@ -127,6 +146,7 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
       const val = String(rawVal || '').trim();
       if (!val || val.toLowerCase() === 'no' || val.toLowerCase() === 'none') return;
       const unitPrice = category === 'Product / Material' ? lookupProductPrice(val) : 0;
+      if (unitPrice <= 0) return;
       items.push({
         name: val,
         category,

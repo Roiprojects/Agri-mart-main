@@ -82,18 +82,6 @@
       "updatedAt": "2026-11-30T04:55:42.061Z"
     },
     {
-      "id": "749053b5-d279-43c9-9bf4-23e4438c2021",
-      "fullName": "Ramesh Gowda",
-      "email": "ramesh.gowda@gmail.com",
-      "mobileNumber": "9845190812",
-      "passwordHash": "scrypt$8350a377c7a4f1878b80c8a0aac4723b$4af5d118d03ba2cc42858b0a794eb9ddd8b671a358c6021a40058a8bf22ae24d52d0e66df4af6b5b1d3e0d43e4d6ec29285185236b9c4bdf4332f8dba398c9f8",
-      "role": "CUSTOMER",
-      "emailVerified": false,
-      "accountStatus": "ACTIVE",
-      "createdAt": "2026-12-01T05:27:58.620Z",
-      "updatedAt": "2026-12-01T05:27:58.620Z"
-    },
-    {
       "id": "a4f43923-3ef8-49e2-8ae8-bf95cb75ad6a",
       "fullName": "ravi",
       "email": "ravi12@gmail.com",
@@ -116,6 +104,18 @@
       "accountStatus": "ACTIVE",
       "createdAt": "2026-12-09T11:43:47.130Z",
       "updatedAt": "2026-12-09T11:43:47.130Z"
+    },
+    {
+      "id": "8408000c-8810-407b-962d-4ae9121e8496",
+      "fullName": "Sai Praneeth",
+      "email": "sai007@gmail.com",
+      "mobileNumber": "9632627525",
+      "passwordHash": "scrypt$3f1e3dfe6e735099fcc2bfdc04784751$8f3e94f1c7d26470cdd4aa2e07e6a9f4223b2adb8246fd83ffd68a1bdc53f005d284e949ead3e762f6645c8e0a6cb5202079c9b79298e68cc331d04b086b7215",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-12-14T05:32:34.846Z",
+      "updatedAt": "2026-12-14T05:32:34.846Z"
     }
   ],
   "sessions": [
@@ -198,16 +198,16 @@
       "createdAt": "2026-12-07T03:56:06.956Z"
     },
     {
-      "sessionId": "6db5f8a81c26521146e1ee8f3d0635416017b9047d80b909d1307704f4540bb3",
-      "userId": "c534ea88-f7f0-4c6b-9c10-f091e514cdf8",
-      "expiresAt": "2027-01-08T11:43:47.181Z",
-      "createdAt": "2026-12-09T11:43:47.182Z"
-    },
-    {
       "sessionId": "02621296ed82205ef2d341344c4e763c439c46bb6520f71aaf83dcad0d8c5d24",
       "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
       "expiresAt": "2026-12-11T05:20:22.218Z",
       "createdAt": "2026-12-10T05:20:22.219Z"
+    },
+    {
+      "sessionId": "f70be28f4b4fc18eb3450677dbbe89f567e1848dd57c45bd0ef25f4491e7a9d6",
+      "userId": "8408000c-8810-407b-962d-4ae9121e8496",
+      "expiresAt": "2027-01-13T05:32:34.929Z",
+      "createdAt": "2026-12-14T05:32:34.931Z"
     }
   ],
   "passwordResetTokens": [
@@ -300,6 +300,14 @@
       "expiresAt": "2026-12-10T11:43:47.179Z",
       "usedAt": null,
       "createdAt": "2026-12-09T11:43:47.180Z"
+    },
+    {
+      "id": "209cd6a1-5ce4-43ac-a532-c592bc59f0ad",
+      "userId": "8408000c-8810-407b-962d-4ae9121e8496",
+      "tokenHash": "eafe6b88cc7e4ab5574bf66e31734b145e8053ab928638c379adeca6211b98a6",
+      "expiresAt": "2026-12-15T05:32:34.925Z",
+      "usedAt": null,
+      "createdAt": "2026-12-14T05:32:34.928Z"
     }
   ],
   "loginOtps": [
