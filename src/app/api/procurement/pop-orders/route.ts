@@ -291,12 +291,12 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
     const orderId = String(body.id || '').trim();
-    const target = String(body.target || '').toUpperCase() as 'SUPER_ADMIN' | 'WAREHOUSE';
+    const target = String(body.target || '').toUpperCase() as 'SUPER_ADMIN' | 'WAREHOUSE' | 'CANCEL';
     const warehouseId = body.warehouseId ? String(body.warehouseId).trim() : '';
 
-    if (!orderId || (target !== 'SUPER_ADMIN' && target !== 'WAREHOUSE')) {
+    if (!orderId || (target !== 'SUPER_ADMIN' && target !== 'WAREHOUSE' && target !== 'CANCEL')) {
       return NextResponse.json(
-        { success: false, error: 'Valid order id and target (SUPER_ADMIN or WAREHOUSE) are required.' },
+        { success: false, error: 'Valid order id and target (SUPER_ADMIN, WAREHOUSE, or CANCEL) are required.' },
         { status: 400 }
       );
     }
@@ -313,6 +313,52 @@ export async function PATCH(request: NextRequest) {
     }
 
     const warehouses: any[] = Array.isArray(raw.warehouses) ? raw.warehouses : [];
+
+    if (target === 'CANCEL') {
+      const now = new Date().toISOString();
+      const linkedOrderId = popOrder.linkedOrderId;
+      if (linkedOrderId) {
+        const existingOrd = raw.orders.find((o: any) => o.id === linkedOrderId);
+        if (existingOrd) {
+          existingOrd.status = 'CANCELLED';
+          existingOrd.assignedWarehouseId = '';
+          existingOrd.assignedWarehouseName = '';
+          existingOrd.routedToSuperAdmin = false;
+          existingOrd.cancellationReason = String(body.reason || 'Cancelled / unassigned by Agronomist');
+          existingOrd.cancelledAt = now;
+          existingOrd.updatedAt = now;
+        }
+        const portalDb = readPortalDb();
+        if (Array.isArray(portalDb.orderFulfillments)) {
+          const idx = portalDb.orderFulfillments.findIndex((f) => f.orderId === linkedOrderId);
+          if (idx >= 0) {
+            portalDb.orderFulfillments[idx].status = 'CANCELLED';
+            portalDb.orderFulfillments[idx].updatedAt = now;
+            writePortalDb(portalDb);
+          }
+        }
+      }
+
+      raw.popOrderRouting[orderId] = {
+        routingTarget: 'PENDING',
+        assignedWarehouseId: '',
+        assignedWarehouseName: '',
+        linkedOrderId: '',
+        cancelledAt: now,
+        updatedAt: now,
+      };
+      devDb.save();
+
+      return NextResponse.json({
+        success: true,
+        message: `Assignment cancelled for ${popOrder.orderNumber}. You can now reassign it to another warehouse or Super Admin.`,
+        routingTarget: 'PENDING',
+        assignedWarehouseId: '',
+        assignedWarehouseName: '',
+        linkedOrderId: '',
+      });
+    }
+
     let chosenWh = warehouseId ? warehouses.find((w) => w.id === warehouseId) : null;
     if (target === 'WAREHOUSE' && !chosenWh) {
       const assigned = assignNearestWarehouse(popOrder.pinCode || '581110', popOrder.district || 'Haveri');
@@ -431,6 +477,7 @@ export async function PATCH(request: NextRequest) {
         sourceLocationKind: 'WAREHOUSE' as const,
         status: 'READY_FOR_DISPATCH' as const,
         carrierMode: 'IN_HOUSE' as const,
+        legs: [],
         updatedAt: new Date().toISOString(),
         notes: `Routed from Procurement POP (${popOrder.trackingCode})`,
       };

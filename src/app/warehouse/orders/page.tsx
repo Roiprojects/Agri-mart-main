@@ -642,6 +642,21 @@ export default function OrdersDispatchModulePage() {
                         >
                           Dispatch &amp; Challan
                         </WmsButton>
+                        {pop.orderId && pop.status !== 'CANCELLED' && (
+                          <WmsButton
+                            variant="danger"
+                            size="sm"
+                            onClick={() => {
+                              setCancelReasonInput('');
+                              setCancelModalOrder({
+                                id: pop.orderId,
+                                orderNumber: pop.orderNumber || pop.id,
+                              });
+                            }}
+                          >
+                            Cancel Order
+                          </WmsButton>
+                        )}
                       </td>
                     </tr>
                   ))}

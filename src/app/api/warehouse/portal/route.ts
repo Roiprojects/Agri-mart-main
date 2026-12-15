@@ -2361,7 +2361,7 @@ export async function POST(request: NextRequest) {
             syncCoreWarehouseStock(ful.sourceLocationId, row.productId, row.variantId, row.onHand, row.reserved);
           }
           // Cancel unpicked transfer groups
-          for (const leg of ful.legs) {
+          for (const leg of ful.legs || []) {
             if (leg.transferId && leg.groupId) {
               const trf = db.transfers.find((t) => t.id === leg.transferId);
               const grp = trf?.groups.find((g) => g.id === leg.groupId);
@@ -2390,15 +2390,33 @@ export async function POST(request: NextRequest) {
         ful.updatedAt = now;
       }
 
-      const core = readDb();
-      const ord = core.orders.find((o) => o.id === orderId);
+      const core = readDb() as any;
+      const ord = core.orders.find((o: any) => o.id === orderId);
       if (ord) {
         ord.status = 'CANCELLED';
+        ord.assignedWarehouseId = '';
+        ord.assignedWarehouseName = '';
         ord.cancellationReason = cleanReason;
         ord.cancelledAt = now;
         ord.updatedAt = now;
-        writeDb(core);
       }
+      if (core.popOrderRouting && typeof core.popOrderRouting === 'object') {
+        for (const [popKey, routeVal] of Object.entries<any>(core.popOrderRouting)) {
+          if (routeVal && routeVal.linkedOrderId === orderId) {
+            core.popOrderRouting[popKey] = {
+              ...routeVal,
+              routingTarget: 'PENDING',
+              assignedWarehouseId: '',
+              assignedWarehouseName: '',
+              linkedOrderId: '',
+              cancelledByWarehouse: true,
+              cancellationReason: cleanReason,
+              updatedAt: now,
+            };
+          }
+        }
+      }
+      writeDb(core);
 
       writePortalDb(db);
       return NextResponse.json({
