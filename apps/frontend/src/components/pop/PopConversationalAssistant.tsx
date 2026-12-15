@@ -454,47 +454,6 @@ export function PopConversationalAssistant({
             </p>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSummaryPanel((prev) => !prev)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition cursor-pointer ${
-              showSummaryPanel
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            {showSummaryPanel ? (
-              <PanelRightClose className="w-3.5 h-3.5" />
-            ) : (
-              <PanelRightOpen className="w-3.5 h-3.5" />
-            )}
-            <span>Collected ({answeredCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleFullForm}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5 text-emerald-700" />
-            <span className="hidden sm:inline">
-              {showFullForm ? 'Hide Full Form' : 'Full Form & Schedule'}
-            </span>
-            <span className="sm:hidden">{showFullForm ? 'Hide Form' : 'Form'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleNewChat}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer"
-            title="Start a new POP conversation"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">New Chat</span>
-          </button>
-        </div>
       </div>
 
       {/* Slim Continuous Progress Bar */}

@@ -29,8 +29,8 @@ export default function PackageOfPracticePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-agri-cream py-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4 print:hidden">
+    <div className="min-h-screen bg-agri-cream py-4">
+      <div className="w-full max-w-full px-3 sm:px-5 lg:px-6 mb-3 print:hidden">
         <Breadcrumbs items={breadcrumbItems} />
       </div>
 
