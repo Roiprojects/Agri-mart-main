@@ -178,6 +178,23 @@ export interface PopSubmissionRecord {
 
 const DEFAULT_POP_FORMS: PopSubmissionRecord[] = [];
 
+const DUMMY_SOIL_FILENAMES = new Set([
+  'Koppa_Plot142_SoilReport.pdf',
+  'Sidlaghatta_Plot215_SoilReport.pdf',
+]);
+
+function getSharedDbPaths(): string[] {
+  const cwd = process.cwd();
+  const candidates = [
+    path.resolve(cwd, 'data', 'dev-database.json'),
+    path.resolve(cwd, '..', 'backend', 'data', 'dev-database.json'),
+    path.resolve(cwd, '..', 'frontend', 'data', 'dev-database.json'),
+    path.resolve(cwd, 'apps', 'backend', 'data', 'dev-database.json'),
+    path.resolve(cwd, 'apps', 'frontend', 'data', 'dev-database.json'),
+  ];
+  return Array.from(new Set(candidates));
+}
+
 const globalPopCache = globalThis as unknown as {
   __popLastMtimeMs?: number;
   __popNormalized?: boolean;
