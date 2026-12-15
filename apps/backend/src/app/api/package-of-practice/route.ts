@@ -178,6 +178,136 @@ export interface PopSubmissionRecord {
 
 const DEFAULT_POP_FORMS: PopSubmissionRecord[] = [];
 
+const globalPopCache = globalThis as unknown as {
+  __popLastMtimeMs?: number;
+  __popNormalized?: boolean;
+  __popSaveTimer?: ReturnType<typeof setTimeout> | null;
+};
+
+function syncFromSharedDisk(): any {
+  const raw = devDb.getRawData() as any;
+  let maxMtime = 0;
+  let newestPath: string | null = null;
+
+  for (const dbPath of getSharedDbPaths()) {
+    try {
+      const stat = fs.statSync(dbPath);
+      if (stat.mtimeMs > maxMtime) {
+        maxMtime = stat.mtimeMs;
+        newestPath = dbPath;
+      }
+    } catch {
+      // ignore missing candidate paths
+    }
+  }
+
+  if (
+    newestPath &&
+    maxMtime > (globalPopCache.__popLastMtimeMs || 0)
+  ) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(newestPath, 'utf-8'));
+      if (Array.isArray(parsed.popForms) && parsed.popForms.length > 0) {
+        raw.popForms = parsed.popForms;
+        globalPopCache.__popNormalized = false;
+      }
+      if (Array.isArray(parsed.customSoilTypes)) {
+        raw.customSoilTypes = parsed.customSoilTypes;
+      }
+      if (parsed.lastBackendUpdatedPopId) {
+        raw.lastBackendUpdatedPopId = parsed.lastBackendUpdatedPopId;
+      }
+      globalPopCache.__popLastMtimeMs = maxMtime;
+    } catch {
+      // ignore read error
+    }
+  }
+  return raw;
+}
+
+function saveToSharedDisk(): void {
+  const raw = devDb.getRawData() as any;
+  globalPopCache.__popLastMtimeMs = Date.now() + 2000;
+  globalPopCache.__popNormalized = true;
+  devDb.save();
+
+  if (globalPopCache.__popSaveTimer) {
+    clearTimeout(globalPopCache.__popSaveTimer);
+  }
+  globalPopCache.__popSaveTimer = setTimeout(async () => {
+    for (const dbPath of getSharedDbPaths()) {
+      try {
+        if (fs.existsSync(dbPath)) {
+          const content = await fs.promises.readFile(dbPath, 'utf-8');
+          const parsed = JSON.parse(content);
+          parsed.popForms = raw.popForms;
+          parsed.customSoilTypes = raw.customSoilTypes || [];
+          if (raw.lastBackendUpdatedPopId !== undefined) {
+            parsed.lastBackendUpdatedPopId = raw.lastBackendUpdatedPopId;
+          }
+          if (Array.isArray(raw.farmerProfiles)) {
+            parsed.farmerProfiles = raw.farmerProfiles;
+          }
+          await fs.promises.writeFile(dbPath, JSON.stringify(parsed, null, 2), 'utf-8');
+        }
+      } catch {
+        // ignore write errors on non-existent candidate dirs
+      }
+    }
+    globalPopCache.__popLastMtimeMs = Date.now();
+  }, 25);
+}
+
+function stripDummySoilReports(rec: any): boolean {
+  let modified = false;
+  if (
+    rec.soilReportFileName &&
+    DUMMY_SOIL_FILENAMES.has(rec.soilReportFileName) &&
+    !rec.soilReportFileData
+  ) {
+    rec.soilReportFileName = '';
+    modified = true;
+  }
+  if (rec.cropLifecycleMap && typeof rec.cropLifecycleMap === 'object') {
+    for (const key of Object.keys(rec.cropLifecycleMap)) {
+      const lc = rec.cropLifecycleMap[key];
+      if (
+        lc &&
+        lc.soilReportFileName &&
+        DUMMY_SOIL_FILENAMES.has(lc.soilReportFileName) &&
+        !lc.soilReportFileData
+      ) {
+        lc.soilReportFileName = '';
+        modified = true;
+      }
+    }
+  }
+  if (Array.isArray(rec.additionalCrops)) {
+    for (const ac of rec.additionalCrops) {
+      if (
+        ac &&
+        ac.soilReportFileName &&
+        DUMMY_SOIL_FILENAMES.has(ac.soilReportFileName) &&
+        !ac.soilReportFileData &&
+        !ac.lifecycleData?.soilReportFileData
+      ) {
+        ac.soilReportFileName = '';
+        modified = true;
+      }
+      if (
+        ac?.lifecycleData &&
+        ac.lifecycleData.soilReportFileName &&
+        DUMMY_SOIL_FILENAMES.has(ac.lifecycleData.soilReportFileName) &&
+        !ac.lifecycleData.soilReportFileData
+      ) {
+        ac.lifecycleData.soilReportFileName = '';
+        modified = true;
+      }
+    }
+  }
+  return modified;
+}
+
 function getPopFormsList(): PopSubmissionRecord[] {
   const raw = syncFromSharedDisk();
   if (!raw.popForms || !Array.isArray(raw.popForms)) {
