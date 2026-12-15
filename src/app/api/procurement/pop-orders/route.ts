@@ -35,6 +35,7 @@ export interface UnifiedPopOrder {
   paymentMethod: string;
   paymentStatus: string;
   routingTarget: 'PENDING' | 'SUPER_ADMIN' | 'WAREHOUSE';
+  orderType?: 'PRODUCT' | 'RENTAL' | 'SERVICE';
   assignedWarehouseId?: string;
   assignedWarehouseName?: string;
   linkedOrderId?: string;
@@ -158,6 +159,7 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
       routingTarget:
         routeMeta.routingTarget ||
         (ord.routedToSuperAdmin ? 'SUPER_ADMIN' : ord.assignedWarehouseId ? 'WAREHOUSE' : 'PENDING'),
+      orderType: routeMeta.orderType || ord.orderType || 'PRODUCT',
       assignedWarehouseId: routeMeta.assignedWarehouseId || ord.assignedWarehouseId,
       assignedWarehouseName: routeMeta.assignedWarehouseName || ord.assignedWarehouseName,
       linkedOrderId: ord.id,
@@ -212,6 +214,12 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
     const routeMeta = routingMap[pop.id] || {};
     const subtotal = items.reduce((s, i) => s + i.totalPrice, 0);
 
+    const inferredOrderType: 'PRODUCT' | 'RENTAL' | 'SERVICE' = items.some((i) => i.category === 'Equipment / Rental')
+      ? 'RENTAL'
+      : items.some((i) => i.category === 'Service')
+        ? 'SERVICE'
+        : 'PRODUCT';
+
     results.push({
       id: pop.id,
       orderNumber: pop.trackingCode || pop.slNo || pop.id,
@@ -237,6 +245,7 @@ function buildPopOrdersList(): UnifiedPopOrder[] {
       paymentMethod: 'POP Order',
       paymentStatus: routeMeta.linkedOrderId ? 'CONFIRMED' : 'PENDING',
       routingTarget: routeMeta.routingTarget || 'PENDING',
+      orderType: routeMeta.orderType || inferredOrderType,
       assignedWarehouseId: routeMeta.assignedWarehouseId,
       assignedWarehouseName: routeMeta.assignedWarehouseName,
       linkedOrderId: routeMeta.linkedOrderId,
@@ -253,12 +262,15 @@ export async function GET(request: NextRequest) {
     const id = searchParams.get('id');
     const raw = devDb.getRawData() as any;
     const popOrders = buildPopOrdersList();
-    const warehouses = (Array.isArray(raw.warehouses) ? raw.warehouses : []).map((w: any) => ({
-      id: w.id,
-      name: w.name,
-      district: w.district || '',
-      type: w.type || 'WAREHOUSE',
-    }));
+    const warehouses = (Array.isArray(raw.warehouses) ? raw.warehouses : [])
+      .filter((w: any) => w.tier === 'MAIN' || w.id === 'wh-hubballi')
+      .map((w: any) => ({
+        id: w.id,
+        name: w.name,
+        district: w.district || '',
+        type: w.type || 'WAREHOUSE',
+        tier: w.tier || 'MAIN',
+      }));
 
     if (id) {
       const found = popOrders.find((o) => o.id === id || o.orderNumber === id || o.linkedOrderId === id);
@@ -293,6 +305,11 @@ export async function PATCH(request: NextRequest) {
     const orderId = String(body.id || '').trim();
     const target = String(body.target || '').toUpperCase() as 'SUPER_ADMIN' | 'WAREHOUSE' | 'CANCEL';
     const warehouseId = body.warehouseId ? String(body.warehouseId).trim() : '';
+    const rawOrderType = String(body.orderType || '').toUpperCase();
+    const resolvedOrderType: 'PRODUCT' | 'RENTAL' | 'SERVICE' | '' =
+      rawOrderType === 'RENTAL' || rawOrderType === 'SERVICE' || rawOrderType === 'PRODUCT'
+        ? (rawOrderType as 'PRODUCT' | 'RENTAL' | 'SERVICE')
+        : '';
 
     if (!orderId || (target !== 'SUPER_ADMIN' && target !== 'WAREHOUSE' && target !== 'CANCEL')) {
       return NextResponse.json(
@@ -359,11 +376,21 @@ export async function PATCH(request: NextRequest) {
       });
     }
 
-    let chosenWh = warehouseId ? warehouses.find((w) => w.id === warehouseId) : null;
-    if (target === 'WAREHOUSE' && !chosenWh) {
-      const assigned = assignNearestWarehouse(popOrder.pinCode || '581110', popOrder.district || 'Haveri');
-      chosenWh = assigned.assignedWarehouse;
-    }
+    const mainWarehouses = warehouses.filter((w) => w.tier === 'MAIN' || w.id === 'wh-hubballi');
+    let chosenWh =
+      (warehouseId ? mainWarehouses.find((w) => w.id === warehouseId) : null) ||
+      mainWarehouses[0] ||
+      warehouses[0] ||
+      null;
+
+    const finalOrderType: 'PRODUCT' | 'RENTAL' | 'SERVICE' =
+      resolvedOrderType || popOrder.orderType || 'PRODUCT';
+    const channelLabel =
+      finalOrderType === 'RENTAL'
+        ? 'Rental Product'
+        : finalOrderType === 'SERVICE'
+          ? 'Rental Service'
+          : 'Shop Product';
 
     let linkedOrderId = popOrder.linkedOrderId;
     if (!linkedOrderId) {
@@ -387,8 +414,8 @@ export async function PATCH(request: NextRequest) {
         id: newOrdId,
         orderNumber: newOrdNumber,
         source: 'POP',
-        orderType: 'PRODUCT',
-        originLabel: 'Package of Practice',
+        orderType: finalOrderType,
+        originLabel: `Package of Practice · ${channelLabel}`,
         popRecordId: popOrder.popRecordId || popOrder.id,
         trackingCode: popOrder.trackingCode,
         userId: `usr-pop-${popOrder.customerMobile || Date.now()}`,
@@ -426,7 +453,8 @@ export async function PATCH(request: NextRequest) {
       const existingOrd = raw.orders.find((o: any) => o.id === linkedOrderId);
       if (existingOrd) {
         existingOrd.source = existingOrd.source || 'POP';
-        existingOrd.originLabel = existingOrd.originLabel || 'Package of Practice';
+        existingOrd.orderType = finalOrderType;
+        existingOrd.originLabel = `Package of Practice · ${channelLabel}`;
         existingOrd.routedToSuperAdmin = target === 'SUPER_ADMIN';
         if (target === 'WAREHOUSE' && chosenWh) {
           existingOrd.assignedWarehouseId = chosenWh.id;
@@ -460,6 +488,7 @@ export async function PATCH(request: NextRequest) {
 
     raw.popOrderRouting[orderId] = {
       routingTarget: target,
+      orderType: finalOrderType,
       assignedWarehouseId: target === 'WAREHOUSE' ? (chosenWh?.id || '') : '',
       assignedWarehouseName: target === 'WAREHOUSE' ? (chosenWh?.name || '') : '',
       linkedOrderId,

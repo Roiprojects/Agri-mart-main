@@ -50,6 +50,7 @@ interface UnifiedPopOrder {
   paymentMethod: string;
   paymentStatus: string;
   routingTarget: 'PENDING' | 'SUPER_ADMIN' | 'WAREHOUSE';
+  orderType?: 'PRODUCT' | 'RENTAL' | 'SERVICE';
   assignedWarehouseId?: string;
   assignedWarehouseName?: string;
   linkedOrderId?: string;
@@ -66,6 +67,7 @@ export default function ProcurementPopOrdersPage() {
   const [orders, setOrders] = useState<UnifiedPopOrder[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [selectedWhMap, setSelectedWhMap] = useState<Record<string, string>>({});
+  const [orderTypeMap, setOrderTypeMap] = useState<Record<string, 'PRODUCT' | 'RENTAL' | 'SERVICE'>>({});
   const [loading, setLoading] = useState(true);
   const [routingId, setRoutingId] = useState<string | null>(null);
   const [reassigningId, setReassigningId] = useState<string | null>(null);
@@ -91,6 +93,15 @@ export default function ProcurementPopOrdersPage() {
             return next;
           });
         }
+        setOrderTypeMap((prev) => {
+          const next = { ...prev };
+          for (const o of json.orders || []) {
+            if (!next[o.id]) {
+              next[o.id] = o.orderType || 'PRODUCT';
+            }
+          }
+          return next;
+        });
       }
     } finally {
       setLoading(false);
@@ -114,6 +125,7 @@ export default function ProcurementPopOrdersPage() {
         body: JSON.stringify({
           id: order.id,
           target,
+          orderType: target !== 'CANCEL' ? (orderTypeMap[order.id] || order.orderType || 'PRODUCT') : undefined,
           warehouseId: target === 'WAREHOUSE' ? selectedWhMap[order.id] : undefined,
         }),
       });
@@ -250,6 +262,13 @@ export default function ProcurementPopOrdersPage() {
                       <Sprout className="w-3 h-3" />
                       {order.crop}
                     </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">
+                      {order.orderType === 'RENTAL'
+                        ? 'Rental Product'
+                        : order.orderType === 'SERVICE'
+                          ? 'Rental Service'
+                          : 'Shop Product'}
+                    </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -384,6 +403,21 @@ export default function ProcurementPopOrdersPage() {
                           </>
                         ) : (
                           <>
+                            <select
+                              value={orderTypeMap[order.id] || order.orderType || 'PRODUCT'}
+                              onChange={(e) =>
+                                setOrderTypeMap((prev) => ({
+                                  ...prev,
+                                  [order.id]: e.target.value as 'PRODUCT' | 'RENTAL' | 'SERVICE',
+                                }))
+                              }
+                              className="px-2.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-xs font-bold text-indigo-900 outline-none"
+                            >
+                              <option value="PRODUCT">Assign as: Shop Product</option>
+                              <option value="RENTAL">Assign as: Rental Product</option>
+                              <option value="SERVICE">Assign as: Rental Service</option>
+                            </select>
+
                             <button
                               type="button"
                               disabled={routingId === order.id}

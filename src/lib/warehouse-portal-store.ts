@@ -1493,8 +1493,43 @@ export function getFullPortalState() {
     vendorOutbounds: db.vendorOutbounds || [],
     orders,
     rentalProducts: coreDb.rentalProducts || [],
-    rentalBookings: coreDb.rentalBookings || [],
-    serviceRequests: coreDb.serviceRequests || [],
+    rentalBookings: [
+      ...(coreDb.rentalBookings || []),
+      ...rawOrders
+        .filter((ord: any) => String(ord?.source || '').toUpperCase() === 'POP' && ord?.orderType === 'RENTAL' && ord?.assignedWarehouseId && ord?.status !== 'CANCELLED')
+        .map((ord: any) => ({
+          id: `pop-rb-${ord.id}`,
+          bookingNumber: ord.orderNumber || ord.id,
+          productTitle: (ord.items || []).map((i: any) => i.productName || i.name).join(', ') || 'POP Rental Equipment',
+          customerName: ord.shippingAddress?.fullName || ord.customerName || 'Farmer',
+          customerMobile: ord.shippingAddress?.mobile || ord.customerMobile || '',
+          village: ord.shippingAddress?.village || ord.shippingAddress?.district || '',
+          address: ord.shippingAddress?.addressLine || '',
+          assignedWarehouseId: ord.assignedWarehouseId,
+          assignedWarehouseName: ord.assignedWarehouseName || getLocationName(db, ord.assignedWarehouseId),
+          status: ord.status || 'ASSIGNED_TO_WAREHOUSE',
+          startDate: (ord.createdAt || '').slice(0, 10),
+          endDate: (ord.createdAt || '').slice(0, 10),
+          totalAmount: ord.totalAmount || 0,
+        })),
+    ],
+    serviceRequests: [
+      ...(coreDb.serviceRequests || []),
+      ...rawOrders
+        .filter((ord: any) => String(ord?.source || '').toUpperCase() === 'POP' && ord?.orderType === 'SERVICE' && ord?.assignedWarehouseId && ord?.status !== 'CANCELLED')
+        .map((ord: any) => ({
+          id: `pop-sr-${ord.id}`,
+          bookingNumber: ord.orderNumber || ord.id,
+          serviceName: (ord.items || []).map((i: any) => i.productName || i.name).join(', ') || 'POP Rental Service',
+          customerName: ord.shippingAddress?.fullName || ord.customerName || 'Farmer',
+          customerMobile: ord.shippingAddress?.mobile || ord.customerMobile || '',
+          village: ord.shippingAddress?.village || ord.shippingAddress?.district || '',
+          address: ord.shippingAddress?.addressLine || '',
+          assignedWarehouseId: ord.assignedWarehouseId,
+          assignedWarehouseName: ord.assignedWarehouseName || getLocationName(db, ord.assignedWarehouseId),
+          status: ord.status || 'ASSIGNED_TO_WAREHOUSE',
+        })),
+    ],
     popDeliverables,
     orderFulfillments: db.orderFulfillments,
     exceptions: db.exceptions,
