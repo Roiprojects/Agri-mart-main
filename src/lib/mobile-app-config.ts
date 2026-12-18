@@ -54,8 +54,8 @@ export const DEFAULT_MOBILE_APP_CONFIG: MobileAppConfig = {
   forceUpdate: false,
   releaseNotes:
     'Initial Agri-Mart Mega Android release synced with the shared Agri-Mart backend — includes Storefront, Conversational Package of Practice AI Chat, Driver OTP Handover, Warehouse, and Franchisee Portals.',
-  serverUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.agrimart.in',
-  localServerUrl: 'http://localhost:3001',
+  serverUrl: process.env.NEXT_PUBLIC_SITE_URL || 'http://192.168.1.5:3001',
+  localServerUrl: 'http://192.168.1.5:3001',
   useSameBackend: true,
   maintenanceMode: false,
   maintenanceMessage:
