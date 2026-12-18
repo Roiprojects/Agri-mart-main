@@ -112,8 +112,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-agri-border shadow-subtle">
       {/* Main Bar: Logo, Location Selector, Prominent Search, Quick Actions */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20 gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4">
           {/* Logo — Flips between English & Kannada logo every time user hovers */}
           <Link
             href="/"
@@ -123,7 +123,7 @@ export default function Header() {
             title="Hover to flip between English & Kannada Logo"
           >
             <div
-              className="relative w-48 sm:w-56 md:w-64 h-12 sm:h-14 md:h-16 transition-transform duration-700 ease-in-out"
+              className="relative w-32 sm:w-52 md:w-64 h-10 sm:h-14 md:h-16 transition-transform duration-700 ease-in-out"
               style={{
                 transformStyle: 'preserve-3d',
                 transform: `rotateY(${logoFlipCount * 180}deg)`,
@@ -173,8 +173,8 @@ export default function Header() {
             <DeliveryLocationSelector />
           </div>
 
-          {/* Prominent Search Bar */}
-          <div className="flex-1 max-w-xl mx-1 sm:mx-2">
+          {/* Prominent Search Bar (Desktop/Tablet) */}
+          <div className="hidden md:block flex-1 min-w-0 max-w-xl mx-2">
             <form onSubmit={handleSearch} className="relative w-full">
               <input
                 type="text"
@@ -422,6 +422,26 @@ export default function Header() {
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
+        </div>
+
+        {/* Mobile Full-Width Search Bar */}
+        <div className="md:hidden pb-2.5">
+          <form onSubmit={handleSearch} className="relative w-full">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search seeds, tools, fertilizers..."
+              className="w-full pl-9 pr-16 py-2 text-xs rounded-full border border-agri-border bg-agri-cream/60 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agri-green focus:bg-white transition"
+            />
+            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-agri-secondary" />
+            <button
+              type="submit"
+              className="absolute right-1 top-1 bottom-1 bg-agri-green hover:bg-agri-green-dark text-white text-[11px] font-bold px-3 rounded-full transition"
+            >
+              Go
+            </button>
+          </form>
         </div>
       </div>
 

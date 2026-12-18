@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { SITE_CONFIG } from '@/lib/config';
@@ -10,6 +10,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-sans',
   weight: ['400', '500', '600', '700', '800'],
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://www.${SITE_CONFIG.domain}`),
