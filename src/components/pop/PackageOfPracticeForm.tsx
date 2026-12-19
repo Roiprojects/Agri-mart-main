@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ClipboardList,
   CheckCircle2,
@@ -41,8 +42,19 @@ import CropConfirmationModal from '@/components/crop/CropConfirmationModal';
 import { FieldCameraCaptureModal, CropSummaryItem, CapturedPhotoItem, sanitizeFieldPhotos } from '@/components/pop/FieldCameraCaptureModal';
 import { CROP_VARIETIES_BY_CATEGORY, ALL_CROP_VARIETIES } from '@/lib/crop-varieties';
 import { useAuth } from '@/lib/auth-client';
+import { readUserCart, writeUserCart } from '@/lib/cart-storage';
 import { validatePhoneNumber, validateEmailOptional, validatePinCode, validatePinCodeOptional } from '@/lib/validation';
 import { PopConversationalAssistant } from '@/components/pop/PopConversationalAssistant';
+
+export interface ScheduleProductItem {
+  id: string;
+  name: string;
+  slug?: string;
+  price: number;
+  image?: string;
+  sku?: string;
+  mandatory: boolean;
+}
 
 export interface ScheduleRow {
   id: string;
@@ -61,6 +73,7 @@ export interface ScheduleRow {
   harvestingSchedule: string;
   keyProblem: string;
   recommendedSolution: string;
+  activityProducts?: Record<string, ScheduleProductItem[]>;
 }
 
 export interface CropLifecycleData {
@@ -1231,7 +1244,37 @@ const EMPTY_FORM_DATA = {
 };
 
 export default function PackageOfPracticeForm() {
+  const router = useRouter();
   const { user, isLoggedIn, isLoading: authLoading, logout, login } = useAuth();
+  const [ignoredScheduleProducts, setIgnoredScheduleProducts] = useState<Record<string, boolean>>({});
+
+  const handleBuyScheduleProduct = (prod: ScheduleProductItem) => {
+    if (!isLoggedIn || !user?.id) {
+      router.push('/login?redirect=/package-of-practice');
+      return;
+    }
+    const currentCart = readUserCart<any>(user.id);
+    const existingIdx = currentCart.findIndex((item: any) => item.id === prod.id);
+    const nextCart =
+      existingIdx >= 0
+        ? currentCart.map((item: any, idx: number) =>
+            idx === existingIdx ? { ...item, quantity: Number(item.quantity || 1) + 1 } : item
+          )
+        : [
+            ...currentCart,
+            {
+              id: prod.id,
+              name: prod.name,
+              slug: prod.slug || prod.id,
+              price: Number(prod.price || 0),
+              image: prod.image || '/images/products/default.png',
+              sku: prod.sku || prod.id,
+              quantity: 1,
+            },
+          ];
+    writeUserCart(user.id, nextCart);
+    router.push('/checkout');
+  };
 
   // Active Menu Section on Left Sidebar:
   // 'form' -> 1. Farmer's Data
@@ -2583,23 +2626,73 @@ export default function PackageOfPracticeForm() {
   // Districts filtered strictly by the currently selected State
   const availableStateDistricts = STATE_DISTRICTS_MAP[formData.state] || [];
 
-  // When a particular person logs in, prefill ONLY if that person has filled data earlier.
-  // When signed out (!user), keep the entire Package of Practice page completely fresh and empty.
+  const popDraftKey = `agrimart_pop_session_draft_v1_${user?.id || 'guest'}`;
+  const isDraftReadyRef = React.useRef(false);
+
+  const restorePopDraftFromStorage = (key: string): boolean => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed?.formData && typeof parsed.formData === 'object') {
+        setFormData({ ...EMPTY_FORM_DATA, ...parsed.formData });
+      }
+      if (parsed?.activeTab) setActiveTab(parsed.activeTab);
+      if (parsed?.formStep) setFormStep(parsed.formStep);
+      if (typeof parsed?.showFullForm === 'boolean') setShowFullForm(parsed.showFullForm);
+      if (Array.isArray(parsed?.schedule) && parsed.schedule.length > 0) setSchedule(parsed.schedule);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Persist half-filled form & active tab/step across page navigation and refreshes; cleared only on New / Reset / Submit
   useEffect(() => {
+    if (typeof window === 'undefined' || authLoading || !isDraftReadyRef.current || isLockedAfterSave || submissionSuccess) return;
+    try {
+      localStorage.setItem(
+        popDraftKey,
+        JSON.stringify({
+          formData,
+          activeTab,
+          formStep,
+          showFullForm,
+          schedule,
+          savedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [authLoading, popDraftKey, formData, activeTab, formStep, showFullForm, schedule, isLockedAfterSave, submissionSuccess]);
+
+  // When a particular person logs in, prefill ONLY if that person has filled data earlier (or restore half-filled localStorage draft).
+  useEffect(() => {
+    if (authLoading) return;
     if (typeof window !== 'undefined') {
       localStorage.removeItem('agrimart_pop_draft_v2');
     }
 
     if (!user) {
-      setFormData({ ...EMPTY_FORM_DATA });
-      setSelectedLifecycleCropId('primary');
-      setCropLifecycleMap({});
-      setCropExtraLifecycleStagesMap({});
-      setSchedule(POP_PRESETS.Maize.schedule);
-      setSubmissionSuccess(false);
-      setSubmissionId('');
+      const restored = restorePopDraftFromStorage('agrimart_pop_session_draft_v1_guest');
+      if (!restored) {
+        setFormData({ ...EMPTY_FORM_DATA });
+        setSelectedLifecycleCropId('primary');
+        setCropLifecycleMap({});
+        setCropExtraLifecycleStagesMap({});
+        setSchedule(POP_PRESETS.Maize.schedule);
+        setSubmissionSuccess(false);
+        setSubmissionId('');
+      }
+      isDraftReadyRef.current = true;
       return;
     }
+
+    // Immediately restore any half-filled local draft for this user while checking server
+    const hasLocalDraft = restorePopDraftFromStorage(`agrimart_pop_session_draft_v1_${user.id}`);
+    isDraftReadyRef.current = true;
 
     let cancelled = false;
     const checkUserPreviousSubmission = async () => {
@@ -2620,7 +2713,7 @@ export default function PackageOfPracticeForm() {
 
         if (cancelled) return;
 
-        if (json.success && (json.lastBackendUpdatedRecord || json.record)) {
+        if (!hasLocalDraft && json.success && (json.lastBackendUpdatedRecord || json.record)) {
           const rec = json.lastBackendUpdatedRecord || json.record;
           const primarySavedLc = (rec as any).cropLifecycleMap?.primary || {};
           const primarySoilFileName =
@@ -2955,7 +3048,7 @@ export default function PackageOfPracticeForm() {
           } else if (rec.crop && POP_PRESETS[rec.crop]) {
             setSchedule(POP_PRESETS[rec.crop].schedule);
           }
-        } else {
+        } else if (!hasLocalDraft) {
           // User has NOT filled data earlier -> keep all fields completely empty
           const isTableActive =
             json.globalPopTableEnabled !== undefined ? Boolean(json.globalPopTableEnabled) : true;
@@ -3319,6 +3412,9 @@ export default function PackageOfPracticeForm() {
       setShowReviewPreview(false);
       setIsLockedAfterSave(true);
       setSubmissionSuccess(true);
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(popDraftKey);
+      }
     } catch (err: any) {
       alert(err?.message || 'Network error while submitting form.');
     } finally {
@@ -3332,6 +3428,9 @@ export default function PackageOfPracticeForm() {
 
   const handleReset = () => {
     if (confirm('Are you sure you want to clear all form entries?')) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(popDraftKey);
+      }
       setFormData({ ...EMPTY_FORM_DATA });
       setSelectedLifecycleCropId('primary');
       setCropLifecycleMap({});
@@ -3502,141 +3601,181 @@ export default function PackageOfPracticeForm() {
       )}
 
       {/* ===================================================================== */}
-      {/* LEFT SIDEBAR NAVBAR + MAIN WORKSPACE (Chat AI & Form Format)          */}
+      {/* LEFT SIDEBAR NAVBAR + MAIN WORKSPACE (POP & Farmer Life Cycle)        */}
       {/* ===================================================================== */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <aside className="w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-emerald-200/90 shadow-sm p-3.5 space-y-2 lg:sticky lg:top-6 print:hidden">
-          <div className="px-2 pb-1.5 border-b border-slate-100">
-            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
-              Package of Practice Menu
+        <aside className="w-full lg:w-72 shrink-0 bg-white rounded-2xl border border-emerald-200/90 shadow-sm p-4 space-y-4 lg:sticky lg:top-6 print:hidden">
+          <div className="pb-2 border-b border-slate-100 flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-900">
+              Package of Practice
+            </span>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              AI + Forms
             </span>
           </div>
 
-          {/* 1. Package of Practice Chat AI */}
-          <button
-            type="button"
-            onClick={() => setShowFullForm(false)}
-            className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 transition cursor-pointer ${
-              !showFullForm
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'bg-emerald-50/70 text-emerald-950 hover:bg-emerald-100'
-            }`}
-          >
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span className="text-left">Package of Practice Chat AI</span>
-          </button>
+          {/* PILLAR 1: PACKAGE OF PRACTICE CHAT AI + FARMER FORM */}
+          <div className="space-y-3">
+            {/* Row 1: Chat AI + Compact Half-Size New Chat */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(false);
+                }}
+                className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition cursor-pointer ${
+                  !showFullForm
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 border border-emerald-200/70'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="text-left leading-tight truncate">Package of Practice Chat AI</span>
+              </button>
 
-          {/* 2. New Chat */}
-          <button
-            type="button"
-            onClick={() => {
-              setShowFullForm(false);
-              setNewChatSignal((n) => n + 1);
-            }}
-            className="w-full px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 flex items-center gap-2.5 transition cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            <span>+ New Chat</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(false);
+                  setNewChatSignal((n) => n + 1);
+                }}
+                title="Start New POP Chat"
+                className="shrink-0 px-2.5 py-2.5 rounded-xl text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 flex items-center gap-1 transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>New</span>
+              </button>
+            </div>
 
-          {/* 3. Form Format + Sub-sections */}
-          <div className="pt-2 border-t border-slate-100 space-y-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setShowFullForm(true);
-                setActiveTab('form');
-              }}
-              className={`w-full px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2.5 transition cursor-pointer ${
-                showFullForm && activeTab !== 'lifecycle'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-              }`}
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              <span>Form Format</span>
-            </button>
-
-            <div className="pl-2.5 space-y-1 border-l-2 border-emerald-200 ml-3">
+            {/* Row 2: Main Button 1 — Farmer Form + Sub-sections */}
+            <div className="space-y-1.5">
               <button
                 type="button"
                 onClick={() => {
                   setShowFullForm(true);
                   setActiveTab('form');
-                  setFormStep(1);
                 }}
-                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
-                  showFullForm && activeTab === 'form' && formStep === 1
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 transition cursor-pointer ${
+                  showFullForm && activeTab !== 'lifecycle'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                 }`}
               >
-                <ClipboardList className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
-                <span>Farmer Details</span>
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>Farmer Form</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowFullForm(true);
-                  setActiveTab('form');
-                  setFormStep(2);
-                }}
-                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
-                  showFullForm && activeTab === 'form' && formStep === 2
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Tractor className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-                <span>Crop Details &amp; Requirements</span>
-              </button>
+              <div className="pl-2.5 space-y-1 border-l-2 border-emerald-200 ml-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFullForm(true);
+                    setActiveTab('form');
+                    setFormStep(1);
+                  }}
+                  className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                    showFullForm && activeTab === 'form' && formStep === 1
+                      ? 'bg-emerald-100 text-emerald-950'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <ClipboardList className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                  <span>Farmer Details</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowFullForm(true);
-                  setActiveTab('pop');
-                }}
-                className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
-                  showFullForm && activeTab === 'pop'
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Sprout className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
-                <span>POP Schedules</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFullForm(true);
+                    setActiveTab('form');
+                    setFormStep(2);
+                  }}
+                  className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                    showFullForm && activeTab === 'form' && formStep === 2
+                      ? 'bg-emerald-100 text-emerald-950'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <Tractor className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                  <span>Crop Details &amp; Requirements</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFullForm(true);
+                    setActiveTab('pop');
+                  }}
+                  className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                    showFullForm && activeTab === 'pop'
+                      ? 'bg-emerald-100 text-emerald-950'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <Sprout className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                  <span>POP Schedules</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* 4. Separate Farmer Lifecycle Button */}
-          <div className="pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => {
-                setShowFullForm(true);
-                setActiveTab('lifecycle');
-              }}
-              className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 border transition cursor-pointer ${
-                showFullForm && activeTab === 'lifecycle'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                  : 'bg-amber-50/70 text-amber-950 border-amber-200 hover:bg-amber-100'
-              }`}
-            >
-              <Activity className="w-4 h-4 shrink-0" />
-              <span>Farmer Lifecycle</span>
-            </button>
+          {/* PILLAR 2: FARMER LIFE CYCLE (VIEW ONLY) */}
+          <div className="pt-4 border-t border-slate-200 space-y-3">
+            {/* Main Button 2 — Farmer Life Cycle + Sub-sections */}
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullForm(true);
+                  setActiveTab('lifecycle');
+                }}
+                className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 border transition cursor-pointer ${
+                  showFullForm && activeTab === 'lifecycle'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                    : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
+                }`}
+              >
+                <Activity className="w-4 h-4 shrink-0" />
+                <span>Farmer Life Cycle</span>
+              </button>
+
+              <div className="pl-2.5 space-y-1 border-l-2 border-amber-300 ml-3">
+                {[
+                  { label: 'Visit & Advisory', icon: ClipboardList },
+                ].map((sub) => {
+                  const SubIcon = sub.icon;
+                  return (
+                    <button
+                      key={sub.label}
+                      type="button"
+                      onClick={() => {
+                        setShowFullForm(true);
+                        setActiveTab('lifecycle');
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg text-xs font-bold text-left flex items-center gap-2 transition cursor-pointer ${
+                        showFullForm && activeTab === 'lifecycle'
+                          ? 'text-amber-950 hover:bg-amber-50'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                      <span>{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </aside>
 
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Conversational AI Assistant — stays mounted so switching to Form Format & back preserves chat & continues where you left off */}
-          <div className={showFullForm ? 'hidden' : 'block'}>
+          {/* POP Conversational AI Assistant — stays mounted so switching preserves chat */}
+          <div className={!showFullForm ? 'block' : 'hidden'}>
             <PopConversationalAssistant
               formData={formData}
               setFormData={setFormData}
               isLoggedIn={isLoggedIn}
+              signedInUser={user}
               newChatSignal={newChatSignal}
               onOpenReview={() => setShowReviewPreview(true)}
               onConfirmSave={handleConfirmSave}
@@ -3645,6 +3784,9 @@ export default function PackageOfPracticeForm() {
               submissionId={submissionId}
               onPrint={handlePrint}
               onResetAll={() => {
+                if (typeof window !== 'undefined') {
+                  localStorage.removeItem(popDraftKey);
+                }
                 setFormData({ ...EMPTY_FORM_DATA });
                 setSelectedLifecycleCropId('primary');
                 setCropLifecycleMap({});
@@ -3657,7 +3799,9 @@ export default function PackageOfPracticeForm() {
                 setActiveCropTab('primary');
               }}
               showFullForm={showFullForm}
-              onToggleFullForm={() => setShowFullForm((prev) => !prev)}
+              onToggleFullForm={() => {
+                setShowFullForm((prev) => !prev);
+              }}
               onOpenScheduleTab={() => {
                 setShowFullForm(true);
                 setActiveTab('pop');
@@ -6344,27 +6488,75 @@ export default function PackageOfPracticeForm() {
                         )}
                       </td>
 
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.soilPrep}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.manuring}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.irrigation}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.weedingSchedule}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.sprayingSchedule}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.maintenanceSchedule}
-                      </td>
-                      <td className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed">
-                        {row.harvestingSchedule}
-                      </td>
+                      {(['soilPrep', 'manuring', 'irrigation', 'weedingSchedule', 'sprayingSchedule', 'maintenanceSchedule', 'harvestingSchedule'] as const).map((colKey) => {
+                        const attached = Array.isArray(row.activityProducts?.[colKey])
+                          ? row.activityProducts![colKey]
+                          : [];
+                        return (
+                          <td key={colKey} className="p-3 border-r border-agri-border/60 text-[11px] text-slate-700 leading-relaxed space-y-2">
+                            <div>{row[colKey]}</div>
+                            {attached.length > 0 && (
+                              <div className="space-y-1.5 pt-1">
+                                {attached.map((prod) => {
+                                  const ignoreKey = `${row.id}:${colKey}:${prod.id}`;
+                                  if (!prod.mandatory && ignoredScheduleProducts[ignoreKey]) return null;
+                                  return (
+                                    <div
+                                      key={prod.id}
+                                      className={`p-2 rounded-xl border space-y-1.5 ${
+                                        prod.mandatory
+                                          ? 'bg-amber-50/70 border-amber-300'
+                                          : 'bg-slate-50 border-slate-200'
+                                      }`}
+                                    >
+                                      <div className="flex items-start justify-between gap-1.5">
+                                        <span className="font-bold text-[11px] text-slate-900 leading-tight">
+                                          {prod.name}
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
+                                            prod.mandatory
+                                              ? 'bg-rose-600 text-white'
+                                              : 'bg-slate-200 text-slate-700'
+                                          }`}
+                                        >
+                                          {prod.mandatory ? 'Mandatory' : 'Optional'}
+                                        </span>
+                                      </div>
+                                      <div className="text-[11px] font-extrabold text-emerald-800">
+                                        ₹{Number(prod.price || 0).toLocaleString('en-IN')}
+                                      </div>
+                                      <div className="flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleBuyScheduleProduct(prod)}
+                                          className="flex-1 py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold cursor-pointer transition"
+                                        >
+                                          Buy Now
+                                        </button>
+                                        {!prod.mandatory && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setIgnoredScheduleProducts((prev) => ({
+                                                ...prev,
+                                                [ignoreKey]: true,
+                                              }))
+                                            }
+                                            className="py-1 px-2 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[10px] font-bold cursor-pointer transition"
+                                          >
+                                            Ignore
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="p-3 bg-emerald-50/40 text-[11px] leading-relaxed space-y-1.5">
                         <div>
                           <span className="font-bold text-rose-700">Problem: </span>

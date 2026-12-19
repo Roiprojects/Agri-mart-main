@@ -16,7 +16,9 @@
           "password": "driver@123",
           "isActive": true
         }
-      ]
+      ],
+      "city": "Hubballi",
+      "state": "Karnataka"
     },
     {
       "warehouseId": "wh-dharwad",
@@ -91,7 +93,7 @@
       "id": "staff-wh-mgr-01",
       "name": "Suresh Patil",
       "email": "main.manager@agrimart.in",
-      "mobile": "9480100002",
+      "mobile": "+91 94481 22334",
       "status": "ACTIVE",
       "assignments": [
         {
@@ -4235,6 +4237,15 @@
     }
   ],
   "orderFulfillments": [
+    {
+      "orderId": "ord-pop-1797336693699",
+      "sourceLocationId": "wh-hubballi",
+      "sourceLocationKind": "WAREHOUSE",
+      "status": "READY_FOR_DISPATCH",
+      "carrierMode": "IN_HOUSE",
+      "updatedAt": "2026-12-15T12:11:33.780Z",
+      "notes": "Routed from Procurement POP (CDF-2026-2609)"
+    },
     {
       "orderId": "ord-1796619245424",
       "orderNumber": "AGM-2026-7969",

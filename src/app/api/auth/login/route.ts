@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from '@/lib/auth-server';
 import { validatePhoneNumber } from '@/lib/validation';
+import { syncFarmerLoginAccount } from '@/lib/farmer-account-sync';
 
 export async function POST(request: NextRequest) {
   try {
@@ -116,6 +117,14 @@ export async function POST(request: NextRequest) {
     }
 
     clearLoginRateLimit(rateKey);
+    syncFarmerLoginAccount({
+      id: user.id,
+      username: user.mobileNumber || user.email || user.fullName,
+      name: user.fullName,
+      mobile: user.mobileNumber,
+      email: user.email,
+      password,
+    });
     const { rawSessionToken, csrfToken, expiresAt } = await createSession(user.id, rememberMe);
 
     const response = NextResponse.json({

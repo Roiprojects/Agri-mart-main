@@ -30,6 +30,13 @@ interface PopConversationalAssistantProps {
   formData: Record<string, any>;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
   isLoggedIn: boolean;
+  signedInUser?: {
+    fullName?: string;
+    name?: string;
+    mobileNumber?: string;
+    phone?: string;
+    email?: string;
+  } | null;
   newChatSignal?: number;
   onOpenReview: () => void;
   onConfirmSave: () => Promise<void> | void;
@@ -80,12 +87,12 @@ const SECTION_FIELDS: {
       { key: 'farmerId', label: 'Farmer ID' },
       { key: 'date', label: 'Registration Date' },
       { key: 'language', label: 'Preferred Language' },
-      { key: 'pinCode', label: 'PIN Code' },
+      { key: 'address', label: 'Address' },
       { key: 'villagePanchayat', label: 'Village / Panchayat' },
+      { key: 'pinCode', label: 'PIN Code' },
       { key: 'taluk', label: 'Taluk' },
       { key: 'district', label: 'District' },
       { key: 'state', label: 'State' },
-      { key: 'address', label: 'Address' },
       { key: 'surveyNumber', label: 'Survey Number' },
       { key: 'jobWorkLocation', label: 'Job Work Location' },
       { key: 'acres', label: 'Total Acres' },
@@ -169,6 +176,7 @@ export function PopConversationalAssistant({
   formData,
   setFormData,
   isLoggedIn,
+  signedInUser = null,
   newChatSignal = 0,
   onOpenReview,
   onConfirmSave,
@@ -194,19 +202,31 @@ export function PopConversationalAssistant({
   const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [showSummaryPanel, setShowSummaryPanel] = useState(true);
+  const [awaitingSignInConfirm, setAwaitingSignInConfirm] = useState(false);
+  const [editingSignInInline, setEditingSignInInline] = useState(false);
+  const [inlineName, setInlineName] = useState('');
+  const [inlineMobile, setInlineMobile] = useState('');
+  const [inlineEmail, setInlineEmail] = useState('');
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'init-0',
       sender: 'bot',
-      text: 'Namaskara! I’m your **Agri-Mart Package of Practice Assistant**. I’ll ask you simple questions one by one and collect all your farm and crop details automatically.\n\nOnly **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question anytime.\n\nTo start, **what is the farmer’s full name?**',
-      time: timeNow(),
+      text: 'Namaskara! I’m your **Agri-Mart Package of Practice Assistant**. I’ll ask you simple questions one by one and collect all your farm and crop details automatically.\n\nOnly **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question anytime.\n\n**What is your name?**',
+      time: 'Now',
     },
   ]);
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const hasHydratedPrefillRef = useRef(false);
+  const hasPromptedSignInRef = useRef(false);
+  const restoredChatKeyRef = useRef<string>('');
   const lastNewChatSignalRef = useRef(newChatSignal);
+
+  const signedInName = String(signedInUser?.fullName || signedInUser?.name || '').trim();
+  const signedInMobile = String(signedInUser?.mobileNumber || signedInUser?.phone || '').replace(/\D/g, '').slice(-10);
+  const signedInEmail = String(signedInUser?.email || '').trim();
+  const chatDraftKey = `agrimart_pop_chat_draft_v1_${signedInName || signedInMobile ? (signedInMobile || signedInName) : 'guest'}`;
 
   // Smooth scroll inside the chat container (doesn't jump the whole page unexpectedly)
   useEffect(() => {
@@ -242,6 +262,110 @@ export function PopConversationalAssistant({
     }
   }, [formData?.id, formData?.name, formData?.mobileNumber, formData?.crop]);
 
+  // Restore half-filled chat session from localStorage across page navigation & refreshes
+  useEffect(() => {
+    if (typeof window === 'undefined' || restoredChatKeyRef.current === chatDraftKey) return;
+    restoredChatKeyRef.current = chatDraftKey;
+    try {
+      const raw = localStorage.getItem(chatDraftKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved?.messages) && saved.messages.length > 0) {
+          hasPromptedSignInRef.current = true;
+          setMessages(saved.messages);
+          if (saved.currentStepKey) setCurrentStepKey(saved.currentStepKey);
+          if (saved.currentQuestion !== undefined) setCurrentQuestion(saved.currentQuestion);
+          if (Array.isArray(saved.skippedKeys)) setSkippedKeys(saved.skippedKeys);
+          if (typeof saved.addCropMode === 'boolean') setAddCropMode(saved.addCropMode);
+          if (typeof saved.addCropStepIndex === 'number') setAddCropStepIndex(saved.addCropStepIndex);
+          if (saved.addCropDraft) setAddCropDraft(saved.addCropDraft);
+          if (Array.isArray(saved.quickOptions)) setQuickOptions(saved.quickOptions);
+          if (typeof saved.isComplete === 'boolean') setIsComplete(saved.isComplete);
+          if (typeof saved.awaitingSignInConfirm === 'boolean') setAwaitingSignInConfirm(saved.awaitingSignInConfirm);
+          if (saved.formDataSnapshot && typeof saved.formDataSnapshot === 'object') {
+            setFormData((prev: any) => {
+              const merged = { ...prev };
+              for (const [k, v] of Object.entries(saved.formDataSnapshot)) {
+                if (v !== undefined && v !== null && String(v).trim() !== '' && !String(merged[k] || '').trim()) {
+                  merged[k] = v;
+                }
+              }
+              return merged;
+            });
+          }
+          return;
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [chatDraftKey]);
+
+  // Persist chat session to localStorage whenever messages or step changes
+  useEffect(() => {
+    if (typeof window === 'undefined' || restoredChatKeyRef.current !== chatDraftKey) return;
+    if (messages.length <= 1 && awaitingSignInConfirm) return;
+    if (messages.length <= 1 && currentStepKey === 'name' && !String(formData?.name || '').trim()) return;
+    try {
+      localStorage.setItem(
+        chatDraftKey,
+        JSON.stringify({
+          messages,
+          currentStepKey,
+          currentQuestion,
+          skippedKeys,
+          addCropMode,
+          addCropStepIndex,
+          addCropDraft,
+          quickOptions,
+          isComplete,
+          awaitingSignInConfirm,
+          formDataSnapshot: formData,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    chatDraftKey,
+    messages,
+    currentStepKey,
+    currentQuestion,
+    skippedKeys,
+    addCropMode,
+    addCropStepIndex,
+    addCropDraft,
+    quickOptions,
+    isComplete,
+    awaitingSignInConfirm,
+    formData,
+  ]);
+
+  // Prompt signed-in users whether to reuse their sign-in Name & Mobile Number on fresh chat
+  useEffect(() => {
+    if (hasPromptedSignInRef.current || hasHydratedPrefillRef.current) return;
+    if (!isLoggedIn || !signedInName || !signedInMobile) return;
+    if (formData?.id || (String(formData?.name || '').trim() && String(formData?.mobileNumber || '').trim())) return;
+
+    hasPromptedSignInRef.current = true;
+    setAwaitingSignInConfirm(true);
+    setEditingSignInInline(false);
+    setInlineName(signedInName);
+    setInlineMobile(signedInMobile);
+    setInlineEmail(signedInEmail);
+    setQuickOptions(['Confirm / Yes — Use Same Details', 'No — Enter Different']);
+    const emailLine = signedInEmail ? `\n• **Email ID:** ${signedInEmail}` : '';
+    setMessages([
+      {
+        id: `signin-confirm-${Date.now()}`,
+        sender: 'bot',
+        text: `Namaskara! I’m your **Agri-Mart Package of Practice Assistant**.\n\n**What is your name?**\nShould I proceed with the profile details you mentioned while creating your account, or would you like to change them?\n• **Name:** ${signedInName}\n• **Mobile Number:** ${signedInMobile}${emailLine}`,
+        options: ['Confirm / Yes — Use Same Details', 'No — Enter Different'],
+        time: timeNow(),
+      },
+    ]);
+  }, [isLoggedIn, signedInName, signedInMobile, signedInEmail, formData?.id, formData?.name, formData?.mobileNumber]);
+
   const allTrackedKeys = SECTION_FIELDS.flatMap((s) => s.fields);
 
   // If the user filled the current field manually in Form Format, automatically advance to the next unanswered question
@@ -260,10 +384,30 @@ export function PopConversationalAssistant({
       }
     }
   }, [formData, currentStepKey, skippedKeys, isSending, addCropMode, editingKey]);
-  const answeredCount = allTrackedKeys.filter((f) =>
+  const extraCropFieldsCount = SECTION_FIELDS[1].fields.length + SECTION_FIELDS[2].fields.length;
+  const savedExtraCrops = Array.isArray(formData.additionalCrops) ? formData.additionalCrops : [];
+  const extraAnsweredCount =
+    savedExtraCrops.reduce(
+      (sum: number, c: any) =>
+        sum +
+        [...SECTION_FIELDS[1].fields, ...SECTION_FIELDS[2].fields].filter((f) =>
+          Boolean(String(c?.[f.key] ?? (f.key === 'currentCropStage' ? c?.cropStage : '') ?? '').trim())
+        ).length,
+      0
+    ) +
+    (addCropMode
+      ? [...SECTION_FIELDS[1].fields, ...SECTION_FIELDS[2].fields].filter((f) =>
+          Boolean(String(addCropDraft?.[f.key] || '').trim())
+        ).length
+      : 0);
+  const primaryAnsweredCount = allTrackedKeys.filter((f) =>
     Boolean(String(formData[f.key] || '').trim())
   ).length;
-  const totalCount = allTrackedKeys.length;
+  const answeredCount = primaryAnsweredCount + extraAnsweredCount;
+  const totalCount =
+    allTrackedKeys.length +
+    savedExtraCrops.length * extraCropFieldsCount +
+    (addCropMode ? extraCropFieldsCount : 0);
   const progressPercent = isComplete
     ? 100
     : Math.min(99, Math.round(((answeredCount + skippedKeys.length) / totalCount) * 100));
@@ -277,6 +421,8 @@ export function PopConversationalAssistant({
     message?: string;
     targetKey?: string;
     userBubbleText?: string;
+    overrideFormData?: Record<string, any>;
+    overrideStepKey?: string;
   }) => {
     if (isSending) return;
     if (!isLoggedIn) {
@@ -311,13 +457,13 @@ export function PopConversationalAssistant({
           action: payload.action || 'CHAT',
           message: payload.message || '',
           targetKey: payload.targetKey,
-          currentStepKey,
+          currentStepKey: payload.overrideStepKey || currentStepKey,
           editingKey,
           skippedKeys,
           addCropMode,
           addCropStepIndex,
           addCropDraft,
-          currentFormData: formData,
+          currentFormData: payload.overrideFormData || formData,
         }),
       });
       const data = await res.json();
@@ -376,6 +522,58 @@ export function PopConversationalAssistant({
   const handleSend = (raw?: string) => {
     const text = (raw ?? inputVal).trim();
     if (!text || isSending) return;
+
+    if (awaitingSignInConfirm) {
+      const lower = text.toLowerCase();
+      const isAccept =
+        lower.startsWith('confirm') ||
+        lower.startsWith('ok') ||
+        lower.startsWith('yes') ||
+        lower === 'y' ||
+        lower.includes('use same');
+      const isDecline =
+        lower.startsWith('no') ||
+        lower.startsWith('cancel') ||
+        lower === 'n' ||
+        lower.includes('different');
+
+      if (isAccept && signedInName && signedInMobile) {
+        setAwaitingSignInConfirm(false);
+        setQuickOptions([]);
+        setInputVal('');
+        const nextFormData = {
+          ...formData,
+          name: signedInName,
+          mobileNumber: signedInMobile,
+          ...(signedInEmail ? { emailId: signedInEmail } : {}),
+        };
+        setFormData(nextFormData);
+        callChatApi({
+          action: 'CHAT',
+          message: signedInEmail || signedInMobile,
+          userBubbleText: `Confirm — Use ${signedInName} (${signedInMobile}${signedInEmail ? `, ${signedInEmail}` : ''})`,
+          overrideFormData: nextFormData,
+          overrideStepKey: signedInEmail ? 'emailId' : 'mobileNumber',
+        });
+        return;
+      }
+
+      if (isDecline) {
+        setAwaitingSignInConfirm(false);
+        setEditingSignInInline(true);
+        setInlineName(signedInName);
+        setInlineMobile(signedInMobile);
+        setInlineEmail(signedInEmail);
+        setQuickOptions([]);
+        setInputVal('');
+        return;
+      }
+
+      // If user typed their name directly instead of clicking Confirm/No, accept it as their name
+      setAwaitingSignInConfirm(false);
+      setQuickOptions([]);
+    }
+
     callChatApi({ action: 'CHAT', message: text, userBubbleText: text });
   };
 
@@ -458,6 +656,9 @@ export function PopConversationalAssistant({
   };
 
   const handleNewChat = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(chatDraftKey);
+    }
     hasHydratedPrefillRef.current = true;
     setCurrentStepKey('name');
     setCurrentQuestion(INITIAL_QUESTION);
@@ -472,14 +673,35 @@ export function PopConversationalAssistant({
     if (onResetAll) {
       onResetAll();
     }
-    setMessages([
-      {
-        id: `init-${Date.now()}`,
-        sender: 'bot',
-        text: 'Started a fresh Package of Practice chat! Only **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question.\n\n**What is the farmer’s full name?**',
-        time: timeNow(),
-      },
-    ]);
+    if (isLoggedIn && signedInName && signedInMobile) {
+      setAwaitingSignInConfirm(true);
+      setEditingSignInInline(false);
+      setInlineName(signedInName);
+      setInlineMobile(signedInMobile);
+      setInlineEmail(signedInEmail);
+      setQuickOptions(['Confirm / Yes — Use Same Details', 'No — Enter Different']);
+      const emailLine = signedInEmail ? `\n• **Email ID:** ${signedInEmail}` : '';
+      setMessages([
+        {
+          id: `init-${Date.now()}`,
+          sender: 'bot',
+          text: `Started a fresh Package of Practice chat!\n\n**What is your name?**\nShould I proceed with the profile details you mentioned while creating your account, or would you like to change them?\n• **Name:** ${signedInName}\n• **Mobile Number:** ${signedInMobile}${emailLine}`,
+          options: ['Confirm / Yes — Use Same Details', 'No — Enter Different'],
+          time: timeNow(),
+        },
+      ]);
+    } else {
+      setAwaitingSignInConfirm(false);
+      setQuickOptions([]);
+      setMessages([
+        {
+          id: `init-${Date.now()}`,
+          sender: 'bot',
+          text: 'Started a fresh Package of Practice chat! Only **Farmer Name** and **Mobile Number** are mandatory — you can skip any other question.\n\n**What is your name?**',
+          time: timeNow(),
+        },
+      ]);
+    }
   };
 
   useEffect(() => {
@@ -602,16 +824,93 @@ export function PopConversationalAssistant({
                                   <span>{isCapturingGps ? 'Detecting GPS...' : 'Capture Current Location (GPS)'}</span>
                                 </button>
                               )}
-                              {quickOptions.map((opt) => (
+                              {(m.options && m.options.length > 0 ? m.options : quickOptions).map((opt) => (
                                 <button
                                   key={opt}
                                   type="button"
                                   onClick={() => handleSend(opt)}
-                                  className="px-3.5 py-1.5 rounded-full bg-white hover:bg-emerald-700 hover:text-white hover:border-emerald-700 text-slate-800 border border-slate-300 text-xs font-semibold transition shadow-2xs cursor-pointer"
+                                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition shadow-2xs cursor-pointer border ${
+                                    opt.startsWith('Confirm')
+                                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700 font-bold'
+                                      : opt.startsWith('No')
+                                      ? 'bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border-rose-300 font-bold'
+                                      : 'bg-white hover:bg-emerald-700 hover:text-white hover:border-emerald-700 text-slate-800 border-slate-300'
+                                  }`}
                                 >
                                   {opt}
                                 </button>
                               ))}
+                            </div>
+                          )}
+
+                          {isLoggedIn && isLatestBot && editingSignInInline && (
+                            <div className="mt-2 bg-white border border-emerald-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs max-w-md">
+                              <div className="text-xs font-extrabold text-emerald-900">
+                                Edit Name, Mobile Number &amp; Email ID
+                              </div>
+                              <input
+                                type="text"
+                                value={inlineName}
+                                onChange={(e) => setInlineName(e.target.value)}
+                                placeholder="Full Name *"
+                                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                              />
+                              <input
+                                type="tel"
+                                maxLength={10}
+                                value={inlineMobile}
+                                onChange={(e) => setInlineMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                placeholder="10-digit Mobile Number *"
+                                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                              />
+                              <input
+                                type="email"
+                                value={inlineEmail}
+                                onChange={(e) => setInlineEmail(e.target.value)}
+                                placeholder="Email ID (Optional)"
+                                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                              />
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  disabled={!inlineName.trim() || !/^[6-9]\d{9}$/.test(inlineMobile)}
+                                  onClick={() => {
+                                    const cleanName = inlineName.trim();
+                                    const cleanMobile = inlineMobile.trim();
+                                    const cleanEmail = inlineEmail.trim();
+                                    setEditingSignInInline(false);
+                                    setAwaitingSignInConfirm(false);
+                                    const nextFormData = {
+                                      ...formData,
+                                      name: cleanName,
+                                      mobileNumber: cleanMobile,
+                                      ...(cleanEmail ? { emailId: cleanEmail } : { emailId: '' }),
+                                    };
+                                    setFormData(nextFormData);
+                                    callChatApi({
+                                      action: 'CHAT',
+                                      message: cleanEmail || cleanMobile,
+                                      userBubbleText: `Updated Details: ${cleanName} (${cleanMobile}${cleanEmail ? `, ${cleanEmail}` : ''})`,
+                                      overrideFormData: nextFormData,
+                                      overrideStepKey: cleanEmail ? 'emailId' : 'mobileNumber',
+                                    });
+                                  }}
+                                  className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer transition"
+                                >
+                                  Save &amp; Continue
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingSignInInline(false);
+                                    setAwaitingSignInConfirm(true);
+                                    setQuickOptions(['Confirm / Yes — Use Same Details', 'No — Enter Different']);
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
                             </div>
                           )}
 
@@ -951,12 +1250,16 @@ export function PopConversationalAssistant({
                   Auto-saved live · Click any row to edit
                 </p>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
                 {answeredCount}/{totalCount}
               </span>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+              {(() => {
+                const isEditable = isLoggedIn;
+                return (
+                  <>
               {SECTION_FIELDS.map((group) => (
                 <div key={group.section} className="space-y-1.5">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
@@ -968,7 +1271,6 @@ export function PopConversationalAssistant({
                       const isActive =
                         !isComplete && (editingKey === f.key || currentStepKey === f.key);
                       const isSkipped = !val && skippedKeys.includes(f.key);
-                      const isEditable = isLoggedIn;
                       return (
                         <button
                           key={f.key}
@@ -1003,7 +1305,15 @@ export function PopConversationalAssistant({
                             </span>
                           </div>
                           {val ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              {isEditable && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-[10px] font-bold text-emerald-800">
+                                  <Pencil className="w-2.5 h-2.5" />
+                                  Edit
+                                </span>
+                              )}
+                            </div>
                           ) : isActive ? (
                             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
                           ) : null}
@@ -1014,24 +1324,116 @@ export function PopConversationalAssistant({
                 </div>
               ))}
 
-              {Array.isArray(formData.additionalCrops) && formData.additionalCrops.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 px-1">
-                    Additional Crops ({formData.additionalCrops.length})
-                  </div>
-                  {formData.additionalCrops.map((c: any, idx: number) => (
-                    <div
-                      key={c.id || idx}
-                      className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs"
-                    >
-                      <div className="font-bold text-emerald-950">{c.crop}</div>
-                      <div className="text-[11px] text-emerald-800">
-                        {[c.variety, c.cropAcreage, c.currentCropStage].filter(Boolean).join(' · ') || 'Added via chat'}
+              {Array.isArray(formData.additionalCrops) &&
+                formData.additionalCrops.map((c: any, idx: number) => {
+                  const cropNum = idx + 2;
+                  const cropFields = [
+                    ...SECTION_FIELDS[1].fields,
+                    ...SECTION_FIELDS[2].fields,
+                  ];
+                  return (
+                    <div key={c.id || idx} className="space-y-1.5 pt-2 border-t border-emerald-200/70">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 px-1 flex items-center justify-between">
+                        <span>Crop #{cropNum}: {c.crop || 'Added Crop'}</span>
+                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">
+                          Saved
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {cropFields.map((f) => {
+                          const rawVal = c[f.key] ?? (f.key === 'currentCropStage' ? c.cropStage : '');
+                          const val = String(rawVal || '').trim();
+                          return (
+                            <div
+                              key={`${c.id || idx}-${f.key}`}
+                              className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                                val
+                                  ? 'bg-emerald-50/50 border-emerald-200/80'
+                                  : 'bg-slate-50/60 border-slate-200/60'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <span className="block text-[10px] font-semibold text-slate-500">
+                                  {f.label}
+                                </span>
+                                <span
+                                  className={`block truncate mt-0.5 ${
+                                    val ? 'font-bold text-slate-900' : 'italic text-slate-400'
+                                  }`}
+                                >
+                                  {val || 'Skipped'}
+                                </span>
+                              </div>
+                              {val && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  ))}
+                  );
+                })}
+
+              {addCropMode && (
+                <div className="space-y-1.5 pt-2 border-t border-amber-200">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 px-1 flex items-center justify-between">
+                    <span>
+                      Crop #{(Array.isArray(formData.additionalCrops) ? formData.additionalCrops.length : 0) + 2}: In Progress
+                    </span>
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  </div>
+                  <div className="space-y-1">
+                    {[...SECTION_FIELDS[1].fields, ...SECTION_FIELDS[2].fields].map((f, fIdx) => {
+                      const val = String(addCropDraft[f.key] || '').trim();
+                      const isActive = currentQuestion?.key === f.key || (!currentQuestion && fIdx === addCropStepIndex);
+                      return (
+                        <div
+                          key={`draft-${f.key}`}
+                          className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                            isActive
+                              ? 'bg-amber-50 border-amber-300 ring-1 ring-amber-200'
+                              : val
+                              ? 'bg-emerald-50/50 border-emerald-200/80'
+                              : 'bg-slate-50/60 border-slate-200/60'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-semibold text-slate-500">
+                              {f.label}
+                            </span>
+                            <span
+                              className={`block truncate mt-0.5 ${
+                                val
+                                  ? 'font-bold text-slate-900'
+                                  : isActive
+                                  ? 'font-semibold text-amber-800'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {val || (isActive ? 'Asking now...' : 'Waiting...')}
+                            </span>
+                          </div>
+                          {val ? (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              {isEditable && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-[10px] font-bold text-emerald-800">
+                                  <Pencil className="w-2.5 h-2.5" />
+                                  Edit
+                                </span>
+                              )}
+                            </div>
+                          ) : isActive ? (
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Sidebar Footer Action */}

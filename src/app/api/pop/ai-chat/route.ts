@@ -64,13 +64,20 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     options: ['Kannada', 'English', 'Hindi', 'Telugu', 'Marathi'],
   },
   {
-    key: 'pinCode',
-    label: 'PIN Code',
+    key: 'gpsLocation',
+    label: 'GPS Location',
     section: 'Farmer Details',
     mandatory: false,
-    question: 'What is your farm’s 6-digit PIN code? I’ll auto-fill your village, taluk, district, and state from it.',
-    placeholder: 'e.g. 581110 (or click Skip)',
-    options: ['581110', '581106', '580026', '571401'],
+    question: 'Would you like to share your current farm **GPS Location**? Click **Capture Current Location (GPS)** below, or click **Skip** to type your address manually.',
+    placeholder: 'Click "Capture Current Location" or type coordinates (or Skip)',
+  },
+  {
+    key: 'address',
+    label: 'Address',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'Please type your farm address (house/plot, street, or landmark).',
+    placeholder: 'e.g. No. 48, Temple Street, Koppa Village',
   },
   {
     key: 'villagePanchayat',
@@ -79,6 +86,15 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     mandatory: false,
     question: 'Which village or panchayat is your farm located in?',
     placeholder: 'e.g. Koppa, Byadgi',
+  },
+  {
+    key: 'pinCode',
+    label: 'PIN Code',
+    section: 'Farmer Details',
+    mandatory: false,
+    question: 'What is your farm’s 6-digit PIN code? I’ll auto-fill your taluk, district, and state if needed.',
+    placeholder: 'e.g. 581110 (or click Skip)',
+    options: ['581110', '581106', '580026', '571401'],
   },
   {
     key: 'taluk',
@@ -105,22 +121,6 @@ export const POP_CHAT_FLOW: PopQuestionSpec[] = [
     question: 'Which state is your farm in?',
     placeholder: 'e.g. Karnataka',
     options: ['Karnataka', 'Maharashtra', 'Andhra Pradesh', 'Tamil Nadu', 'Telangana'],
-  },
-  {
-    key: 'gpsLocation',
-    label: 'GPS Location',
-    section: 'Farmer Details',
-    mandatory: false,
-    question: 'Would you like to share your current farm **GPS Location**? Click **Capture Current Location (GPS)** below, or click **Skip** to type your address manually.',
-    placeholder: 'Click "Capture Current Location" or type coordinates (or Skip)',
-  },
-  {
-    key: 'address',
-    label: 'Address',
-    section: 'Farmer Details',
-    mandatory: false,
-    question: 'Please type your farm address (house/plot, street, or landmark).',
-    placeholder: 'e.g. No. 48, Temple Street, Koppa Village',
   },
   {
     key: 'surveyNumber',
@@ -765,6 +765,19 @@ function deterministicExtract(
           validationError: 'Please enter the number of acres (for example, **2** or **5.5**), or click **Skip**.',
         };
       }
+      const enteredNum = parseFloat(numMatch[1]);
+      if (expectedKey === 'cropAcreage') {
+        const totalMatch = String(currentData.acres || '').match(/(\d+(?:\.\d+)?)/);
+        if (totalMatch) {
+          const totalNum = parseFloat(totalMatch[1]);
+          if (enteredNum > totalNum) {
+            return {
+              extracted,
+              validationError: `**${enteredNum} Acres** exceeds your Total Farm Acres (**${totalNum} Acres**). Please enter **${totalNum} Acres or less** so we don’t exceed your total farm area.`,
+            };
+          }
+        }
+      }
       extracted[expectedKey] = `${numMatch[1]} Acres`;
     } else if (expectedKey === 'currentCropStage') {
       extracted.currentCropStage = text;
@@ -913,6 +926,36 @@ export async function POST(request: NextRequest) {
         requestedKey === 'done' &&
         /^(yes|add|add crop|add another crop|another crop|\+ add)/i.test(message))
     ) {
+      const parseAcresVal = (v: any) => {
+        const m = String(v || '').match(/(\d+(?:\.\d+)?)/);
+        return m ? parseFloat(m[1]) : 0;
+      };
+      const totalFarmAcres = parseAcresVal(currentData.acres);
+      const usedAcres =
+        parseAcresVal(currentData.cropAcreage) +
+        (Array.isArray(currentData.additionalCrops)
+          ? currentData.additionalCrops.reduce((sum: number, c: any) => sum + parseAcresVal(c?.cropAcreage), 0)
+          : 0);
+      if (totalFarmAcres > 0 && usedAcres >= totalFarmAcres) {
+        const prog = computeProgress(currentData, skippedKeys);
+        return NextResponse.json({
+          success: true,
+          extractedFields: {},
+          capturedSummary: [],
+          reply: `All **${totalFarmAcres} Acres** of your farm are already allocated across your existing crop(s) (**${usedAcres} Acres** used). You can edit a crop’s acreage or Total Acres in **Collected Answers**, or click **Confirm & Save POP** now.`,
+          nextRequiredKey: 'done',
+          currentQuestion: null,
+          skippedKeys,
+          editingKey: null,
+          addCropMode: false,
+          addCropStepIndex: 0,
+          addCropDraft: {},
+          isComplete: true,
+          quickOptions: [],
+          ...prog,
+        });
+      }
+
       const first = ADD_CROP_STEPS[0];
       const prog = computeProgress(currentData, skippedKeys);
       return NextResponse.json({
@@ -985,7 +1028,62 @@ export async function POST(request: NextRequest) {
         if (!message) {
           return NextResponse.json({ success: false, error: 'Message is required.' }, { status: 400 });
         }
-        nextDraft[stepSpec.key] = message;
+        if (stepSpec.key === 'cropAcreage') {
+          const numMatch = message.match(/(\d+(?:\.\d+)?)/);
+          if (!numMatch) {
+            const prog = computeProgress(currentData, skippedKeys);
+            return NextResponse.json({
+              success: true,
+              extractedFields: {},
+              capturedSummary: [],
+              reply: 'Please enter a valid acreage number (for example, **1** or **2.5**), or click **Skip**.',
+              nextRequiredKey: 'add_crop',
+              currentQuestion: { ...stepSpec, section: 'Additional Crop & Requirements', mandatory: false },
+              skippedKeys,
+              editingKey: null,
+              addCropMode: true,
+              addCropStepIndex,
+              addCropDraft,
+              isComplete: false,
+              quickOptions: stepSpec.options || [],
+              ...prog,
+            });
+          }
+          const enteredAcres = parseFloat(numMatch[1]);
+          const parseAcresVal = (v: any) => {
+            const m = String(v || '').match(/(\d+(?:\.\d+)?)/);
+            return m ? parseFloat(m[1]) : 0;
+          };
+          const totalFarmAcres = parseAcresVal(currentData.acres);
+          const usedAcres =
+            parseAcresVal(currentData.cropAcreage) +
+            (Array.isArray(currentData.additionalCrops)
+              ? currentData.additionalCrops.reduce((sum: number, c: any) => sum + parseAcresVal(c?.cropAcreage), 0)
+              : 0);
+          if (totalFarmAcres > 0 && usedAcres + enteredAcres > totalFarmAcres) {
+            const remaining = Math.max(0, Number((totalFarmAcres - usedAcres).toFixed(2)));
+            const prog = computeProgress(currentData, skippedKeys);
+            return NextResponse.json({
+              success: true,
+              extractedFields: {},
+              capturedSummary: [],
+              reply: `**${enteredAcres} Acres** exceeds your remaining farm limit! Your Total Farm Acres is **${totalFarmAcres} Acres** and **${usedAcres} Acres** are already used (only **${remaining} Acres** remaining). Please re-enter **${remaining} Acres or less**.`,
+              nextRequiredKey: 'add_crop',
+              currentQuestion: { ...stepSpec, section: 'Additional Crop & Requirements', mandatory: false },
+              skippedKeys,
+              editingKey: null,
+              addCropMode: true,
+              addCropStepIndex,
+              addCropDraft,
+              isComplete: false,
+              quickOptions: remaining > 0 ? [`${remaining} Acres`] : [],
+              ...prog,
+            });
+          }
+          nextDraft[stepSpec.key] = `${numMatch[1]} Acres`;
+        } else {
+          nextDraft[stepSpec.key] = message;
+        }
       }
 
       const nextIdx = addCropStepIndex + 1;

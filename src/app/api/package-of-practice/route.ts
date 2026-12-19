@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { devDb } from '@/lib/dev-db';
-import { validatePhoneNumber, validateEmailOptional, validatePinCodeOptional } from '@/lib/validation';
+import { validatePhoneNumber, validateEmailOptional, validatePinCode, validatePinCodeOptional } from '@/lib/validation';
 
 export interface FarmerLoginAccount {
   id: string;
@@ -489,23 +489,27 @@ function attachAccountPasswordsToRecords(records: PopSubmissionRecord[]): PopSub
   const accounts = getFarmerLoginAccounts();
   return records.map((rec) => {
     const recPhone = (rec.mobileNumber || '').replace(/\D/g, '').slice(-10);
+    const recEmail = (rec.emailId || '').trim().toLowerCase();
     const recNameLower = (rec.name || '').trim().toLowerCase();
     const matchedAcc = accounts.find(
       (a) =>
         (rec.userId && a.id === rec.userId) ||
         (recPhone && a.mobile === recPhone) ||
+        (recEmail && String(a.email || '').trim().toLowerCase() === recEmail) ||
         (recNameLower &&
           (a.name.toLowerCase() === recNameLower || a.username.toLowerCase() === recNameLower))
     );
     const defaultUsername =
-      rec.loginUsername ||
       matchedAcc?.username ||
+      rec.loginUsername ||
       (rec.emailId ? rec.emailId.split('@')[0] : '') ||
       recPhone ||
       rec.name;
+    const isFallbackPw = !rec.loginPassword || /^Farmer@\d{4}$/.test(rec.loginPassword);
     const defaultPassword =
-      rec.loginPassword ||
+      (!isFallbackPw ? rec.loginPassword : '') ||
       matchedAcc?.password ||
+      rec.loginPassword ||
       `Farmer@${(recPhone || '1234').slice(-4)}`;
     return {
       ...rec,

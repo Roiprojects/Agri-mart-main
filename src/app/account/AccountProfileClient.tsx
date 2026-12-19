@@ -40,10 +40,10 @@ export default function AccountProfileClient({
   const router = useRouter();
   const [user, setUser] = useState<ProfileUser>(initialUser);
 
-  // Section edit toggles (default open so users can fill/save directly or toggle Edit/Cancel)
-  const [editingPersonal, setEditingPersonal] = useState(true);
-  const [editingEmail, setEditingEmail] = useState(true);
-  const [editingMobile, setEditingMobile] = useState(true);
+  // Section edit toggles — locked by default so SAVE never reappears on refresh until Edit + changes
+  const [editingPersonal, setEditingPersonal] = useState(false);
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [editingMobile, setEditingMobile] = useState(false);
 
   const [firstName, setFirstName] = useState(initialUser.firstName || '');
   const [lastName, setLastName] = useState(initialUser.lastName || '');
@@ -55,6 +55,13 @@ export default function AccountProfileClient({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [confirmAction, setConfirmAction] = useState<'deactivate' | 'delete' | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+
+  const isPersonalDirty =
+    firstName.trim() !== (user.firstName || '').trim() ||
+    lastName.trim() !== (user.lastName || '').trim() ||
+    (gender || '') !== (user.gender || '');
+  const isEmailDirty = email.trim() !== (user.email || '').trim();
+  const isMobileDirty = mobileNumber.trim() !== (user.mobileNumber || '').trim();
 
   const saveProfile = async (section: 'personal' | 'email' | 'mobile') => {
     setFeedback(null);
@@ -332,7 +339,16 @@ export default function AccountProfileClient({
               <h2 className="text-lg font-bold text-slate-900">Personal Information</h2>
               <button
                 type="button"
-                onClick={() => setEditingPersonal((v) => !v)}
+                onClick={() => {
+                  if (editingPersonal) {
+                    setFirstName(user.firstName || '');
+                    setLastName(user.lastName || '');
+                    setGender(user.gender || '');
+                    setEditingPersonal(false);
+                  } else {
+                    setEditingPersonal(true);
+                  }
+                }}
                 className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingPersonal ? 'Cancel' : 'Edit'}
@@ -356,7 +372,7 @@ export default function AccountProfileClient({
                 onChange={(e) => setLastName(e.target.value)}
                 className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
-              {editingPersonal && (
+              {editingPersonal && isPersonalDirty && (
                 <button
                   type="button"
                   disabled={savingSection === 'personal'}
@@ -405,7 +421,14 @@ export default function AccountProfileClient({
               <h2 className="text-lg font-bold text-slate-900">Email Address</h2>
               <button
                 type="button"
-                onClick={() => setEditingEmail((v) => !v)}
+                onClick={() => {
+                  if (editingEmail) {
+                    setEmail(user.email || '');
+                    setEditingEmail(false);
+                  } else {
+                    setEditingEmail(true);
+                  }
+                }}
                 className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingEmail ? 'Cancel' : 'Edit'}
@@ -421,7 +444,7 @@ export default function AccountProfileClient({
                 onChange={(e) => setEmail(e.target.value)}
                 className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
-              {editingEmail && (
+              {editingEmail && isEmailDirty && (
                 <button
                   type="button"
                   disabled={savingSection === 'email'}
@@ -440,7 +463,14 @@ export default function AccountProfileClient({
               <h2 className="text-lg font-bold text-slate-900">Mobile Number</h2>
               <button
                 type="button"
-                onClick={() => setEditingMobile((v) => !v)}
+                onClick={() => {
+                  if (editingMobile) {
+                    setMobileNumber(user.mobileNumber || '');
+                    setEditingMobile(false);
+                  } else {
+                    setEditingMobile(true);
+                  }
+                }}
                 className="text-xs font-semibold text-agri-green hover:underline cursor-pointer"
               >
                 {editingMobile ? 'Cancel' : 'Edit'}
@@ -457,7 +487,7 @@ export default function AccountProfileClient({
                 onChange={(e) => setMobileNumber(e.target.value)}
                 className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white disabled:bg-slate-50 disabled:text-slate-500 focus:outline-none focus:border-agri-green"
               />
-              {editingMobile && (
+              {editingMobile && isMobileDirty && (
                 <button
                   type="button"
                   disabled={savingSection === 'mobile'}

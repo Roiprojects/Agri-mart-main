@@ -4408,9 +4408,17 @@ class PersistentDevDatabase {
     return newReview;
   }
 
-  // Customer Notifications
+  // Customer Notifications — strictly scoped to the authenticated user's account
   getCustomerNotifications(userId: string): DbCustomerNotification[] {
-    return this.data.notifications.filter((n) => !n.userId || n.userId === userId);
+    if (!userId) return [];
+    const ownedOrderIds = new Set(
+      (this.data.orders || []).filter((o) => o.userId === userId).map((o) => o.id)
+    );
+    return (this.data.notifications || []).filter((n: any) => {
+      if (n.userId) return n.userId === userId;
+      if (n.orderId && ownedOrderIds.has(n.orderId)) return true;
+      return false;
+    });
   }
 
   // --------------------------------------------------
@@ -5537,8 +5545,18 @@ class PersistentDevDatabase {
     this.data.notificationQueue.unshift(queueItem);
 
     if (item.recipientRole === 'CUSTOMER') {
+      const metaUserId =
+        typeof (item.metadata as any)?.userId === 'string' && (item.metadata as any).userId
+          ? (item.metadata as any).userId
+          : undefined;
+      const metaOrderId =
+        typeof (item.metadata as any)?.orderId === 'string' && (item.metadata as any).orderId
+          ? (item.metadata as any).orderId
+          : undefined;
       this.data.notifications.unshift({
         id: `notif-${Date.now()}`,
+        userId: metaUserId,
+        ...(metaOrderId ? { orderId: metaOrderId } : {}),
         channel: item.channel === 'WHATSAPP' ? 'WHATSAPP' : 'SMS',
         recipient: item.recipient,
         event: item.event,
@@ -5546,7 +5564,7 @@ class PersistentDevDatabase {
         message: item.message,
         status: 'SENT',
         sentAt: new Date().toISOString(),
-      });
+      } as any);
     }
 
     this.save();

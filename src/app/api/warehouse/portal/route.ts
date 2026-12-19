@@ -2116,14 +2116,19 @@ export async function POST(request: NextRequest) {
         }
         (core as any).notifications.unshift({
           id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          userId: ord.customerId || '',
+          userId: ord.userId || (ord as any).customerId || '',
           customerPhone: smsPhone,
+          recipient: smsPhone || 'Customer',
+          channel: 'SMS',
+          event: 'DELIVERY_OTP',
           orderId,
           type: 'DELIVERY_OTP',
           title: `Delivery OTP for ${orderId}: ${ful.customerOtpCode}`,
           message: `Your order ${orderId} is out for delivery. Share OTP ${ful.customerOtpCode} with the delivery rider to confirm handover.`,
           otp: ful.customerOtpCode,
           read: false,
+          status: 'SENT',
+          sentAt: now,
           createdAt: now,
         });
         writeDb(core);
@@ -2219,14 +2224,19 @@ export async function POST(request: NextRequest) {
         }
         (core as any).notifications.unshift({
           id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          userId: ord.customerId || '',
+          userId: ord.userId || (ord as any).customerId || '',
           customerPhone: smsPhone,
+          recipient: smsPhone || 'Customer',
+          channel: 'SMS',
+          event: 'DELIVERY_OTP',
           orderId,
           type: 'DELIVERY_OTP',
           title: `Delivery OTP for ${orderId}: ${ful.customerOtpCode}`,
           message: `Your order ${orderId} is out for delivery. Share OTP ${ful.customerOtpCode} with the delivery rider to confirm handover.`,
           otp: ful.customerOtpCode,
           read: false,
+          status: 'SENT',
+          sentAt: now,
           createdAt: now,
         });
         writeDb(core);

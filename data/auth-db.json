@@ -116,6 +116,21 @@
       "accountStatus": "ACTIVE",
       "createdAt": "2026-12-14T05:32:34.846Z",
       "updatedAt": "2026-12-14T05:32:34.846Z"
+    },
+    {
+      "id": "a1e404aa-891c-4caf-a581-2173b02f22dc",
+      "fullName": "shashi M S",
+      "email": "shashikumar@roiclients.co.in",
+      "mobileNumber": "6361211997",
+      "passwordHash": "scrypt$1b9d25938efe75409b617d6a84379613$4d2b54beede382ed5e25a5e085de98d88363ee30ee2e1f386a08d50522b53aa283424c21ae208ee4484b3912009e8aeffb28fa23ebe3e8bef100eeba48a04cbd",
+      "role": "CUSTOMER",
+      "emailVerified": false,
+      "accountStatus": "ACTIVE",
+      "createdAt": "2026-12-19T06:35:20.841Z",
+      "updatedAt": "2026-12-19T07:06:45.163Z",
+      "gender": "Male",
+      "firstName": "shashi",
+      "lastName": "M S"
     }
   ],
   "sessions": [
@@ -204,10 +219,34 @@
       "createdAt": "2026-12-10T05:20:22.219Z"
     },
     {
-      "sessionId": "f70be28f4b4fc18eb3450677dbbe89f567e1848dd57c45bd0ef25f4491e7a9d6",
-      "userId": "8408000c-8810-407b-962d-4ae9121e8496",
-      "expiresAt": "2027-01-13T05:32:34.929Z",
-      "createdAt": "2026-12-14T05:32:34.931Z"
+      "sessionId": "5c6122232fbea7fc71eadf54661acce0e2b6643a9ba3b3f69cfc1b8c8664391c",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2027-01-17T04:36:49.036Z",
+      "createdAt": "2026-12-18T04:36:49.040Z"
+    },
+    {
+      "sessionId": "20b29a1c5e595bd30d27aad498098edb4290d85983d95460ec62e6c34bffbc40",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2027-01-17T04:44:10.792Z",
+      "createdAt": "2026-12-18T04:44:10.795Z"
+    },
+    {
+      "sessionId": "f9fbb6719a453c32afd8408cd62ac4430bc583b6f788b53eb0c87a7f15ce0417",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-19T07:36:11.794Z",
+      "createdAt": "2026-12-18T07:36:11.796Z"
+    },
+    {
+      "sessionId": "86d35808ab836d72b62fbc77e7a1b5002b04bb22bf4b07c9ec10967fb0282b92",
+      "userId": "1b55585b-6e46-4228-9a52-2aa155f6fba3",
+      "expiresAt": "2026-12-19T07:54:50.764Z",
+      "createdAt": "2026-12-18T07:54:50.766Z"
+    },
+    {
+      "sessionId": "2df31f968a895219e805d3ba6b5879c433f74047a93641546fc5c0d3398d3ce2",
+      "userId": "a1e404aa-891c-4caf-a581-2173b02f22dc",
+      "expiresAt": "2027-01-18T06:35:20.910Z",
+      "createdAt": "2026-12-19T06:35:20.912Z"
     }
   ],
   "passwordResetTokens": [
@@ -308,6 +347,14 @@
       "expiresAt": "2026-12-15T05:32:34.925Z",
       "usedAt": null,
       "createdAt": "2026-12-14T05:32:34.928Z"
+    },
+    {
+      "id": "f4f69a9f-7f48-4efc-a568-7b9b4949716b",
+      "userId": "a1e404aa-891c-4caf-a581-2173b02f22dc",
+      "tokenHash": "cb43500b2939dd41738c98381c4e50ca21d5577ac9a379f946f2cbddd649d479",
+      "expiresAt": "2026-12-20T06:35:20.907Z",
+      "usedAt": null,
+      "createdAt": "2026-12-19T06:35:20.909Z"
     }
   ],
   "loginOtps": [

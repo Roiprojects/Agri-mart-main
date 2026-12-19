@@ -14,6 +14,7 @@ import {
   validatePasswordStrength,
 } from '@/lib/auth-server';
 import { validatePhoneNumber } from '@/lib/validation';
+import { syncFarmerLoginAccount } from '@/lib/farmer-account-sync';
 
 export async function POST(request: NextRequest) {
   try {
@@ -92,6 +93,14 @@ export async function POST(request: NextRequest) {
       fullName,
       email,
       mobileNumber: phoneCheck.cleaned!,
+      password,
+    });
+    syncFarmerLoginAccount({
+      id: user.id,
+      username: phoneCheck.cleaned!,
+      name: fullName,
+      mobile: phoneCheck.cleaned!,
+      email,
       password,
     });
     clearLoginRateLimitForIdentifier(phoneCheck.cleaned!);

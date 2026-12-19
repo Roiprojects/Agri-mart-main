@@ -5,30 +5,37 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-client';
 import { AuthRequiredGate } from '@/components/auth/AuthRequiredGate';
 import { validatePhoneNumber } from '@/lib/validation';
-import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home, LocateFixed, Loader2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Plus, Trash2, CheckCircle2, Home, LocateFixed, Loader2, Pencil, RefreshCw } from 'lucide-react';
+
+const EMPTY_ADDRESS = {
+  fullName: '',
+  mobile: '',
+  alternateMobile: '',
+  addressLine: '',
+  landmark: '',
+  taluk: '',
+  village: '',
+  district: '',
+  state: 'Karnataka',
+  pincode: '',
+  latitude: null as number | null,
+  longitude: null as number | null,
+  isDefaultShipping: true,
+};
 
 export default function CustomerAddressesPage() {
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
-  const [newAddress, setNewAddress] = useState({
-    fullName: '',
-    mobile: '',
-    alternateMobile: '',
-    addressLine: '',
-    landmark: '',
-    taluk: '',
-    village: '',
-    district: '',
-    state: 'Karnataka',
-    pincode: '',
-    latitude: null as number | null,
-    longitude: null as number | null,
-    isDefaultShipping: true,
-  });
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [newAddress, setNewAddress] = useState({ ...EMPTY_ADDRESS });
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [pinLookupLoading, setPinLookupLoading] = useState(false);
+  const [pinAutoNote, setPinAutoNote] = useState<string | null>(null);
+  const [pinManuallyEdited, setPinManuallyEdited] = useState(false);
+  const [addressTextEdited, setAddressTextEdited] = useState(false);
 
   const handleUseLiveLocation = () => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
@@ -44,40 +51,81 @@ export default function CustomerAddressesPage() {
         setNewAddress((prev) => ({ ...prev, latitude: lat, longitude: lng }));
 
         try {
+          let populated = false;
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1&accept-language=en`,
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`,
             { headers: { Accept: 'application/json', 'Accept-Language': 'en' } }
           );
           if (res.ok) {
             const data = await res.json();
             const addr = data?.address || {};
-            const lineParts = [
-              addr.house_number,
-              addr.road || addr.street || addr.residential,
-              addr.neighbourhood || addr.suburb,
+            const areaParts = [
+              addr.amenity || addr.building || addr.residential,
+              addr.neighbourhood || addr.quarter || addr.suburb || addr.locality || addr.hamlet,
+              addr.road || addr.street || addr.pedestrian,
             ].filter(Boolean);
+            const uniqueAreaParts = Array.from(new Set(areaParts));
             const village = addr.village || addr.town || addr.city_district || addr.city || '';
             const taluk = addr.county || addr.state_district || village || '';
             const district = addr.state_district || addr.city || addr.county || '';
             const state = addr.state || 'Karnataka';
             const pincode = String(addr.postcode || '').replace(/\D/g, '').slice(0, 6);
+            const fallbackDisplay = String(data?.display_name || '')
+              .split(',')
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+              .slice(0, 3)
+              .join(', ');
+            const resolvedAddressLine = uniqueAreaParts.join(', ') || fallbackDisplay;
+            const resolvedLandmark = addr.amenity || addr.building || addr.neighbourhood || addr.suburb || '';
 
             setNewAddress((prev) => ({
               ...prev,
               latitude: lat,
               longitude: lng,
-              addressLine: lineParts.join(', ') || data?.display_name?.split(',').slice(0, 2).join(', ') || prev.addressLine,
+              addressLine: resolvedAddressLine || prev.addressLine,
+              landmark: resolvedLandmark || prev.landmark,
               village: village || prev.village,
               taluk: taluk || prev.taluk,
               district: district || prev.district,
               state: state || prev.state,
               pincode: pincode || prev.pincode,
             }));
+            populated = Boolean(resolvedAddressLine || village || district || pincode);
           }
+
+          if (!populated) {
+            const bdcRes = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+            );
+            if (bdcRes.ok) {
+              const bdc = await bdcRes.json();
+              const locality = bdc?.locality || '';
+              const city = bdc?.city || '';
+              const state = bdc?.principalSubdivision || 'Karnataka';
+              const pincode = String(bdc?.postcode || '').replace(/\D/g, '').slice(0, 6);
+              const bdcLine = [locality, city].filter(Boolean).join(', ');
+              setNewAddress((prev) => ({
+                ...prev,
+                latitude: lat,
+                longitude: lng,
+                addressLine: bdcLine || prev.addressLine,
+                village: locality || city || prev.village,
+                taluk: city || locality || prev.taluk,
+                district: city || prev.district,
+                state: state || prev.state,
+                pincode: pincode || prev.pincode,
+              }));
+            }
+          }
+
           setGpsStatus({
             type: 'success',
             message: `Live GPS location captured (${lat}, ${lng}). Address fields updated!`,
           });
+          setPinManuallyEdited(false);
+          setAddressTextEdited(false);
+          setPinAutoNote('Auto-detected from GPS (editable)');
         } catch {
           setGpsStatus({
             type: 'success',
@@ -132,6 +180,105 @@ export default function CustomerAddressesPage() {
     fetchAddresses();
   }, [authLoading, isLoggedIn]);
 
+  useEffect(() => {
+    if (!isAdding || !addressTextEdited || pinManuallyEdited) return;
+    const queryParts = [newAddress.addressLine.trim(), newAddress.village.trim(), newAddress.district.trim()]
+      .filter((v) => v.length >= 3);
+    if (queryParts.length === 0) return;
+
+    const timer = setTimeout(async () => {
+      setPinLookupLoading(true);
+      setPinAutoNote('Detecting PIN code from address...');
+      try {
+        const line = newAddress.addressLine.trim();
+        const village = newAddress.village.trim();
+        const state = newAddress.state.trim() || 'Karnataka';
+        const q = line.length >= 3
+          ? [line, newAddress.district.trim() || 'Bengaluru', state].filter(Boolean).join(', ')
+          : [village, newAddress.district.trim(), state].filter(Boolean).join(', ');
+        const res = await fetch(`/api/distance/geocode?q=${encodeURIComponent(q)}`, { cache: 'no-store' });
+        if (res.ok) {
+          const geo = await res.json();
+          if (geo?.success) {
+            setNewAddress((prev) => ({
+              ...prev,
+              pincode: geo.postcode || prev.pincode,
+              latitude: typeof geo.lat === 'number' ? geo.lat : prev.latitude,
+              longitude: typeof geo.lng === 'number' ? geo.lng : prev.longitude,
+              taluk: geo.taluk || prev.taluk,
+              district: geo.district || prev.district,
+              state: geo.state || prev.state,
+            }));
+            if (geo.postcode) {
+              setPinAutoNote(`PIN ${geo.postcode} auto-updated for entered address (editable)`);
+            } else {
+              setPinAutoNote('Could not detect PIN automatically — please enter or edit PIN');
+            }
+          }
+        }
+      } catch {
+        setPinAutoNote('Could not detect PIN automatically — please enter or edit PIN');
+      } finally {
+        setPinLookupLoading(false);
+      }
+    }, 650);
+
+    return () => clearTimeout(timer);
+  }, [isAdding, addressTextEdited, pinManuallyEdited, newAddress.addressLine, newAddress.village, newAddress.district, newAddress.state]);
+
+  const handleRedetectPin = async () => {
+    const q = [newAddress.addressLine.trim(), newAddress.village.trim(), newAddress.taluk.trim(), newAddress.district.trim(), newAddress.state.trim() || 'Karnataka']
+      .filter(Boolean)
+      .join(', ');
+    if (!q) return;
+    setPinManuallyEdited(false);
+    setPinLookupLoading(true);
+    try {
+      const res = await fetch(`/api/distance/geocode?q=${encodeURIComponent(q)}`, { cache: 'no-store' });
+      if (res.ok) {
+        const geo = await res.json();
+        if (geo?.success) {
+          setNewAddress((prev) => ({
+            ...prev,
+            pincode: geo.postcode || prev.pincode,
+            latitude: typeof geo.lat === 'number' ? geo.lat : prev.latitude,
+            longitude: typeof geo.lng === 'number' ? geo.lng : prev.longitude,
+            taluk: geo.taluk || prev.taluk,
+            district: geo.district || prev.district,
+          }));
+          setPinAutoNote(geo.postcode ? `PIN ${geo.postcode} auto-updated (editable)` : 'Coordinates updated; verify PIN below');
+        }
+      }
+    } finally {
+      setPinLookupLoading(false);
+    }
+  };
+
+  const handleStartEdit = (addr: any) => {
+    setEditingAddressId(addr.id);
+    setNewAddress({
+      fullName: addr.fullName || '',
+      mobile: addr.mobile || '',
+      alternateMobile: addr.alternateMobile || '',
+      addressLine: addr.addressLine || '',
+      landmark: addr.landmark || '',
+      taluk: addr.taluk || '',
+      village: addr.village || '',
+      district: addr.district || '',
+      state: addr.state || 'Karnataka',
+      pincode: addr.pincode || '',
+      latitude: addr.gpsLatitude ?? addr.latitude ?? null,
+      longitude: addr.gpsLongitude ?? addr.longitude ?? null,
+      isDefaultShipping: Boolean(addr.isDefaultShipping),
+    });
+    setGpsStatus(null);
+    setPinAutoNote(null);
+    setPinManuallyEdited(false);
+    setAddressTextEdited(false);
+    setIsAdding(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const phoneCheck = validatePhoneNumber(newAddress.mobile);
@@ -146,6 +293,7 @@ export default function CustomerAddressesPage() {
         credentials: 'include',
         body: JSON.stringify({
           ...newAddress,
+          ...(editingAddressId ? { id: editingAddressId } : {}),
           mobile: phoneCheck.cleaned || newAddress.mobile,
           gpsLatitude: newAddress.latitude ?? undefined,
           gpsLongitude: newAddress.longitude ?? undefined,
@@ -154,6 +302,9 @@ export default function CustomerAddressesPage() {
       const data = await res.json();
       if (data.success) {
         setIsAdding(false);
+        setEditingAddressId(null);
+        setNewAddress({ ...EMPTY_ADDRESS });
+        setPinAutoNote(null);
         fetchAddresses();
       } else {
         alert(data.message || 'Failed to save address.');
@@ -200,7 +351,25 @@ export default function CustomerAddressesPage() {
           <p className="text-xs text-slate-500 mt-0.5">Manage delivery destinations for power tillers, equipment, and bio-inputs.</p>
         </div>
         <button
-          onClick={() => setIsAdding(!isAdding)}
+          onClick={() => {
+            if (isAdding) {
+              setIsAdding(false);
+              setEditingAddressId(null);
+              setNewAddress({ ...EMPTY_ADDRESS });
+              setPinAutoNote(null);
+            } else {
+              setEditingAddressId(null);
+              setNewAddress({
+                ...EMPTY_ADDRESS,
+                fullName: user?.fullName || user?.name || '',
+                mobile: user?.mobileNumber || user?.mobile || '',
+              });
+              setPinAutoNote(null);
+              setPinManuallyEdited(false);
+              setAddressTextEdited(false);
+              setIsAdding(true);
+            }
+          }}
           className="bg-agri-green hover:bg-agri-green-dark text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition shadow-xs"
         >
           <Plus className="w-4 h-4" /> {isAdding ? 'Cancel' : 'Add New Farm Address'}
@@ -211,7 +380,7 @@ export default function CustomerAddressesPage() {
         <form onSubmit={handleSave} className="bg-white rounded-3xl border border-agri-green/40 p-6 shadow-sm space-y-4 animate-fadeIn">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-agri-green" /> Add Karnataka Farm / Delivery Address
+              <MapPin className="w-4 h-4 text-agri-green" /> {editingAddressId ? 'Edit Farm / Delivery Address' : 'Add Karnataka Farm / Delivery Address'}
             </h3>
             <button
               type="button"
@@ -296,7 +465,11 @@ export default function CustomerAddressesPage() {
                 required
                 placeholder="Farm Plot #14, Sy. No 124, Maddur Road"
                 value={newAddress.addressLine}
-                onChange={(e) => setNewAddress({ ...newAddress, addressLine: e.target.value })}
+                onChange={(e) => {
+                  setAddressTextEdited(true);
+                  setPinManuallyEdited(false);
+                  setNewAddress({ ...newAddress, addressLine: e.target.value });
+                }}
                 className="w-full p-2.5 border border-slate-300 rounded-xl"
               />
             </div>
@@ -307,7 +480,11 @@ export default function CustomerAddressesPage() {
                 required
                 placeholder="e.g. Kothathi"
                 value={newAddress.village}
-                onChange={(e) => setNewAddress({ ...newAddress, village: e.target.value })}
+                onChange={(e) => {
+                  setAddressTextEdited(true);
+                  setPinManuallyEdited(false);
+                  setNewAddress({ ...newAddress, village: e.target.value });
+                }}
                 className="w-full p-2.5 border border-slate-300 rounded-xl"
               />
             </div>
@@ -334,15 +511,34 @@ export default function CustomerAddressesPage() {
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">PIN Code (For Dark Warehouse Routing) *</label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block font-semibold text-slate-700">PIN Code (For Dark Warehouse Routing) *</label>
+                <button
+                  type="button"
+                  onClick={handleRedetectPin}
+                  disabled={pinLookupLoading}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-agri-green hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${pinLookupLoading ? 'animate-spin' : ''}`} />
+                  {pinLookupLoading ? 'Updating...' : 'Auto-detect PIN'}
+                </button>
+              </div>
               <input
                 type="text"
                 required
+                maxLength={6}
                 placeholder="e.g. 571401"
                 value={newAddress.pincode}
-                onChange={(e) => setNewAddress({ ...newAddress, pincode: e.target.value })}
+                onChange={(e) => {
+                  setPinManuallyEdited(true);
+                  setPinAutoNote('Manually edited');
+                  setNewAddress({ ...newAddress, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) });
+                }}
                 className="w-full p-2.5 border border-slate-300 rounded-xl"
               />
+              {pinAutoNote && (
+                <p className="text-[11px] text-emerald-700 font-medium mt-1">{pinAutoNote}</p>
+              )}
             </div>
           </div>
 
@@ -362,7 +558,12 @@ export default function CustomerAddressesPage() {
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => setIsAdding(false)}
+              onClick={() => {
+                setIsAdding(false);
+                setEditingAddressId(null);
+                setNewAddress({ ...EMPTY_ADDRESS });
+                setPinAutoNote(null);
+              }}
               className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl font-bold hover:bg-slate-50"
             >
               Cancel
@@ -371,7 +572,7 @@ export default function CustomerAddressesPage() {
               type="submit"
               className="px-5 py-2 bg-agri-green hover:bg-agri-green-dark text-white rounded-xl font-bold shadow-xs"
             >
-              Save Address
+              {editingAddressId ? 'Update Address' : 'Save Address'}
             </button>
           </div>
         </form>
@@ -418,10 +619,19 @@ export default function CustomerAddressesPage() {
                 )}
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex justify-end">
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
+                  type="button"
+                  onClick={() => handleStartEdit(addr)}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-agri-green hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+                  title="Edit address"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleDelete(addr.id)}
-                  className="text-slate-400 hover:text-rose-600 transition p-1.5 rounded-lg"
+                  className="text-slate-400 hover:text-rose-600 transition p-1.5 rounded-lg cursor-pointer"
                   title="Delete address"
                 >
                   <Trash2 className="w-4 h-4" />

@@ -30,10 +30,22 @@ import {
   Camera,
   Navigation,
   AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import CropConfirmationModal from '@/components/crop/CropConfirmationModal';
 import { FieldCameraCaptureModal, CapturedPhotoItem, sanitizeFieldPhotos } from '@/components/pop/FieldCameraCaptureModal';
+import { BackendLifecycleChat } from '@/components/pop/BackendLifecycleChat';
 import { CROP_VARIETIES_BY_CATEGORY, ALL_CROP_VARIETIES } from '@/lib/crop-varieties';
+
+export interface ScheduleProductItem {
+  id: string;
+  name: string;
+  slug?: string;
+  price: number;
+  image?: string;
+  sku?: string;
+  mandatory: boolean;
+}
 
 export interface PopScheduleStage {
   id: string;
@@ -53,6 +65,7 @@ export interface PopScheduleStage {
   harvestingSchedule: string;
   keyProblem: string;
   recommendedSolution: string;
+  activityProducts?: Record<string, ScheduleProductItem[]>;
 }
 
 export interface CropLifecycleData {
@@ -1140,6 +1153,7 @@ export default function ProcurementPopFormsPage() {
   // Unified Full Form Modal: 'VIEW' | 'EDIT' | 'CREATE' | null
   const [modalMode, setModalMode] = useState<'VIEW' | 'EDIT' | 'CREATE' | null>(null);
   const [modalTab, setModalTab] = useState<'form' | 'lifecycle'>('form');
+  const [showBackendLifecycleChat, setShowBackendLifecycleChat] = useState(true);
   const [activeRecord, setActiveRecord] = useState<PopSubmissionRecord | null>(null);
   const [formData, setFormData] = useState({ ...EMPTY_RECORD });
 
@@ -2931,9 +2945,172 @@ export default function ProcurementPopFormsPage() {
         harvestingSchedule: '',
         keyProblem: '',
         recommendedSolution: '',
+        activityProducts: {},
       };
       return { ...prev, schedule: [...baseList, newStage] };
     });
+  };
+
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [productPickerTarget, setProductPickerTarget] = useState<{
+    rowIdx: number;
+    colKey: string;
+    colLabel: string;
+  } | null>(null);
+  const [productPickerSearch, setProductPickerSearch] = useState('');
+
+  useEffect(() => {
+    fetch('/api/products?limit=500', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : [];
+        setCatalogProducts(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  const updateRowActivityProducts = (
+    rowIdx: number,
+    colKey: string,
+    updater: (items: ScheduleProductItem[]) => ScheduleProductItem[]
+  ) => {
+    setFormData((prev) => {
+      const baseList =
+        Array.isArray(prev.schedule) && prev.schedule.length > 0
+          ? prev.schedule
+          : (POP_SCHEDULES_BY_CROP[prev.crop] || POP_SCHEDULES_BY_CROP.Maize).schedule;
+      const updated = baseList.map((row, idx) => {
+        if (idx !== rowIdx) return row;
+        const currentMap = row.activityProducts || {};
+        const currentItems = Array.isArray(currentMap[colKey]) ? currentMap[colKey] : [];
+        return {
+          ...row,
+          activityProducts: {
+            ...currentMap,
+            [colKey]: updater(currentItems),
+          },
+        };
+      });
+      return { ...prev, schedule: updated };
+    });
+  };
+
+  const handleAddActivityProduct = (rowIdx: number, colKey: string, prod: any) => {
+    const item: ScheduleProductItem = {
+      id: String(prod.id),
+      name: String(prod.name || prod.title || prod.id),
+      slug: prod.slug ? String(prod.slug) : undefined,
+      price: Number(prod.price || 0),
+      image: Array.isArray(prod.images) ? prod.images[0] : prod.image || prod.imageUrl || undefined,
+      sku: prod.sku ? String(prod.sku) : undefined,
+      mandatory: true,
+    };
+    updateRowActivityProducts(rowIdx, colKey, (items) =>
+      items.some((x) => x.id === item.id) ? items : [...items, item]
+    );
+  };
+
+  const handleToggleActivityProductMandatory = (rowIdx: number, colKey: string, productId: string) => {
+    updateRowActivityProducts(rowIdx, colKey, (items) =>
+      items.map((x) => (x.id === productId ? { ...x, mandatory: !x.mandatory } : x))
+    );
+  };
+
+  const handleRemoveActivityProduct = (rowIdx: number, colKey: string, productId: string) => {
+    updateRowActivityProducts(rowIdx, colKey, (items) => items.filter((x) => x.id !== productId));
+  };
+
+  const renderActivityCell = (
+    row: PopScheduleStage,
+    idx: number,
+    colKey: keyof Pick<
+      PopScheduleStage,
+      | 'soilPrep'
+      | 'manuring'
+      | 'irrigation'
+      | 'weedingSchedule'
+      | 'sprayingSchedule'
+      | 'maintenanceSchedule'
+      | 'harvestingSchedule'
+    >,
+    colLabel: string,
+    placeholder: string
+  ) => {
+    const items = Array.isArray(row.activityProducts?.[colKey]) ? row.activityProducts![colKey] : [];
+    return (
+      <td className="p-2 border-r border-slate-200 text-[11px] space-y-2">
+        {isReadOnly ? (
+          <div>{row[colKey]}</div>
+        ) : (
+          <textarea
+            rows={4}
+            value={row[colKey] || ''}
+            onChange={(e) => handleScheduleRowChange(idx, colKey, e.target.value)}
+            placeholder={placeholder}
+            className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+          />
+        )}
+
+        {items.length > 0 && (
+          <div className="space-y-1.5">
+            {items.map((prod) => (
+              <div
+                key={prod.id}
+                className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+              >
+                <div className="flex items-start justify-between gap-1">
+                  <span className="font-bold text-[10px] text-slate-900 leading-tight line-clamp-2">
+                    {prod.name}
+                  </span>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveActivityProduct(idx, colKey, prod.id)}
+                      className="text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer"
+                      title="Remove product"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold text-emerald-700">
+                    ₹{Number(prod.price || 0).toLocaleString('en-IN')}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isReadOnly}
+                    onClick={() => handleToggleActivityProductMandatory(idx, colKey, prod.id)}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold border transition cursor-pointer ${
+                      prod.mandatory
+                        ? 'bg-emerald-600 text-white border-emerald-700'
+                        : 'bg-white text-slate-600 border-slate-300'
+                    }`}
+                    title="Toggle Mandatory / Optional for customer"
+                  >
+                    {prod.mandatory ? 'Mandatory (On)' : 'Optional (Off)'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!isReadOnly && (
+          <button
+            type="button"
+            onClick={() => {
+              setProductPickerSearch('');
+              setProductPickerTarget({ rowIdx: idx, colKey, colLabel });
+            }}
+            className="w-full py-1 px-2 rounded-md border border-dashed border-emerald-500/60 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-800 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition"
+          >
+            <Plus className="w-3 h-3" />
+            <span>Add Product</span>
+          </button>
+        )}
+      </td>
+    );
   };
 
   const handleRemoveScheduleStage = (rowIdx: number) => {
@@ -5866,110 +6043,14 @@ export default function ProcurementPopFormsPage() {
                               )}
                             </td>
 
-                            {/* 3. Soil Preparation */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.soilPrep
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.soilPrep || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'soilPrep', e.target.value)}
-                                  placeholder="Soil preparation..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 4. Manuring */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.manuring
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.manuring || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'manuring', e.target.value)}
-                                  placeholder="Manuring..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 5. Irrigation */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.irrigation
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.irrigation || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'irrigation', e.target.value)}
-                                  placeholder="Irrigation..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 6. Weeding */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.weedingSchedule
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.weedingSchedule || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'weedingSchedule', e.target.value)}
-                                  placeholder="Weeding..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 7. Spraying */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.sprayingSchedule
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.sprayingSchedule || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'sprayingSchedule', e.target.value)}
-                                  placeholder="Spraying..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 8. Maintenance */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.maintenanceSchedule
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.maintenanceSchedule || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'maintenanceSchedule', e.target.value)}
-                                  placeholder="Maintenance..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
-
-                            {/* 9. Harvesting */}
-                            <td className="p-2 border-r border-slate-200 text-[11px]">
-                              {isReadOnly ? (
-                                row.harvestingSchedule
-                              ) : (
-                                <textarea
-                                  rows={4}
-                                  value={row.harvestingSchedule || ''}
-                                  onChange={(e) => handleScheduleRowChange(idx, 'harvestingSchedule', e.target.value)}
-                                  placeholder="Harvesting..."
-                                  className="w-full bg-white text-[11px] text-slate-800 px-2 py-1.5 rounded-md border border-emerald-500/40 resize-none overflow-y-auto pop-thin-scroll leading-relaxed focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                                />
-                              )}
-                            </td>
+                            {/* 3-9. Activity Columns with Product Picker & Mandatory Toggle */}
+                            {renderActivityCell(row, idx, 'soilPrep', 'Soil Preparation', 'Soil preparation...')}
+                            {renderActivityCell(row, idx, 'manuring', 'Manuring', 'Manuring...')}
+                            {renderActivityCell(row, idx, 'irrigation', 'Irrigation', 'Irrigation...')}
+                            {renderActivityCell(row, idx, 'weedingSchedule', 'Weeding', 'Weeding...')}
+                            {renderActivityCell(row, idx, 'sprayingSchedule', 'Spraying', 'Spraying...')}
+                            {renderActivityCell(row, idx, 'maintenanceSchedule', 'Maintenance', 'Maintenance...')}
+                            {renderActivityCell(row, idx, 'harvestingSchedule', 'Harvesting', 'Harvesting...')}
 
                             {/* 10. Problem & Solution */}
                             <td className="p-2 bg-emerald-50/40 text-[11px] space-y-1">
@@ -6267,6 +6348,72 @@ export default function ProcurementPopFormsPage() {
                     );
                   })()}
 
+                  {/* Backend AI Chat vs Manual Lifecycle Form Switcher (Edit / Create Mode Only) */}
+                  {!isReadOnly && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50/80 border border-emerald-200 rounded-2xl px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-emerald-700" />
+                        <span className="text-xs font-extrabold text-emerald-950">
+                          Backend Lifecycle Entry Mode:
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowBackendLifecycleChat(true)}
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition border ${
+                            showBackendLifecycleChat
+                              ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                              : 'bg-white text-emerald-900 border-emerald-300 hover:bg-emerald-100'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>AI Lifecycle Assistant</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowBackendLifecycleChat(false)}
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition border ${
+                            !showBackendLifecycleChat
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                              : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          <ClipboardList className="w-3.5 h-3.5" />
+                          <span>Manual Lifecycle Form</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isReadOnly && showBackendLifecycleChat && (() => {
+                    const activeCropObj =
+                      selectedLifecycleCropId === 'primary'
+                        ? { crop: formData.crop, label: formData.crop ? `Crop 1: ${formData.crop}` : 'Crop 1 (Primary)' }
+                        : (() => {
+                            const idx = (formData.additionalCrops || []).findIndex((c) => c.id === selectedLifecycleCropId);
+                            const c = (formData.additionalCrops || [])[idx];
+                            return {
+                              crop: c?.crop || '',
+                              label: c?.crop ? `Crop ${idx + 2}: ${c.crop}` : `Crop ${idx + 2}`,
+                            };
+                          })();
+                    return (
+                      <BackendLifecycleChat
+                        key={`${activeRecord?.id || 'new'}-${selectedLifecycleCropId}`}
+                        cropName={activeCropObj.crop}
+                        cropLabel={activeCropObj.label}
+                        lifecycleData={formData as unknown as Record<string, any>}
+                        onUpdateField={(key, value) =>
+                          updateLifecycleFields({ [key]: value } as Partial<CropLifecycleData>)
+                        }
+                        onSwitchToManual={() => setShowBackendLifecycleChat(false)}
+                      />
+                    );
+                  })()}
+
+                  {(isReadOnly || !showBackendLifecycleChat) && (
+                    <>
                   {/* 1. Farmer Visit and Advisory History */}
                   <div className="space-y-2">
                     <h3 className="text-sm font-bold text-black">
@@ -9009,6 +9156,8 @@ export default function ProcurementPopFormsPage() {
                       </div>
                     );
                   })()}
+                    </>
+                  )}
 
                   {/* Modal Save Bar inside Tab 2 */}
                   <div className="bg-white rounded-2xl border-2 border-black p-4 flex flex-wrap items-center justify-between gap-3">
@@ -9185,6 +9334,130 @@ export default function ProcurementPopFormsPage() {
           handleRemovePhotoFromField(cameraModalConfig.targetFieldName, photoFileName)
         }
       />
+
+      {/* POP Activity Schedule Product Picker Modal */}
+      {productPickerTarget && (
+        <div className="fixed inset-0 z-[9999] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-emerald-950 text-white">
+              <div>
+                <h3 className="text-sm font-black">
+                  Add Product to {productPickerTarget.colLabel}
+                </h3>
+                <p className="text-[11px] text-emerald-200">
+                  Select one or more products from the Agri-Mart Product Catalog
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProductPickerTarget(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-100">
+              <input
+                type="text"
+                value={productPickerSearch}
+                onChange={(e) => setProductPickerSearch(e.target.value)}
+                placeholder="Search products by name, SKU, or category..."
+                className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {catalogProducts
+                .filter((p) => {
+                  const q = productPickerSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    String(p.name || p.title || '').toLowerCase().includes(q) ||
+                    String(p.sku || '').toLowerCase().includes(q) ||
+                    String(p.categoryName || '').toLowerCase().includes(q)
+                  );
+                })
+                .slice(0, 80)
+                .map((p) => {
+                  const targetRow = activeSchedule[productPickerTarget.rowIdx];
+                  const existingList = targetRow?.activityProducts?.[productPickerTarget.colKey] || [];
+                  const existingItem = existingList.find((x) => x.id === String(p.id));
+                  const alreadyAdded = Boolean(existingItem);
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/30 transition"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {p.name || p.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          SKU: {p.sku || p.id} · ₹{Number(p.price || 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {alreadyAdded && existingItem && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleActivityProductMandatory(
+                                productPickerTarget.rowIdx,
+                                productPickerTarget.colKey,
+                                existingItem.id
+                              )
+                            }
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border cursor-pointer transition ${
+                              existingItem.mandatory
+                                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                : 'bg-slate-100 text-slate-600 border-slate-300'
+                            }`}
+                          >
+                            {existingItem.mandatory ? 'Mandatory (Enabled)' : 'Optional (Disabled)'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            alreadyAdded
+                              ? handleRemoveActivityProduct(
+                                  productPickerTarget.rowIdx,
+                                  productPickerTarget.colKey,
+                                  String(p.id)
+                                )
+                              : handleAddActivityProduct(
+                                  productPickerTarget.rowIdx,
+                                  productPickerTarget.colKey,
+                                  p
+                                )
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 cursor-pointer transition ${
+                            alreadyAdded
+                              ? 'bg-emerald-100 hover:bg-rose-100 text-emerald-800 hover:text-rose-700'
+                              : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                          }`}
+                        >
+                          {alreadyAdded ? 'Added ✓' : '+ Add'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setProductPickerTarget(null)}
+                className="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
